@@ -1689,3 +1689,40 @@ body.chart-terminal #main>.pro-chart-terminal{margin-top:0!important}
 .es-range button:hover{border-color:#5b6270}
 .es-range button.on{background:#ffcc00;border-color:#ffcc00;color:#111}
 .pro-terminal-status i.live{background:#2fe07f!important;box-shadow:0 0 8px #2fe07f}
+
+/* Chart text (client 2026-11-30): clean sans-serif labels with even-width digits instead of the
+   browser's default monospace; crisp 1px lines however far the chart is stretched. */
+.chart-frame>svg text,.oscillator-pane svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:.01em}
+.chart-frame>svg :is(line,polyline,path){vector-effect:non-scaling-stroke}
+.ci-zone text,.ci-shelf text{font:600 11.5px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:.02em;stroke:#05070ae6;stroke-width:3px;stroke-linejoin:round}
+.ci-pills span{font:600 10.5px Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:4px 9px;gap:7px}
+.ci-pills small{font-size:9.5px;font-weight:500;letter-spacing:.06em}
+.signal-review-bar{display:flex;align-items:center;gap:10px;min-width:0}
+.signal-review-bar>span{display:flex;align-items:baseline;gap:12px;min-width:0;flex:1 1 auto;overflow:hidden}
+.signal-review-bar strong{font:700 11px Inter,"Segoe UI",sans-serif;letter-spacing:.1em;color:#e8edf3;white-space:nowrap}
+.signal-review-bar small{font:400 12px Inter,"Segoe UI",sans-serif;color:#8b95a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Axis labels sized and coloured like Brian's Full Chart (client 2026-11-30) */
+.chart-frame>svg text[x="842"]{font-size:14px;font-weight:500;fill:#d1d4dc}
+.chart-frame>svg text[y="391"]{font-size:14px;font-weight:500;fill:#d1d4dc}
+/* Brian / TradingView grid: faint solid lines instead of dots */
+.chart-frame>svg line[stroke="#2d2e30"]{stroke:#1e222d;stroke-dasharray:none}
+.chart-frame>svg line[stroke="#252628"]{stroke:#1e222d}
+/* Dragging the chart must never select its labels (the blue boxes) */
+.chart-frame,.chart-frame *,.oscillator-pane svg{-webkit-user-select:none;user-select:none}
+/* TradingView crosshair (chart-interact.js, client 2026-12-01); replaces the old vertical-only line */
+.chart-frame .chart-crosshair{display:none!important}
+.tv-xh{position:absolute;inset:0;pointer-events:none;z-index:4}
+.tv-xh[hidden]{display:none}
+.tv-xh .v{position:absolute;top:0;bottom:calc(25 / 400 * 100%);border-left:1px dashed #b2b5be}
+.tv-xh .h{position:absolute;left:0;right:calc(70 / 900 * 100%);border-top:1px dashed #b2b5be}
+.tv-xh b{position:absolute;background:#363a45;color:#fff;font:500 12px Inter,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;border-radius:2px;white-space:nowrap}
+.tv-xh .p{right:0;transform:translateY(-50%);padding:3px 6px;text-align:left}
+.tv-xh .t{transform:translateX(-50%);padding:4px 8px;margin-top:1px}
+.tv-xh .t[hidden]{display:none}
+
+/* Inside the React shell (web/, client 2026-12-01) the vanilla app is shown in an iframe: the shell has the
+   navigation, so this app's own sidebar is hidden and the page takes the full width. */
+html.embedded .sidebar{display:none!important}
+html.embedded .shell{grid-template-columns:minmax(0,1fr)!important;display:block!important}
+html.embedded .workspace{width:100%!important;margin-left:0!important}
+html.embedded .topbar,html.embedded .ticker{display:none!important}

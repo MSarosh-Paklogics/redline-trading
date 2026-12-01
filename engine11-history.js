@@ -190,7 +190,7 @@
     const sym = String(symbol).toUpperCase(), k = `${symbol}:${tf}`, st = H.status[k];
     if (!/^(ES|MES)$/.test(sym)) return { label: 'History: recent', cls: 'muted', title: 'The Engine 11 archive covers ES futures only.' };
     if (!frameOf(tf)) return { label: 'History: recent', cls: 'muted', title: `The archive has no ${tf} candles (5m, 10m, 1H, 4H and Daily only).` };
-    if (!st || st.state === 'locked') return { label: 'History: recent · unlock 2020+', cls: 'locked' };
+    if (!st || st.state === 'locked') return { label: 'Unlock 2020+ history', cls: 'locked' };
     if (st.state === 'loading') return { label: `History: loading ${st.pages} page${st.pages === 1 ? '' : 's'}…`, cls: 'loading' };
     if (st.state === 'ready') return { label: `History: from ${fmtDay(st.first)}`, cls: 'ready' };
     return { label: st.state === 'blocked' ? 'History: archive not reachable' : st.state === 'rejected' ? 'History: key rejected' : 'History: unavailable', cls: 'warn', title: st.text };
@@ -198,7 +198,11 @@
   function paintButton() {
     const bar = doc.querySelector('.pro-chart-toolbar-left'); if (!bar) return;
     let b = bar.querySelector('[data-e11]');
-    if (!b) { b = doc.createElement('button'); b.type = 'button'; b.className = 'terminal-toolbar-action e11-btn'; b.dataset.e11 = '1'; const anchor = bar.querySelector('[data-action="terminal-history"]'); anchor ? anchor.after(b) : bar.appendChild(b); }
+    const mock = bar.querySelector('[data-action="terminal-history"]');
+    if (!b) { b = doc.createElement('button'); b.type = 'button'; b.className = 'terminal-toolbar-action e11-btn'; b.dataset.e11 = '1'; mock ? mock.after(b) : bar.appendChild(b); }
+    // The old demo "History" (mock window) sat right next to this one and swallowed clicks meant for the archive
+    // (client 2026-11-30); hide it on live ES charts where the real archive button is shown.
+    if (mock) mock.style.display = /^(ES|MES)$/.test(String(typeof symbol !== 'undefined' ? symbol : '').toUpperCase()) ? 'none' : '';
     const s = currentStatus(), html = `<i class="e11-dot ${s.cls}"></i><span>${E(s.label)}</span>`;
     if (b.innerHTML !== html) b.innerHTML = html;
     b.title = s.title || 'ES history from the Engine 11 archive (owner key required)';

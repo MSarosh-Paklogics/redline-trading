@@ -1,0 +1,9 @@
+{
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/stream/:path*", "destination": "https://frye-market-backend-2.onrender.com/stream/:path*" },
+    { "source": "/legacy/:path*", "destination": "/legacy/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

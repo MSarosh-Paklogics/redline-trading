@@ -16,7 +16,8 @@
   const card = (num, title, body, accent = '') => `<section class="ce-card ${accent}"><h4>${num ? `<i>${num}</i>` : ''}${esc(title)}</h4>${body}</section>`;
   const ui = { degree: 'minute' };
   // The chart terminal and the dashboard (overview, also the default route) both show this read.
-  const onEnginePage = () => /^#\/(chart|overview)/.test(location.hash) || location.hash === '' || location.hash === '#' || location.hash === '#/';
+  // In the React app (window.redlineHosted) the read runs only while its chart page is open.
+  const onEnginePage = () => (window.redlineHosted ? !!(window.redlineDrawHost?.active() || window.redlineEnginesActive) : /^#\/(chart|overview)/.test(location.hash) || location.hash === '' || location.hash === '#' || location.hash === '#/');
 
   // Pill formatting MIRRORED from Frye Engine17Badges.jsx (display only).
   const simplifyAlignment = v => { const s = String(v || '').toUpperCase(); if (!s) return '—'; if (s.includes('FULL')) return 'FULL'; if (s.includes('PARTIAL')) return 'PARTIAL'; if (s.includes('NO ALIGNMENT') || s.includes('NONE')) return 'NO ALIGNMENT'; if (s.includes('BULL')) return 'BULL'; if (s.includes('BEAR')) return 'BEAR'; return L(v); };

@@ -6,7 +6,8 @@
    market-xray.js (window.redlineXray.model) and chart-engines.js (window.redlineChart.model).
    Nothing is recomputed; contradictions between engines stay visible. */
 (() => {
-  if (typeof overview !== 'function') return;
+  // The React Command center (web/, window.redlineHosted) uses this module without app.js's overview().
+  if (typeof overview !== 'function' && !window.redlineHosted) return;
   const TABS = [
     // Engine 25 'Market X-Ray' tab removed at the client's request (2026-11-18); its 6-month market
     // health trend stays on the dashboard below the tabs, everything else is on the Market X-Ray page.
@@ -88,13 +89,17 @@
     return TABS.map(([id]) => `<div class="db-pane" role="tabpanel" data-db-pane="${id}" ${id === tab ? '' : 'hidden'}>${body[id]}</div>`).join('');
   }
 
-  const baseOverview = overview;
-  overview = function () {
-    const x = window.redlineXray?.model, cm = window.redlineChart?.model;
-    if (!x && !cm) return baseOverview.apply(this, arguments);
-    const trend = x && window.redlineXraySections?.e25 ? window.redlineXraySections.e25(x, { only: 'trend' }) : '';
-    return raceHero() + tabBar() + panes(x) + trend;
-  };
+  // Shared with the React Command center (web/).
+  window.redlineDashboardBoard = { tabBar, panes };
+  if (typeof overview === 'function') {
+    const baseOverview = overview;
+    overview = function () {
+      const x = window.redlineXray?.model, cm = window.redlineChart?.model;
+      if (!x && !cm) return baseOverview.apply(this, arguments);
+      const trend = x && window.redlineXraySections?.e25 ? window.redlineXraySections.e25(x, { only: 'trend' }) : '';
+      return raceHero() + tabBar() + panes(x) + trend;
+    };
+  }
 
   // Switching tabs only toggles the panes, so the page doesn't rebuild or jump.
   document.addEventListener('click', ev => {

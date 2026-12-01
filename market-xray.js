@@ -156,6 +156,8 @@
       .finally(() => { xray.loading = null; });
     return xray.loading;
   };
-  setTimeout(xray.load, 100);
-  setInterval(xray.load, 60000);
+  // In the React app (window.redlineHosted) this polls only while its X-Ray page is open.
+  const active = () => !window.redlineHosted || window.redlineXrayActive === true || window.redlineEnginesActive === true;
+  setTimeout(() => { if (active()) xray.load(); }, 100);
+  setInterval(() => { if (active()) xray.load(); }, 60000);
 })();

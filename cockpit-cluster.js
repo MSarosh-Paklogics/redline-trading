@@ -10,7 +10,8 @@
    render as "—" and their needles rest at zero with an "UNAVAILABLE" label. No engine result is
    recomputed; distances to zones are display arithmetic only. Generic styling, no brand marks. */
 (() => {
-  if (typeof overview !== 'function') return;
+  // The React Command center (web/, window.redlineHosted) uses this module without app.js's overview().
+  if (typeof overview !== 'function' && !window.redlineHosted) return;
   const n = v => { const x = Number(v); return v == null || v === '' || !Number.isFinite(x) ? null : x; };
   const f = (v, d = 1) => n(v) == null ? '—' : n(v).toFixed(d);
   const U = v => String(v ?? '').toUpperCase();
@@ -489,7 +490,7 @@
       ['BREADTH', buyB, sellB, 'ADV', 'DEC', '1H stocks advancing vs declining'],
       ['STOCK VOLUME', buyV, sellV, 'BUY', 'SELL', '1H directional volume'],
       ['DISTRIBUTION', dRaw == null ? '—' : String(Math.round(dRaw)), '%', dRaw == null ? 'na' : dRaw >= 70 ? 'down' : dRaw >= 50 ? 'yellow' : 'up', `4H STRUCTURAL · ${L(d.label)}`, dRaw],
-      ['SECTORS', sec.neutral == null ? '—' : String(sec.neutral), 'MIXED', 'yellow', sec.strong == null ? 'sector participation unavailable' : `${sec.strong} STRONG · ${sec.weak} WEAK`, sec.neutral == null ? null : sec.neutral / 11 * 100],
+      ['SECTORS', sec.weak == null ? '—' : String(sec.weak), 'WEAK', sec.weak == null ? 'na' : sec.weak > 0 ? 'down' : 'up', sec.strong == null ? 'sector participation unavailable' : `${sec.strong} STRONG · ${sec.neutral} MIXED`, sec.weak == null ? null : sec.weak / 11 * 100],
       ['DATA', L(x.dataStatus), '', tTone(x.dataStatus) || 'na', cov == null ? 'coverage unavailable' : `${cov.toFixed(1)}% VOLUME COVERAGE`, cov]
     ];
     const SEG = 20;
@@ -522,8 +523,10 @@
   }
 
   // Shared with the Market X-Ray page: ES Master gearbox and digital readouts.
-  window.redlineCockpit = { gate, digitalStrip };
+  // cluster() is also used by the React Command center (web/).
+  window.redlineCockpit = { gate, digitalStrip, cluster, commandScreen: () => commandScreen(window.redlineXray?.model, window.redlineChart?.model) };
 
+  if (typeof overview === 'function') {
   const base = overview;
   overview = function () {
     const html = base.apply(this, arguments);
@@ -536,5 +539,6 @@
       + `<div class="race-section-label"><span>COMMAND SCREEN · NAV</span><small>ROUTE · PERMISSION · HEALTH · PARTICIPATION · EVIDENCE · DISTRIBUTION · INDEX</small></div>` + commandScreen(x, cm)
       + html.slice(at);
   };
+  }
   if (typeof page !== 'undefined' && page === 'overview' && typeof render === 'function') render();
 })();

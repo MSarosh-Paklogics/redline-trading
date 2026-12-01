@@ -19,13 +19,19 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* private window */ } };
   const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const n = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-  const onChart = () => typeof page !== 'undefined' && page === 'chart';
+  // Host (web/ React app, 2026-12-01): on the Lightweight Chart the same menu, zones, shelves, EMAs, E17 pills
+  // and Trader View are drawn through window.redlineDrawHost (pixel <-> bar/price mapping). In the React app
+  // (window.redlineHosted) nothing runs unless that chart page is open.
+  const host = () => window.redlineDrawHost || null;
+  const onChart = () => (host() ? !!host().active() : !window.redlineHosted && typeof page !== 'undefined' && page === 'chart');
+  const curSymbol = () => (host() ? host().symbol() : typeof symbol !== 'undefined' ? symbol : '');
   const EMA_COL = { 10: '#f59e0b', 20: '#c084fc', 50: '#38bdf8', 200: '#f43f5e' };
   const DEGREES = ['Primary', 'Intermediate', 'Minor', 'Minute', 'Subminute', 'Micro', 'Submicro'];
 
   // ---------------------------------------------------------------- data (read-only)
   const D = { zones: [], shelves: [], zonesAt: null, err: null, loading: false };
   async function load() {
+    if (window.redlineHosted && !onChart()) return;
     const api = window.redlineApi; if (!api || D.loading) return;
     D.loading = true;
     try {
@@ -53,7 +59,46 @@
   }
   let raf = 0, to = 0;
   function schedule() { if (raf) return; const run = () => { if (!raf) return; cancelAnimationFrame(raf); clearTimeout(to); raf = 0; draw(); }; raf = requestAnimationFrame(run); to = setTimeout(run, 120); }
+  // Pan / zoom (chart-interact.js) redraws in the same frame as the candles, so zones and EMAs never trail behind.
+  addEventListener('redline:chart-drawn', () => { if (raf) { cancelAnimationFrame(raf); clearTimeout(to); raf = 0; } draw(); });
+  function drawHosted(h) {
+    const v = h.view(); if (!v) return;
+    const frame = v.frame, el = layer(frame), W = v.W, H = v.H, svg = $('.ci-svg', el);
+    const x0 = v.box.x0, x1 = v.box.x1, yTop = 0, yBot = v.box.y1;
+    const max = h.yToP(yTop), min = h.yToP(yBot);
+    const Y = p => h.pToY(p);
+    const inView = (hi, lo) => Number.isFinite(min) && Number.isFinite(max) && hi >= Math.min(min, max) && lo <= Math.max(min, max);
+    const band = (hi, lo, cls, label) => { const a = Math.max(yTop, Y(hi)), b = Math.min(yBot, Y(lo)); if (!(b > a)) return ''; const mid = (a + b) / 2; return `<g class="${cls}"><rect x="${x0.toFixed(1)}" y="${a.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${Math.max(1.5, b - a).toFixed(1)}"/><line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${a.toFixed(1)}" y2="${a.toFixed(1)}"/><line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${b.toFixed(1)}" y2="${b.toFixed(1)}"/>${P.zoneLabels && label ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(mid + 4).toFixed(1)}">${E(label)}</text>` : ''}</g>`; };
+    const isES = /^(ES|MES)/.test(String(curSymbol()).toUpperCase());
+    let out = '';
+    if (P.shelves && isES) out += D.shelves.filter(z => inView(z.hi, z.lo)).map(z => band(z.hi, z.lo, `ci-shelf ${z.type === 'distribution' ? 'dist' : 'acc'}`, `ES ${z.type === 'distribution' ? 'Distribution' : 'Accumulation'}${z.strength != null ? ` ${Math.round(z.strength)}` : ''}`)).join('');
+    if (P.zones && isES) {
+      const zs = D.zones.filter(z => inView(z.hi, z.lo)).sort((a, b) => a.neg - b.neg);
+      out += zs.map(z => band(z.hi, z.lo, z.neg ? 'ci-zone neg' : 'ci-zone inst', z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength != null ? ` ${Math.round(z.strength)}` : ''}${z.note ? ` · ${z.note}` : ''}`)).join('');
+    }
+    if (P.ema && v.all.length) {
+      const closes = v.all.map(b => b.c), k0 = Math.max(0, Math.floor(h.xToK(x0)) - 1), k1 = Math.min(v.all.length - 1, Math.ceil(h.xToK(x1)) + 1);
+      for (const len of [10, 20, 50, 200]) {
+        if (!P[`ema${len}`]) continue;
+        const e = emaSeries(closes, len), pts = [];
+        for (let i = Math.max(k0, len - 1); i <= k1; i++) if (Number.isFinite(e[i])) pts.push(`${h.kToX(i).toFixed(1)},${Y(e[i]).toFixed(1)}`);
+        if (pts.length > 1) out += `<polyline class="ci-ema" points="${pts.join(' ')}" stroke="${EMA_COL[len]}"/>`;
+      }
+    }
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.innerHTML = `<defs><clipPath id="ciClip"><rect x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${yBot.toFixed(1)}"/></clipPath></defs><g clip-path="url(#ciClip)">${out}</g>`;
+    drawPills(el); tvPlace();
+    const note = $('.ci-zone-note', el);
+    note.textContent = P.zones && !isES ? 'Institutional zones are ES prices — open ES to see them' : '';
+    note.hidden = !note.textContent;
+  }
+  function drawPills(el) {
+    const pillsEl = $('.ci-pills', el), pills = window.redlineChart?.model?.pills || [];
+    pillsEl.hidden = !(P.e17 && P.pills && pills.length);
+    if (!pillsEl.hidden) { const html = pills.map(([k, v]) => `<span><small>${E(k)}</small><b class="${/LONG|BULL|ALIGN|READY|PERMIT|UP/.test(String(v)) ? 'up' : /SHORT|BEAR|BLOCK|STAND|DOWN/.test(String(v)) ? 'down' : /WAIT|WATCH|NEUTRAL|—/.test(String(v)) ? 'warn' : ''}">${E(v)}</b></span>`).join(''); if (pillsEl.innerHTML !== html) pillsEl.innerHTML = html; }
+  }
   function draw() {
+    if (host()) { if (onChart()) drawHosted(host()); return; }
     if (!onChart() || typeof chartGeometry !== 'function') return;
     const frame = $('.chart-frame'); if (!frame) return;
     let g; try { g = chartGeometry(); } catch { return; }
@@ -201,7 +246,7 @@
   function tvEl() { let el = $('.tvp'); if (!el) { el = doc.createElement('div'); el.className = 'tvp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Trader View'); doc.body.appendChild(el); } return el; }
   function tvPlace() {
     const el = $('.tvp'); if (!el || el.hidden) return;
-    const frame = $('.chart-frame'), r = frame ? frame.getBoundingClientRect() : { left: 0, top: 60, width: innerWidth, height: innerHeight - 60 };
+    const frame = host()?.frame() || $('.chart-frame'), r = frame ? frame.getBoundingClientRect() : { left: 0, top: 60, width: innerWidth, height: innerHeight - 60 };
     const w = Math.min(1000, Math.max(320, r.width - 32));
     el.style.width = `${w}px`; el.style.left = `${Math.round(r.left + (r.width - w) / 2)}px`;
     el.style.top = `${Math.round(r.top + 10)}px`; el.style.maxHeight = `${Math.round(Math.max(240, r.height - 20))}px`;
@@ -241,7 +286,7 @@
 
   // ---------------------------------------------------------------- ES range buttons (client 2026-11-25, like Brian's chart)
   // All / 50 / 100 / 200 candles; Daily, 4H and 1H open on "All" (capped at 1,500 candles so the chart stays fast).
-  const RANGE_CAP = 1500, RANGE = {};   // per symbol:tf → 'all' | number
+  const RANGE_CAP = 1500, RANGE = {}, RANGE_TOT = {};   // per symbol:tf → 'all' | number | 'custom'; bar total last seen
   const esChart = () => typeof chartIsES === 'function' && chartIsES() && !!window.redlineLiveBars?.[`${symbol}:${tf}`]?.length;
   function rangeKey() { return `${symbol}:${tf}`; }
   function applyRange(sel, redrawNow) {
@@ -253,6 +298,7 @@
     if (changed && redrawNow) { const svg = $('.chart-frame > svg'); if (svg && typeof chartSVG === 'function') svg.outerHTML = chartSVG(); }
   }
   function paintRange() {
+    if (host()) return;   // the React chart has its own range buttons
     const bar = $('.pro-chart-toolbar-right'); if (!bar) return;
     let el = bar.querySelector('.es-range');
     if (!esChart()) {
@@ -263,7 +309,9 @@
     }
     const k = rangeKey();
     if (RANGE[k] === undefined) { RANGE[k] = ['1D', '4h', '1h'].includes(tf) ? 'all' : 100; applyRange(RANGE[k], true); }
-    else if (RANGE[k] === 'all' && barCount !== Math.min(barTotal(), RANGE_CAP)) applyRange('all', true);   // more history arrived (Engine 11)
+    else if (RANGE[k] === 'all' && RANGE_TOT[k] !== barTotal()) applyRange('all', true);   // more history arrived (Engine 11)
+    else if (RANGE[k] !== 'custom' && barCount !== (RANGE[k] === 'all' ? Math.min(barTotal(), RANGE_CAP) : Math.min(barTotal(), RANGE[k]))) RANGE[k] = 'custom';   // zoomed by hand
+    RANGE_TOT[k] = barTotal();
     if (!el) { el = doc.createElement('div'); el.className = 'es-range'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Visible range'); bar.prepend(el); }
     const sel = RANGE[k], html = `<span>Range</span>${['all', 50, 100, 200].map(v => `<button type="button" data-es-range="${v}" class="${String(sel) === String(v) ? 'on' : ''}" aria-pressed="${String(sel) === String(v)}">${v === 'all' ? 'All' : v}</button>`).join('')}`;
     if (el.innerHTML !== html) el.innerHTML = html;
@@ -284,7 +332,7 @@
     return `<label class="ci-row${opts.sub ? ' sub' : ''}${dis ? ' off' : ''}"><input type="checkbox" data-ci="${key}" ${on && !opts.next ? 'checked' : ''} ${opts.next ? 'disabled' : ''}>${opts.dot ? `<i style="background:${opts.dot}"></i>` : ''}<span>${label}</span>${opts.next ? '<em>NEXT</em>' : ''}</label>`;
   };
   function menuHtml() {
-    const vol = typeof chartPrefs !== 'undefined' && !!chartPrefs.volume;
+    const vol = host() ? !!host().volume?.() : typeof chartPrefs !== 'undefined' && !!chartPrefs.volume;
     return `<div class="ci-head"><b>Indicators</b><button type="button" class="ci-x" data-ci-close aria-label="Close indicators">×</button></div>
     <div class="ci-body">
       <section><h4>Trader View</h4>${row('traderView', 'Trader View panel (ES · Strategy 1)')}<p class="ci-note">Brian's plain-English read of Engine 26 → 3 → 4 → 6 plus Engine 22 and market context. Display only · refreshes every 15 s.</p></section>
@@ -299,7 +347,7 @@
       <section><h4>Engine 26 — Trade Geometry</h4>${row('x', 'Trade Geometry Tool', { next: true })}</section>
       <section><h4>Engine 25 — Market Health</h4>${row('x', 'Composite Overlay', { next: true })}${row('x', 'Market Health Timeline', { next: true })}</section>
       <section><h4>Engine 29 — Cross-Market Stress</h4>${row('x', 'Cross-Market Stress Window', { next: true })}</section>
-      <div class="ci-foot"><button type="button" class="btn small" data-ci-studies>Classic studies (SMA, BB, RSI, MACD…)</button><button type="button" class="btn small" data-ci-reset>Reset to defaults</button></div>
+      <div class="ci-foot">${host() ? '' : '<button type="button" class="btn small" data-ci-studies>Classic studies (SMA, BB, RSI, MACD…)</button>'}<button type="button" class="btn small" data-ci-reset>Reset to defaults</button></div>
     </div>`;
   }
   let open = false;
@@ -321,6 +369,7 @@
   doc.addEventListener('change', e => {
     const t = e.target;
     if (t.matches?.('[data-ci]')) { P[t.dataset.ci] = t.checked; save(); paintMenu(); schedule(); if (t.dataset.ci === 'traderView') tvSync(); }
+    else if (t.matches?.('[data-ci-volume]') && host()?.setVolume) host().setVolume(t.checked);
     else if (t.matches?.('[data-ci-volume]') && typeof chartPrefs !== 'undefined') { chartPrefs.volume = t.checked; if (typeof saveChart === 'function') saveChart(); if (typeof render === 'function') render(); }
   });
   doc.addEventListener('click', e => {
@@ -353,5 +402,5 @@
   setInterval(() => { if (onChart() && !doc.hidden) schedule(); }, 5000);   // E17 pills arrive with the chart engine read
   load(); setInterval(load, 120000);
   setTimeout(tvSync, 300);
-  window.redlineIndicators = { prefs: P, data: D, redraw: schedule, open: () => setOpen(true), traderView: TV, tvSync };
+  window.redlineIndicators = { prefs: P, data: D, redraw: schedule, open: () => setOpen(true), toggle: () => setOpen(!open), traderView: TV, tvSync };
 })();
