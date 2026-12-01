@@ -538,9 +538,13 @@
   const ico = (id, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
   const STAR = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
-  const onChart = () => typeof page !== 'undefined' && page === 'chart';
-  const curTf = () => (typeof tf !== 'undefined' ? tf : '');
-  const frameEl = () => doc.querySelector('.chart-frame');
+  // Optional host (web/ React app, 2026-12-01): a TradingView Lightweight Chart supplies its own frame,
+  // bars and pixel <-> bar/price mapping, so every tool here works on it unchanged. Without a host the
+  // vanilla chart (chartGeometry, 900x400 viewBox) is used as before.
+  const host = () => root.redlineDrawHost || null;
+  const onChart = () => (host() ? !!host().active() : typeof page !== 'undefined' && page === 'chart');
+  const curTf = () => (host() ? host().tf() : typeof tf !== 'undefined' ? tf : '');
+  const frameEl = () => (host() ? host().frame() : doc.querySelector('.chart-frame'));
   const styleOf = id => Object.assign({ color: TOOL[id].color, width: TOOL[id].width }, prefs.styles[id] || {});
   const savePrefs = () => write(PREF_KEY, prefs);
   const fillable = d => !!TOOL[d.tool]?.fill;
@@ -548,6 +552,11 @@
 
   // Current chart mapping: geometry + time map + storage key.
   function ctx() {
+    const h = host();
+    if (h) {
+      const v = h.view(); if (!v || !v.frame || v.all.length < 2) return null;
+      return { host: h, g: null, all: v.all, timed: true, map: timeMap(v.all.map(b => b.t)), W: v.W, H: v.H, key: v.key, frame: v.frame, box: v.box };
+    }
     if (typeof chartGeometry !== 'function') return null;
     const frame = frameEl(); if (!frame) return null;
     let g; try { g = chartGeometry(); } catch { return null; }
@@ -559,10 +568,11 @@
     return { g, all, timed, map: timeMap(T), W, H, key: timed ? `${symbol}` : `${symbol}:${tf}:demo`, frame,
       box: { x0: 8 / 900 * W, x1: 830 / 900 * W, y0: 0, y1: 375 / 400 * H } };
   }
-  const kToX = (c, k) => (10 + (k - c.g.start) * c.g.dx + c.g.dx / 2) / 900 * c.W;
-  const pToY = (c, p) => c.g.y(p) / 400 * c.H;
+  const kToX = (c, k) => (c.host ? c.host.kToX(k) : (10 + (k - c.g.start) * c.g.dx + c.g.dx / 2) / 900 * c.W);
+  const pToY = (c, p) => (c.host ? c.host.pToY(p) : c.g.y(p) / 400 * c.H);
   const toPx = (c, a) => ({ x: kToX(c, c.map.tToK(a.t)), y: pToY(c, a.p) });
   function toAnchor(c, x, y) {
+    if (c.host) return { t: c.map.kToT(c.host.xToK(x)), p: c.host.yToP(y) };
     const k = c.g.start + ((x / c.W) * 900 - 10) / c.g.dx - 0.5;
     const p = c.g.max - ((y / c.H) * 400 - 20) / 290 * (c.g.max - c.g.min);
     return { t: c.map.kToT(k), p };
@@ -690,6 +700,8 @@
     const run = () => { if (!S.raf) return; root.cancelAnimationFrame(S.raf); root.clearTimeout(S.to); draw(); };
     S.raf = root.requestAnimationFrame(run); S.to = root.setTimeout(run, 120);
   };
+  // Pan / zoom (chart-interact.js) redraws in the same frame as the candles, so drawings never trail behind.
+  root.addEventListener('redline:chart-drawn', () => { if (S.raf) { root.cancelAnimationFrame(S.raf); root.clearTimeout(S.to); } draw(); });
 
   function favBar(layer) {
     const el = layer.querySelector('.rd-favs');
@@ -785,7 +797,7 @@
 
   // ---------------------------------------------------------------- rail buttons + tool menu
   function syncRail() {
-    const rail = doc.querySelector('.terminal-drawing-rail'); if (!rail) return;
+    const rail = host()?.rail?.() || doc.querySelector('.terminal-drawing-rail'); if (!rail) return;
     let prev = rail.querySelector('[data-action="draw"]');
     for (const g of GROUPS) {
       let grp = rail.querySelector(`.rd-railgrp[data-group="${g.id}"]`);

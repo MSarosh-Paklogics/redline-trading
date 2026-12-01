@@ -9,7 +9,8 @@
    - ES row: the Engine 17 bias (LONG / SHORT) and the Engine 6 permission, both straight from the
      backend. Engine 6 alone decides whether a trade is permitted. */
 (() => {
-  if (typeof overview !== 'function') return;
+  // The React Command center (web/, window.redlineHosted) uses this module without app.js's overview().
+  if (typeof overview !== 'function' && !window.redlineHosted) return;
   // [shown symbol, name, Engine 29 key, backend quote symbol, raw]. Fixed list (client request
   // 2026-11-16): always shown, in this order. Indexes are read as I:SPX etc. CL1! has no backend
   // feed of its own, so its price comes from MCL (micro crude, same price as CL) and is labelled so.
@@ -71,7 +72,7 @@
   function inner() {
     const live = Object.keys(quotes).length;
     return `<div class="mp-grid">${MARKETS.map(row).join('')}</div>
-      <p class="mp-note">${live ? `LIVE BACKEND · % and points vs prior close · updated ${new Date(loadedAt).toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false })} AZ` : 'Loading live quotes…'} · Direction reads are market evidence, not trade calls. Engine 6 alone permits a trade.</p>`;
+      <p class="mp-note">${live ? `${window.redlineHosted ? '' : 'LIVE BACKEND · '}% and points vs prior close · updated ${new Date(loadedAt).toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false })} AZ` : 'Loading live quotes…'} · Direction reads are market evidence, not trade calls. Engine 6 alone permits a trade.</p>`;
   }
   const section = () => `<div class="race-section-label"><span>MARKET PULSE · STOCK MARKETS</span><small>% CHANGE · DIRECTION READ · LIVE BACKEND</small></div><section class="mp-panel" data-mp>${inner()}</section>`;
 
@@ -90,13 +91,18 @@
     } finally { busy = false; }
   }
 
-  const base = overview;
-  overview = function () {
-    const html = base.apply(this, arguments);
-    const at = html.indexOf('<nav class="db-tabs"');
-    return at < 0 ? html : html.slice(0, at) + section() + html.slice(at);
-  };
-  setTimeout(refresh, 800);
-  setInterval(refresh, 60000);
+  // Shared with the React Command center (web/), which polls only while it is open.
+  window.redlineMarketPulse = { section, refresh };
+  const active = () => !window.redlineHosted || window.redlineEnginesActive === true;
+  if (typeof overview === 'function') {
+    const base = overview;
+    overview = function () {
+      const html = base.apply(this, arguments);
+      const at = html.indexOf('<nav class="db-tabs"');
+      return at < 0 ? html : html.slice(0, at) + section() + html.slice(at);
+    };
+  }
+  setTimeout(() => { if (active()) refresh(); }, 800);
+  setInterval(() => { if (active()) refresh(); }, 60000);
   if (typeof page !== 'undefined' && page === 'overview' && typeof render === 'function') render();
 })();

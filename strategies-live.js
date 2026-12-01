@@ -14,6 +14,8 @@
    Display only: no permission, sizing, geometry, ticket or execution is created here. */
 (() => {
   const ORDER = ['submicro', 'micro', 'subminute', 'minute', 'minor', 'intermediate', 'primary'];
+  // Brian's current Engine 22 card chain (engine22-cards.js, pulled 2026-12-01); older mirrors below stay as fallback.
+  const E22C = window.redlineEngine22Cards || null;
   const STRATEGY = 'intraday_scalp@10m';
   const REFRESH_MS = 20000; // Brian's Strategies page polls every 20 s (the snapshot is shared, one request per symbol)
   const ui = { view: 'interface', degree: 'minute', snap: null, at: null, loading: false, failed: false };
@@ -38,7 +40,7 @@
       ui.snap = r?.data || null; ui.failed = !ui.snap; ui.at = Date.now();
     } catch { ui.failed = true; }
     ui.loading = false;
-    if (location.hash.startsWith('#/strategies') && typeof render === 'function') render();
+    if ((window.redlineHosted || location.hash.startsWith('#/strategies')) && typeof render === 'function') render();
   }
 
   function model() {
@@ -100,9 +102,10 @@
   /* ---------- Engine 22: seven-degree ladder ---------- */
   function ladder(m) {
     return `<div class="sl-ladder" role="tablist" aria-label="Wave degrees">${ORDER.map(deg => {
-      const d = m.work?.degrees?.[deg] || {}, da = d.directionAssessment || {}, rs = research(m, deg);
+      const d = m.work?.degrees?.[deg] || {}, da = d.directionAssessment || {}, own = E22C?.ownerState(m.ws.currentWavelength, deg) || null;
+      const rs = own ? { activeWave: own.badge, direction: own.direction, stage: own.headline.replace(/^[A-Z]+ (— )?/, '') } : research(m, deg);
       const canon = d.available === false ? 'UNAVAILABLE' : `${d.activeWave || '—'} ${d.waveDirection || ''}`.trim();
-      const wave = rs ? `${rs.activeWave || '—'} ${rs.direction || ''}`.trim() : canon;
+      const wave = own ? own.badge : rs ? `${rs.activeWave || '—'} ${rs.direction || ''}`.trim() : canon;
       return `<button type="button" role="tab" data-sl-degree="${deg}" aria-selected="${deg === ui.degree}" class="sl-rung ${deg === ui.degree ? 'selected' : ''} ${tone(rs ? rs.direction : d.waveDirection)}">
         <small>${esc(L(deg))}${rs ? ' <i class="sl-research">RESEARCH</i>' : ''}</small><strong>${esc(wave)}</strong><span>${esc(rs ? L(rs.stage) : L(d.currentCondition))}</span>${rs ? `<span class="sl-canon">E27 count: ${esc(canon)}</span>` : ''}${da.status ? `<em class="${tone(da.status)}">${esc(da.status)}</em>` : ''}</button>`;
     }).join('')}</div>`;
@@ -154,6 +157,9 @@
 
   // One degree's card state: mirrored research card, generic research card, or the backend display card.
   function degreeState(m, deg) {
+    const own = E22C?.ownerState(m.ws.currentWavelength, deg);
+    if (own) return { research: true, active: own.active, subtitle: own.subtitle, badge: own.badge, dir: own.direction, headline: own.headline, fibTitle: own.fibTitle,
+      rows: own.rows.map(r => [r.label, r.value]), levels: own.levels || [], rules: E22C.showRules(deg) ? own.rules || [] : [], v3: E22C.v3For(m.ws, deg), legacy: E22C.legacyFib(m.ws, deg, own) };
     const rs = research(m, deg);
     if (rs && CARDS[rs.version]) return { research: true, ...CARDS[rs.version](rs) };
     if (rs) return { research: true, subtitle: 'Owner research count — research only', badge: `${rs.activeWave || ''} ${rs.direction || ''}`.trim(), dir: rs.direction,
@@ -167,6 +173,7 @@
 
   // Level touch wording MIRRORED from Frye's level grid.
   function touch(l) {
+    if (E22C) { const t = E22C.touch(l); return [t.labels.join(' · '), t.hit ? 'hit' : 'watch']; }
     const st = String(l.status || ''), ty = l.touchEvidenceType;
     if ((st === 'OWNER_OBSERVED_TOUCH' || st === 'TOUCHED') && ty === 'OWNER_CHART_OBSERVATION') return ['TOUCHED · OWNER CHART', 'hit'];
     if (st === 'TOUCHED' && l.touchEvidenceAvailable === true && typeof ty === 'string') return [ty === 'ES_CURRENT_SNAPSHOT_AT_OR_ABOVE_LEVEL' || ty === 'ES_CURRENT_PRICE' ? 'REACHED · ES SNAPSHOT' : 'TOUCHED · ES PRICE', 'hit'];
@@ -177,6 +184,12 @@
 
   // Risk strip MIRRORED from Frye Engine22WaveRiskStrip (same branches and wording).
   function riskStrip(m, deg) {
+    if (E22C) {
+      const r = E22C.riskStrip(m.ws, deg);
+      return `<section class="sl-risk"><header><b>INVALIDATION ZONES — WAVE RISK / PROTECTION</b>${r.status ? `<span class="${r.statusTone === 'up' ? 'up' : r.statusTone === 'down' ? 'down' : r.statusTone === 'warn' ? 'yellow' : ''}">${esc(r.status)}</span>` : ''}</header>
+      <div class="sl-risk-grid"><div class="warn"><small>EARLY WARNING</small><b>${esc(r.warnValue)}</b><span>${esc(r.warnDetail)}</span></div><div class="ref"><small>${esc(r.refTitle)}</small><b>${esc(r.refText)}</b><span>${esc(r.refBasis)}</span></div></div>
+      ${r.evidence ? `<p>${esc(r.evidence)}</p>` : ''}<p class="sl-fine">Read only • Not a trade stop or permission</p></section>`;
+    }
     const cw = m.ws.currentWavelength?.degrees || {}, inv = m.inv?.degrees?.[deg] || {}, readiness = inv.invalidationReadiness || null, review = readiness?.candidateZone;
     const box = (warnV, warnD, refTitle, refV, refD, evidence, status) => `<section class="sl-risk"><header><b>INVALIDATION ZONES — WAVE RISK / PROTECTION</b>${status ? `<span class="${/BULLISH/.test(status) ? 'up' : /RISK|WARNING/.test(status) ? 'down' : ''}">${esc(L(status))}</span>` : ''}</header>
       <div class="sl-risk-grid"><div class="warn"><small>EARLY WARNING</small><b>${esc(warnV)}</b><span>${esc(warnD)}</span></div><div class="ref"><small>${esc(refTitle)}</small><b>${esc(refV)}</b><span>${esc(refD)}</span></div></div>
@@ -232,7 +245,7 @@
   }
 
   function board(m) {
-    return `<div class="sl-board">${ORDER.map(deg => {
+    return `<div class="sl-board">${(E22C ? E22C.degreeOrder(m.ws) : ORDER).map(deg => {
       const st = degreeState(m, deg);
       if (!st) return `<article class="sl-deg" id="sl-deg-${deg}"><header class="sl-deg-head"><b>${esc(L(deg))}</b></header><p class="sl-muted">Not published in this snapshot.</p></article>`;
       const dt = /DOWN|SHORT/i.test(st.dir || st.badge || '') ? 'down' : /UP|LONG/i.test(st.dir || st.badge || '') ? 'up' : 'watch';
@@ -240,7 +253,7 @@
         <div class="sl-deg-main"><header class="sl-deg-head"><div><b>${esc(L(deg))}</b><small>${esc(st.subtitle || '')}</small></div>${st.badge ? `<span class="sl-badge ${dt}">${esc(st.badge)}</span>` : ''}</header>
           <div class="sl-deg-title ${dt}">${esc(st.headline || '')}</div>
           ${st.rows.map(([k, v]) => `<div class="sl-row"><span>${esc(k)}</span><b>${esc(v == null || v === '' ? '—' : v)}</b></div>`).join('')}
-          ${v3Box(st.v3)}</div>
+          ${v3Box(st.v3)}${st.legacy ? `<section class="sl-v3"><b>${esc(st.legacy.title)}</b>${st.legacy.rows.map(r => kv(r.label, r.value ?? '—', r.touched ? 'up' : 'yellow')).join('')}</section>` : ''}</div>
         <div class="sl-deg-side">${st.levels.length ? levelGrid(st.fibTitle || `${L(deg)} levels`, st.levels) : ''}${riskStrip(m, deg)}
           ${st.rules.length ? `<section class="sl-rules"><b>Structural rules</b>${st.rules.map(r => `<p><span>Rule</span>${esc(typeof r === 'string' ? r : r.text || '')}</p>`).join('')}</section>` : ''}</div>
       </article>`;
@@ -251,7 +264,9 @@
   function intelligence(m) {
     const wa = m.work?.workingAlignment || {};
     const stats = `<div class="stats sl-stats">${stat('Current wave alignment', esc(L(wa.alignmentState)), `${(wa.upDegrees || []).length} up · ${(wa.downDegrees || []).length} down`, 'across 7 degrees', 'wave', tone(wa.alignmentState) === 'down' ? 'down' : 'yellow')}${stat('Confidence', esc(L(wa.confidence)), wa.confidence === 'NOT_CALIBRATED' ? 'calibration not published' : 'published', 'Engine 27', 'shield', 'yellow')}${stat('Up degrees', esc((wa.upDegrees || []).map(L).join(' · ') || '—'), 'wave direction UP', 'Engine 22 working count', 'arrow', 'up')}${stat('Down degrees', esc((wa.downDegrees || []).map(L).join(' · ') || '—'), 'wave direction DOWN', 'Engine 22 working count', 'arrow', 'down')}</div>`;
-    const story = card('Market story', `<p class="sl-story">${esc(wa.marketStory || 'No market story published.')}</p>${(wa.warnings || []).length ? `<div class="sl-warns">${wa.warnings.map(w => chip(L(w), 'red')).join('')}</div>` : ''}<p class="sl-muted">Working counts are not confirmed completions. Engine 27 interprets Engine 22 and never overrides it.</p>`);
+    const story = card('Market story', `<p class="sl-story">${esc(wa.marketStory || 'No market story published.')}</p>${(wa.warnings || []).length ? `<div class="sl-warns">${wa.warnings.map(w => chip(L(w), 'red')).join('')}</div>` : ''}<p class="sl-muted">Working counts are not confirmed completions. Engine 27 interprets Engine 22 and never overrides it.</p>`)
+      // Brian's Engine27TraderIntelligenceV2 summary line (same wording, same degree order and fields)
+      + (m.work?.engine === 'engine27.workingSevenDegrees.v1' && Array.isArray(m.work.degreeOrder) ? `<div class="notice sl-working-line">CURRENT ENGINE 22 WORKING STRUCTURE — ${esc(m.work.degreeOrder.map(d => `${d.toUpperCase()}: ${m.work.degrees?.[d]?.activeWave || 'NOT PUBLISHED'} ${m.work.degrees?.[d]?.waveDirection || ''}`).join(' | '))}. Working counts are not confirmed completions. Legacy account-thesis readings are compatibility context pending separate synchronization, not current directional authority.</div>` : '');
     const rows = ORDER.map(deg => {
       const d = m.work?.degrees?.[deg] || {}, da = d.directionAssessment || {};
       return `<tr data-sl-degree="${deg}" class="${deg === ui.degree ? 'selected' : ''}"><td><b>${esc(L(deg))}</b></td><td class="${tone(da.status)}">${esc(da.status || '—')}</td><td class="${tone(d.waveDirection)}">${esc(d.activeWave ? `${d.activeWave} · ${d.waveDirection || ''}` : '—')}</td><td class="${tone(da.observedPriceDirection)}">${esc(L(da.observedPriceDirection))}</td><td>${esc(da.timeframe ? `${String(da.timeframe).toUpperCase()} · ${da.lookback ?? '—'}` : '—')}</td><td class="number">${da.reviewZone ? px(da.reviewZone.low) : '—'}</td><td>${esc(L(d.currentCondition))}</td></tr>`;
@@ -362,6 +377,8 @@
 
   function page() {
     if (!ui.snap && !ui.loading) setTimeout(load, 0);
+    // The React app links straight to the Strategies full tab (#/strategies?view=full).
+    if (/[?&]view=full/.test(location.hash)) ui.view = 'full';
     const m = model();
     const status = `<div class="sl-status">${m ? '<span class="pill green">LIVE BACKEND</span>' : ui.failed ? '<span class="pill red">UNAVAILABLE</span>' : '<span class="pill gold">CONNECTING</span>'}<span>Symbol <b>ES</b></span><span>Refresh <b>20s</b></span><span>Fetched <b>${esc(ui.at ? az(ui.at) : '—')}</b></span><span>Backend snapshot <b>${esc(m?.s?.now ? az(m.s.now) : '—')}</b></span><span>Engine 27 built <b>${esc(m?.e27?.builtAt ? az(m.e27.builtAt) : '—')}</b></span></div>`;
     const top = head('STRATEGIES', 'Engine 22 wave degrees and Engine 27 trader intelligence in one synchronized strategy view. Structure, readiness, location and permission stay separate.', '', 'REDLINE / DECISION INTERFACE') + status;

@@ -7,8 +7,9 @@
    Read-only: nothing is written to the journal or the broker. The local practice journal
    (app.js journalPage) stays available as a clearly labelled demo tab. */
 (() => {
-  if (typeof journalPage !== 'function') return;
-  const practicePage = journalPage;
+  // In the React app (web/, window.redlineHosted) there is no app.js practice journal; its tab says so.
+  if (typeof journalPage !== 'function' && !window.redlineHosted) return;
+  const practicePage = typeof journalPage === 'function' ? journalPage : () => '<div class="notice">The local practice journal is in the classic app. This page shows Engine 8 PAPER trades only.</div>';
   const REFRESH_MS = 30000;
   const ui = { mode: 'paper', status: 'ALL', range: 'ALL', sel: null, trades: null, at: null, loading: false, failed: false };
 
@@ -35,7 +36,7 @@
       ui.failed = false; ui.at = Date.now();
     } catch { ui.failed = true; }
     ui.loading = false;
-    if (location.hash.startsWith('#/journal') && typeof render === 'function' && !document.querySelector('#modal[open]')) render();
+    if ((window.redlineHosted || location.hash.startsWith('#/journal')) && typeof render === 'function' && !document.querySelector('#modal[open]')) render();
   }
 
   const exitOf = t => { const ev = (t.events || []).filter(e => /EXIT/.test(e.eventType || '') && n(e.price) != null); return ev.at(-1) || null; };
@@ -68,6 +69,8 @@
   }
 
   function modeTabs() {
+    // The React app (redlineHosted) shows Engine 8 paper only: no sample real-account preview, no local practice entries.
+    if (window.redlineHosted) return '<div class="notice">Paper trades only. Real (Schwab) trading stays locked until the client approves access rules.</div>';
     const tabs = [['paper', 'PAPER TRADING', 'Engine 8 · live backend'], ['real', 'REAL TRADING', 'Locked · sample preview'], ['practice', 'PRACTICE JOURNAL', 'Local demo · your notes']];
     return `<nav class="db-tabs jl-modes" role="tablist" aria-label="Journal mode">${tabs.map(([id, name, sub]) => `<button type="button" role="tab" data-jl-mode="${id}" aria-selected="${id === ui.mode}" class="${id === ui.mode ? 'selected' : ''}"><small>${esc(sub)}</small>${esc(name)}</button>`).join('')}</nav>`;
   }
@@ -127,6 +130,7 @@
   }
 
   function page() {
+    if (window.redlineHosted) ui.mode = 'paper';
     if (!ui.trades && !ui.loading) setTimeout(load, 0);
     const status = `<div class="sl-status">${ui.mode === 'practice' ? '<span class="pill gold">LOCAL DEMO</span>' : ui.trades ? '<span class="pill green">LIVE BACKEND</span>' : ui.failed ? '<span class="pill red">UNAVAILABLE</span>' : '<span class="pill gold">CONNECTING</span>'}<span>Mode <b>${ui.mode === 'paper' ? 'PAPER ONLY' : ui.mode === 'real' ? 'REAL · LOCKED' : 'PRACTICE'}</b></span><span>Source <b>Engine 8 paper fills</b></span><span>Refresh <b>30s</b></span><span>Fetched <b>${esc(ui.at ? az(new Date(ui.at).toISOString()) + ' AZ' : '—')}</b></span><span>ES mark <b>${px(esMark())}</b></span></div>`;
     const top = head('JOURNAL', 'Trade history, outcomes and performance review. Paper trades from the Frye engine, read-only.', '', 'REDLINE / TRADE JOURNAL') + status + modeTabs();

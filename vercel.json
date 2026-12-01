@@ -6,6 +6,10 @@
     {
       "source": "/stream/:path*",
       "destination": "https://frye-market-backend-2.onrender.com/stream/:path*"
+    },
+    {
+      "source": "/engine18/live",
+      "destination": "https://frye-engine18-rithmic-test-probe.onrender.com/engine18/live"
     }
   ]
 }

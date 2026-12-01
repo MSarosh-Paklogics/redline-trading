@@ -14,8 +14,17 @@ function proxyStream(req,res){
  upstream.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end()});
  req.on('close',()=>upstream.destroy());
 }
+// Same-origin proxy for Brian's Engine 18 live worker (GET /engine18/live; it only allows Frye's origin).
+const E18_ORIGIN='https://frye-engine18-rithmic-test-probe.onrender.com';
+function proxyE18(req,res){
+ if(req.method!=='GET'){res.writeHead(405);res.end();return}
+ const upstream=https.get(E18_ORIGIN+req.url,{headers:{Accept:'application/json'}},up=>{res.writeHead(up.statusCode||502,{'Content-Type':up.headers['content-type']||'application/json','Cache-Control':'no-store'});up.pipe(res)});
+ upstream.setTimeout(15000,()=>upstream.destroy());
+ upstream.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end()});
+}
 const server=http.createServer(async(req,res)=>{
  if(req.url.startsWith('/stream/')){proxyStream(req,res);return}
+ if(req.url==='/engine18/live'){proxyE18(req,res);return}
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   const file=path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));

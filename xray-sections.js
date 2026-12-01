@@ -57,6 +57,20 @@
     const skip = new Set(opt.skip || []);
     const h = x.headline || {}, hb = x.hourly || {}, sec = x.sectors || {}, dd = x.distributionDetail || {}, comp = dd.components || {}, sd = x.sourceDiagnostics || {}, blend = x.blended || {};
     const master = x.meter?.master, broader = x.broader, diff = master == null || broader == null ? null : master - broader;
+    // MIRRORED from Frye distributionComparison(): the last two history rows with a pressure AND a source
+    // timestamp; "PRIOR a → CURRENT b · ±d MORE/LESS SELLING PRESSURE" (UNCHANGED under 0.05).
+    const HKEY = { structural4h: '4h', tactical1h: '1h', confirmation30m: '30m', acceleration10m: '10m' };
+    const tf1 = v => (n(v) == null ? '—' : n(v).toFixed(1));   // Frye fmt() uses toFixed (29.95 → 29.9)
+    const compare = (key, current, available) => {
+      const valid = (dd.history?.[HKEY[key]] || []).filter(r => n(r?.pressure) != null && r?.sourceTimestamp).slice(-2);
+      if (!available) { const last = valid.at(-1); return last ? `LAST VALID RUN: ${tf1(last.pressure)} / 100` : 'NO PRIOR VALID RUN'; }
+      if (current == null || valid.length < 2) return 'PRIOR COMPARISON: BUILDING HISTORY';
+      const prev = n(valid[0].pressure), latest = n(valid[1].pressure);
+      if (prev == null || latest == null) return 'PRIOR COMPARISON: UNAVAILABLE';
+      const delta = latest - prev;
+      const dir = Math.abs(delta) < 0.05 ? 'UNCHANGED' : delta > 0 ? `+${tf1(delta)} MORE SELLING PRESSURE` : `${tf1(delta)} LESS SELLING PRESSURE`;
+      return `PRIOR ${tf1(prev)} → CURRENT ${tf1(latest)} · ${dir}`;
+    };
     const prior = key => { const rows = (dd.history?.[{ structural4h: '4h', tactical1h: '1h', confirmation30m: '30m', acceleration10m: '10m' }[key]] || []).filter(r => n(r?.pressure) != null); return rows.length >= 2 ? n(rows.at(-2).pressure) : null; };
     const frameName = { structural4h: ['4H', 'Structure', 'Structural selling pressure'], tactical1h: ['1H', 'Trend', 'Direction of selling pressure'], confirmation30m: ['30m', 'Confirmation', 'Confirms whether the transition is holding'], acceleration10m: ['10m', 'Acceleration', 'Fast acceleration or recovery signal'] };
     const imbalance = hb.buyVolume == null ? null : Math.abs(100 - 2 * hb.buyVolume);
@@ -138,7 +152,7 @@
       const lvTs = lv.sourceTimestamp || fr.display?.sourceTimestamp;
       const sub = fr.available === false ? `Last valid read · ${esc(L(lv.label || fr.display?.label))}${lvTs ? ' · ' + esc(when(lvTs)) : ''}`
         : hv.length < 2 ? 'PRIOR COMPARISON: BUILDING HISTORY'
-        : (() => { const pv = n(hv[0].pressure), lt = n(hv[1].pressure), dl = lt - pv; return `PRIOR ${f(pv, 1)} → CURRENT ${f(lt, 1)} · ${Math.abs(dl) < 0.05 ? 'UNCHANGED' : dl > 0 ? `+${f(dl, 1)} MORE SELLING PRESSURE` : `${f(dl, 1)} LESS SELLING PRESSURE`}`; })();
+        : (() => { const pv = n(hv[0].pressure), lt = n(hv[1].pressure), dl = lt - pv; return `PRIOR ${tf1(pv)} → CURRENT ${tf1(lt)} · ${Math.abs(dl) < 0.05 ? 'UNCHANGED' : dl > 0 ? `+${tf1(dl)} MORE SELLING PRESSURE` : `${tf1(dl)} LESS SELLING PRESSURE`}`; })();
       return `<div class="xr-dc-row"><div class="xr-dc-name"><b>${tf}</b><span>${role}</span><small>${esc(desc)}</small></div><div class="xr-dc-score ${sc}"><b>${score == null ? '—' : f(score, 1)}</b><small>PRESSURE SCORE</small></div><div class="xr-dc-read"><span class="xr-dc-pill ${pc}">${esc(pill)}</span><small>${sub}</small></div></div>`;
     }).join('')}</div></div>`;
     if (opt.only === 'distribution') return distHtml;
@@ -159,7 +173,7 @@ ${partHtml}`), btn('Open all 11 sectors', 'sectors', false, 'arrow'))}
       ${skip.has('distribution') ? '' : panel('Selling / distribution pressure', body(`
         ${note('4H owns the structural pressure score. 1H shows direction, 30m confirms transitions and 10m flags acceleration.')}
         ${kv('Breadth pressure — 4H', comp.breadthPressure == null ? '—' : `${f(comp.breadthPressure)} / 100`)}${kv('Volume pressure — 4H', comp.volumePressure == null ? '—' : `${f(comp.volumePressure)} / 100`)}${kv('NH/NL pressure — 4H', comp.highLowPressure == null ? '—' : `${f(comp.highLowPressure)} / 100`)}${kv('Sector pressure — 4H', comp.sectorPressure == null ? '—' : `${f(comp.sectorPressure)} / 100`)}
-        <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Role</th><th>Pressure</th><th>Read</th><th>Prior → current</th></tr></thead><tbody>${(dd.frames || []).map(fr => { const [tf, role, desc] = frameName[fr.key]; const p = prior(fr.key); const lastValid = fr.display?.lastValidEquityRead?.pressure ?? fr.display?.pressure; return `<tr><td>${tf}</td><td title="${esc(desc)}">${role}</td><td class="number">${fr.pressure == null ? '—' : f(fr.pressure, 1)}</td><td class="${tone(distRead(fr))}">${esc(distRead(fr))}</td><td>${fr.pressure != null && p != null ? `${f(p, 1)} → ${f(fr.pressure, 1)} · ${signed(fr.pressure - p)} ${fr.pressure >= p ? 'more' : 'less'} selling` : !fr.available && n(lastValid) != null ? `Last valid ${f(lastValid, 1)}` : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Role</th><th>Pressure</th><th>Read</th><th>Prior → current</th></tr></thead><tbody>${(dd.frames || []).map(fr => { const [tf, role, desc] = frameName[fr.key]; const p = prior(fr.key); const lv = String(fr.display?.state || '').toUpperCase() === 'LAST_VALID_EQUITY_READ' ? fr.display : null; void p; return `<tr><td>${tf}</td><td title="${esc(desc)}">${role}</td><td class="number">${lv ? f(lv.pressure, 1) : fr.available && fr.pressure != null ? f(fr.pressure, 1) : '—'}</td><td class="${tone(distRead(fr))}">${esc(distRead(fr))}</td><td>${lv ? `Last valid read · ${esc(L(lv.label))} · ${esc(when(lv.sourceTimestamp))}` : esc(compare(fr.key, fr.pressure, fr.available !== false))}</td></tr>`; }).join('')}</tbody></table></div>
         ${kv('Distribution pressure', x.distribution?.raw == null ? '—' : `${f(x.distribution.raw)} / 100 · ${L(x.distribution.label)}`, tone(x.distribution?.label))}
       `))}
       ${skip.has('index') ? '' : panel('Index vs broader market', body(`
@@ -190,7 +204,7 @@ ${partHtml}`), btn('Open all 11 sectors', 'sectors', false, 'arrow'))}
 
     <div class="grid cols-main">
       ${panel('Market health trend — 6 months', body(trendChart(x.trend || [])))}
-      ${panel('What changed since yesterday?', body(`${(x.changes || []).filter(r => ['Breadth', 'Distribution', 'Credit Fragility', 'Macro Aware'].includes(r.label)).map(changeSentence).filter(Boolean).map(s => `<div class="kv"><span>${esc(s)}</span></div>`).join('') || '<p class="xr-muted">Comparison unavailable.</p>'}${note(x.changeInterpretation || 'No comparison interpretation available.')}`))}
+      ${panel('What changed since yesterday?', body(`${['Breadth', 'Distribution', 'Credit Fragility', 'Macro Aware'].map(k => (x.changes || []).find(r => r.label === k)).filter(Boolean).map(changeSentence).filter(Boolean).map(s => `<div class="kv"><span>${esc(s)}</span></div>`).join('') || '<p class="xr-muted">Comparison unavailable.</p>'}${note(x.changeInterpretation || 'No comparison interpretation available.')}`))}
     </div>
 
     ${panel('Data confidence & Engine 25 detail', body(`${kv('Scanner status', x.dataStatus, tone(x.dataStatus))}${kv('Volume coverage', pct(hb.coverage, 1))}${kv('Source time', x.freshness?.intraday?.sourceTimestamp || '—')}${note(x.deskNote)}`))}`;
