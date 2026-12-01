@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { ROUTES } from "@/shared/constants/routes";
 import TopBar from "./TopBar";
+import { usePrefsStore } from "@/store/prefs.store";
 import { cn } from "@/shared/lib/cn";
 
 interface NavItem {
@@ -90,6 +91,7 @@ function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
 export default function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
+  const name = usePrefsStore((s) => s.displayName) || "Trader";
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -183,11 +185,11 @@ export default function AppShell() {
           </div>
         </div>
         <NavLink to={ROUTES.SETTINGS} className="rl-profile flex items-center gap-2.5 px-[18px] py-[13px]" aria-label="Profile and preferences">
-          <span className="rl-avatar text-foreground">B</span>
+          <span className="rl-avatar text-foreground">{name.charAt(0).toUpperCase()}</span>
           {!collapsed && (
             <>
               <span className="min-w-0 flex-1">
-                <strong className="block text-xs text-foreground">Brian</strong>
+                <strong className="block truncate text-xs text-foreground">{name}</strong>
                 <small className="text-[10px] text-muted-foreground">Personal workspace</small>
               </span>
               <Settings className="h-3.5 w-3.5 text-muted-foreground" />

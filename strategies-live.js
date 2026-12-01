@@ -40,7 +40,7 @@
       ui.snap = r?.data || null; ui.failed = !ui.snap; ui.at = Date.now();
     } catch { ui.failed = true; }
     ui.loading = false;
-    if (location.hash.startsWith('#/strategies') && typeof render === 'function') render();
+    if ((window.redlineHosted || location.hash.startsWith('#/strategies')) && typeof render === 'function') render();
   }
 
   function model() {

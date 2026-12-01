@@ -48,3 +48,5 @@ declare module "*cockpit-cluster.js";
 declare module "*market-pulse.js";
 declare module "*dashboard-board.js";
 declare module "*live-quotes.js";
+declare module "*journal-live.js";
+declare module "*journal-real.js";

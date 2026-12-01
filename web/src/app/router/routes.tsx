@@ -4,9 +4,13 @@ import { ROUTES } from "@/shared/constants/routes";
 import AppShell from "@/layouts/AppShell";
 import ChartPage from "@/pages/chart/ChartPage";
 import CommandCenterPage from "@/pages/overview/CommandCenterPage";
+import EngineRoomPage from "@/pages/engines/EngineRoomPage";
+import JournalPage from "@/pages/journal/JournalPage";
 import LegacyPage from "@/pages/legacy/LegacyPage";
+import MetersPage from "@/pages/meters/MetersPage";
 import NotFoundPage from "@/pages/not-found/NotFoundPage";
 import SectorsPage from "@/pages/sectors/SectorsPage";
+import SettingsPage from "@/pages/settings/SettingsPage";
 import StrategiesPage from "@/pages/strategies/StrategiesPage";
 import XRayPage from "@/pages/xray/XRayPage";
 
@@ -27,13 +31,13 @@ export const router = createBrowserRouter([
       { path: ROUTES.XRAY, element: <XRayPage /> },
       { path: ROUTES.SECTORS, element: <SectorsPage /> },
       legacy(ROUTES.SIGNALS, "signals", "Signal center"),
-      legacy(ROUTES.ENGINES, "engines", "Engine room"),
-      legacy(ROUTES.METERS, "meters", "Performance meters"),
+      { path: ROUTES.ENGINES, element: <EngineRoomPage /> },
+      { path: ROUTES.METERS, element: <MetersPage /> },
       { path: ROUTES.STRATEGIES, element: <StrategiesPage /> },
       // Strategies Full (Scalp / Swing / Longer-term) still runs from the vanilla page until it is ported.
       legacy(ROUTES.STRATEGIES_FULL, "strategies?view=full", "Strategies full"),
-      legacy(ROUTES.JOURNAL, "journal", "Journal"),
-      legacy(ROUTES.SETTINGS, "settings", "Preferences"),
+      { path: ROUTES.JOURNAL, element: <JournalPage /> },
+      { path: ROUTES.SETTINGS, element: <SettingsPage /> },
       legacy(ROUTES.PAPER, "paper", "Paper execution"),
       legacy(ROUTES.REFERENCES, "references", "Client references"),
       legacy(ROUTES.CONTROLS, "controls", "Workspace controls"),

@@ -7,8 +7,9 @@
    Read-only: nothing is written to the journal or the broker. The local practice journal
    (app.js journalPage) stays available as a clearly labelled demo tab. */
 (() => {
-  if (typeof journalPage !== 'function') return;
-  const practicePage = journalPage;
+  // In the React app (web/, window.redlineHosted) there is no app.js practice journal; its tab says so.
+  if (typeof journalPage !== 'function' && !window.redlineHosted) return;
+  const practicePage = typeof journalPage === 'function' ? journalPage : () => '<div class="notice">The local practice journal is in the classic app. This page shows Engine 8 PAPER trades only.</div>';
   const REFRESH_MS = 30000;
   const ui = { mode: 'paper', status: 'ALL', range: 'ALL', sel: null, trades: null, at: null, loading: false, failed: false };
 
@@ -35,7 +36,7 @@
       ui.failed = false; ui.at = Date.now();
     } catch { ui.failed = true; }
     ui.loading = false;
-    if (location.hash.startsWith('#/journal') && typeof render === 'function' && !document.querySelector('#modal[open]')) render();
+    if ((window.redlineHosted || location.hash.startsWith('#/journal')) && typeof render === 'function' && !document.querySelector('#modal[open]')) render();
   }
 
   const exitOf = t => { const ev = (t.events || []).filter(e => /EXIT/.test(e.eventType || '') && n(e.price) != null); return ev.at(-1) || null; };
