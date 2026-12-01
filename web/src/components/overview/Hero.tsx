@@ -60,7 +60,8 @@ function HeroVideo() {
   );
 }
 
-export default function Hero() {
+/** onLast: the newest live ES 10m close, shared with the cockpit so its ES readouts follow the same feed. */
+export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
   const ohlc = useOhlcQuery("ES", "10m");
   const es = useQuotesQuery(["ES"]);
   const chartRef = useRef<CandleChartHandle>(null);
@@ -76,6 +77,9 @@ export default function Hero() {
     setLast((p) => (!p || b.time >= p.time ? b : p));
   }, []);
   const live = useLiveBars("ES", "10m", onBar);
+  useEffect(() => {
+    if (last && onLast) onLast(last.close);
+  }, [last, onLast]);
   const q = es.data?.[0];
   const up = (q?.changePct ?? 0) >= 0;
 
@@ -84,7 +88,7 @@ export default function Hero() {
       <HeroVideo />
       {/* Live ES 10m candles on the right, faded into the footage; nothing is drawn without real bars. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-30 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
-        {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} />}
+        {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare />}
       </div>
       <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/20" />
       <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
@@ -132,7 +136,7 @@ export default function Hero() {
         <div className="justify-self-end rounded-xl border border-border/80 bg-background/55 p-5 text-right backdrop-blur-md">
           <div className="flex items-center justify-end gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             <span className={cn("h-1.5 w-1.5 rounded-full", live === "streaming" ? "bg-success shadow-[0_0_8px] shadow-success" : "bg-highlight")} />
-            ES · 10m · {live === "streaming" ? "Live" : "Polling"}
+            ES · 10m · {live === "streaming" ? "Streaming" : "Polling"}
           </div>
           <div className="rl-stat-value mt-2 text-6xl tabular-nums">{last ? last.close.toFixed(2) : "—"}</div>
           <div className={cn("rl-num mt-1 text-sm font-bold", q?.changePct == null ? "tone-muted" : up ? "tone-up" : "tone-down")}>

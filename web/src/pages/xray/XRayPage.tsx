@@ -1,8 +1,10 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { LivePill, Notice, PageHead, Panel, StatCard, type Tone } from "@/components/redline/PageParts";
+import { LivePill, PageHead, Panel, StatCard, type Tone } from "@/components/redline/PageParts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ENGINES_EVENT, installBridge } from "@/components/chart/drawingHost";
+import Engine25 from "@/components/xray/Engine25";
+import Engine29 from "@/components/xray/Engine29";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
 import "@/styles/legacy-sections.css";
@@ -17,17 +19,16 @@ interface XrayModel extends Obj {
   dataStatus?: string;
   generatedAt?: string | null;
 }
-type XrayGlobals = { redlineXray?: { model: XrayModel | null; load: () => Promise<unknown> }; redlineXraySections?: (x: XrayModel) => string; redlineXrayActive?: boolean };
+type XrayGlobals = { redlineXray?: { model: XrayModel | null; load: () => Promise<unknown> }; redlineXrayActive?: boolean };
 const W = window as unknown as Window & XrayGlobals;
 
 let loading: Promise<unknown> | null = null;
-/** The shared, accurate X-Ray code (repo root): data loader mirrored from Brian's page + its sections. */
+/** The shared X-Ray data loader (repo root market-xray.js), mirrored from Brian's page. */
 function loadXray() {
   installBridge();
   loading ??= (async () => {
     await import("../../../../backend-api.js");
     await import("../../../../market-xray.js");
-    await import("../../../../xray-sections.js");
   })();
   return loading;
 }
@@ -39,7 +40,6 @@ const ROUTE_OF: Record<string, string> = { sectors: ROUTES.SECTORS, meters: ROUT
 
 export default function XRayPage() {
   const [model, setModel] = useState<XrayModel | null>(null);
-  const [sections, setSections] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -47,7 +47,6 @@ export default function XRayPage() {
     const paint = () => {
       const x = W.redlineXray?.model ?? null;
       setModel(x ? { ...x } : null);
-      setSections(x && W.redlineXraySections ? W.redlineXraySections(x) : "");
     };
     void loadXray().then(() => W.redlineXray?.load().then(paint));
     window.addEventListener(ENGINES_EVENT, paint);
@@ -129,11 +128,12 @@ export default function XRayPage() {
         </>
       )}
 
-      {sections ? (
-        <div className="rl-legacy mt-2" onClick={onSectionsClick} dangerouslySetInnerHTML={{ __html: sections }} />
-      ) : (
-        x && <Notice>Loading the Engine 25 / Engine 29 sections…</Notice>
-      )}
+      {x ? (
+        <div className="rl-legacy mt-2" onClick={onSectionsClick}>
+          <Engine25 x={x} />
+          <Engine29 x={x} />
+        </div>
+      ) : null}
     </div>
   );
 }

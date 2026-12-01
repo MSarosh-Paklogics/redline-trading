@@ -518,7 +518,7 @@
       <div class="cc-center">${gate(x)}</div>
       <div class="cc-gauge">${speedo}</div>
       ${digitalStrip(x)}
-      <p class="cc-note">LIVE BACKEND · display only · ES Master and permission score are Engine 25 / market-meter readings; the gear follows the ES Master meter (R &lt;50 · N 50–62 · 1–4 in 7-point steps · TURBO 90+), not a trade. Engine 6 decides.</p>
+      <p class="cc-note">${window.redlineHosted ? '' : 'LIVE BACKEND · '}display only · ES Master and permission score are Engine 25 / market-meter readings; the gear follows the ES Master meter (R &lt;50 · N 50–62 · 1–4 in 7-point steps · TURBO 90+), not a trade. Engine 6 decides.</p>
     </section>`;
   }
 

@@ -390,13 +390,28 @@
 .rl-legacy .xr-metrics b.down{color:#ed1c24}
 .rl-legacy .xr-event-type{font:650 19px Bahnschrift,'Arial Narrow',sans-serif;color:#fff;margin:4px 0 6px}
 .rl-legacy .xr-event-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rl-legacy .sf-views{position:static;margin-bottom:16px}
+.rl-legacy .sf-status{flex-wrap:wrap}
 .rl-legacy .sf-status .sl-muted{margin:0}
+.rl-legacy .sf-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;margin-bottom:24px}
+.rl-legacy .sf-card{border-top:3px solid #3a3a3a}
 .rl-legacy .sf-card.up{border-top-color:#009a4e}
 .rl-legacy .sf-card.down{border-top-color:#ed1c24}
 .rl-legacy .sf-card.yellow{border-top-color:#fff200}
+.rl-legacy .sf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rl-legacy .sf-head h3{margin:0;font:700 16px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.4px;color:#fff;text-transform:uppercase}
+.rl-legacy .sf-head small{font:9px Consolas,monospace;color:#8d8d92}
+.rl-legacy .sf-badges{display:flex;flex-wrap:wrap;gap:5px}
+.rl-legacy .sf-badge{display:inline-block;padding:3px 8px;border:1px solid #333;border-radius:3px;background:#141414;color:#ddd;font:700 9px Consolas,monospace;letter-spacing:.4px;white-space:nowrap}
 .rl-legacy .sf-badge.up{border-color:#00592d;background:#00210f;color:#20c46e}
 .rl-legacy .sf-badge.down{border-color:#7a1015;background:#2a0507;color:#ff5a60}
 .rl-legacy .sf-badge.yellow{border-color:#5c5700;background:#1f1d00;color:#fff200}
+.rl-legacy .sf-sec{margin-top:10px;padding-top:6px;border-top:1px solid #1e1e1e}
+.rl-legacy .sf-grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.rl-legacy .sf-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.rl-legacy .sf-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.rl-legacy .sf-sides{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:6px}
+.rl-legacy .sf-sides b{display:block;font:700 9px Consolas,monospace;letter-spacing:.6px;margin:4px 0}
 .rl-legacy .sf-sides b.up{color:#009a4e}
 .rl-legacy .sf-sides b.down{color:#ed1c24}
 .rl-legacy .cc-dash{position:relative;display:grid;grid-template-columns:minmax(200px,1fr) minmax(220px,1.25fr) minmax(130px,.6fr) minmax(190px,1fr) minmax(210px,1.05fr);align-items:center;gap:14px;margin:0 0 22px;padding:26px 22px 16px;border:1px solid #262626;border-radius:120px 120px 18px 18px/60px 60px 18px 18px;background:radial-gradient(ellipse at 50% 0%,#1d1d1f 0%,#0b0b0c 55%,#050505 100%);box-shadow:inset 0 2px 0 #ffffff0d,inset 0 -30px 60px #000,0 18px 40px #000a;overflow:hidden}
@@ -1215,57 +1230,3 @@
 .rl-legacy .x29-card.x29-primary>p{color:#dbe2ea}
 .rl-legacy .x29-auth{margin:10px 0 0;font:800 9.5px/1.3 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.16em;color:currentColor!important;opacity:.85}
 .rl-legacy .x29-card.x29-primary.grey>b{color:#e8edf3}
-
-@keyframes frye-enter{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
-@keyframes frye-chart{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes frye-line{from{stroke-dashoffset:1;opacity:.35}to{stroke-dashoffset:0;opacity:1}}
-@keyframes frye-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes frye-dialog{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes frye-ripple{from{opacity:.24;transform:translate(-50%,-50%) scale(0)}to{opacity:0;transform:translate(-50%,-50%) scale(1)}}
-@keyframes corsa-needle{from{transform:rotate(150deg)}to{transform:rotate(var(--needle-angle))}}
-@keyframes corsa-dial-fill{from{stroke-dasharray:0 100}to{stroke-dasharray:var(--dial-fill) 100}}
-@keyframes race-circuit-lap{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
-@keyframes race-start-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.8)}}
-@keyframes aiPulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
-@keyframes mpRise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes mpSlide{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-@keyframes mpNeedle{from{transform:rotate(-135deg)}to{transform:rotate(var(--needle-angle))}}
-@keyframes mpFlash{0%{color:#fff200;text-shadow:0 0 14px #fff20099;background:#fff2001f}100%{text-shadow:none;background:transparent}}
-@keyframes mpPing{0%{box-shadow:0 0 0 0 #009a4e99}70%{box-shadow:0 0 0 7px #009a4e00}100%{box-shadow:0 0 0 0 #009a4e00}}
-@keyframes mpSheen{0%,70%{left:-40%}100%{left:120%}}
-@keyframes mpTitle{from{opacity:0;transform:translateX(-18px);letter-spacing:4px}to{opacity:1;transform:none}}
-@keyframes mpGlow{0%,100%{box-shadow:0 0 0 1px #000,0 4px 16px #ed1c2455}50%{box-shadow:0 0 0 1px #000,0 4px 26px #ed1c24aa}}
-@keyframes mpNudge{0%,100%{transform:translate(0,-50%);opacity:.6}50%{transform:translate(3px,-50%);opacity:1}}
-@keyframes mpTextSweep{from{background-position:100% 0}to{background-position:-150% 0}}
-@keyframes mpEdge{from{background-position:-60% 0}to{background-position:160% 0}}
-@keyframes mpMarker{0%,100%{background:linear-gradient(90deg,#ed1c24 50%,#fff200 50%);box-shadow:0 0 0 transparent}50%{background:linear-gradient(90deg,#fff200 50%,#ed1c24 50%);box-shadow:0 0 8px #fff20088}}
-@keyframes mpTileSweep{0%,78%{background-position:-50% 0}100%{background-position:150% 0}}
-@keyframes mpFlow{from{background-position:0 0}to{background-position:200% 0}}
-@keyframes mpBadge{0%,100%{box-shadow:0 0 0 0 #fff20000;background:transparent}50%{box-shadow:0 0 0 4px #fff2001f,0 0 12px #fff20066;background:#fff2001a}}
-@keyframes mpPit{0%{opacity:1}100%{opacity:.35}}
-@keyframes mpBtnGlint{from{left:-60%}to{left:130%}}
-@keyframes mpSideRun{from{background-position:0 0}to{background-position:0 -250%}}
-@keyframes mpCount{0%,100%{box-shadow:0 0 0 0 #ed1c2400}50%{box-shadow:0 0 0 4px #ed1c2433,0 0 10px #fff20055}}
-@keyframes hcRise{from{opacity:0;transform:scaleY(.05)}to{opacity:1;transform:none}}
-@keyframes hcFade{from{opacity:0}to{opacity:.9}}
-@keyframes hcLast{0%,100%{opacity:1}50%{opacity:.45}}
-@keyframes hcDash{to{stroke-dashoffset:-8}}
-@keyframes hcShift{from{transform:translateX(var(--hc-step-px,9.4px))}to{transform:none}}
-@keyframes hcTick{0%{filter:drop-shadow(0 0 6px #fff200)}100%{filter:none}}
-@keyframes heroAiIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translateX(-50%)}}
-@keyframes heroAiBorder{from{background-position:0 0,0 0}to{background-position:0 0,200% 0}}
-@keyframes ccSweep{0%{transform:rotate(135deg)}55%{transform:rotate(405deg)}100%{transform:rotate(var(--cc-angle))}}
-@keyframes ccBlink{50%{opacity:.55}}
-@keyframes hcLineFlow{to{stroke-dashoffset:-40}}
-@keyframes ccPage{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
-@keyframes ccShift{0%{transform:translate(80px,74px)}45%{transform:translate(var(--kx),74px)}100%{transform:translate(var(--kx),var(--ky))}}
-@keyframes csPulse{0%{r:11;opacity:.9}100%{r:26;opacity:0}}
-@keyframes csFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.012)}}
-@keyframes csSheen{0%,75%{left:-40%}100%{left:120%}}
-@keyframes csCard{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes csFlow{to{stroke-dashoffset:-36}}
-@keyframes csInside{50%{fill-opacity:.55;stroke-width:4}}
-@keyframes osOpen{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
-@keyframes ccTurbo{50%{filter:drop-shadow(0 0 10px #ff8a00)}}
-@keyframes ccTickUp{0%{color:#2fe07f;text-shadow:0 0 10px #2fe07f}100%{color:inherit}}
-@keyframes ccTickDown{0%{color:#ff4d4d;text-shadow:0 0 10px #ff4d4d}100%{color:inherit}}

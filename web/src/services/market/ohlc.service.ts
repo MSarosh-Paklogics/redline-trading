@@ -2,6 +2,9 @@ import { apiClient } from "@/services/http/apiClient";
 import type { Bar, Timeframe } from "@/shared/types/market";
 
 const FUTURES = new Set(["ES", "MES"]);
+/** Symbols read from /api/v1/futures/ohlc (MCL too: the market pulse reads CL1! from micro crude, as live-quotes.js does). */
+const FUTURES_ROUTE = new Set(["ES", "MES", "MCL"]);
+export const usesFuturesRoute = (symbol: string) => FUTURES_ROUTE.has(symbol.toUpperCase());
 
 export const isFutures = (symbol: string) => FUTURES.has(symbol.toUpperCase());
 
@@ -45,7 +48,7 @@ function rowsOf(data: unknown): unknown[] {
 
 /** Ascending, de-duplicated by time. ES/MES ask the futures route for everything it keeps (up to 5000). */
 export async function getOhlc(symbol: string, tf: Timeframe, limit?: number): Promise<Bar[]> {
-  const fut = isFutures(symbol);
+  const fut = usesFuturesRoute(symbol);
   const path = fut ? "/api/v1/futures/ohlc" : "/api/v1/ohlc";
   const { data } = await apiClient.get(path, {
     // the backend's daily timeframe is "1d"

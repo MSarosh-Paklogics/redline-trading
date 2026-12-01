@@ -1,0 +1,232 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { E18C, useE18Status } from "./Overlay";
+import { EMA_COL, useIndicators, useTraderView, useZoneData, type PrefKey } from "./state";
+
+/* Indicators pull-down and Trader View panel (React port of chart-indicators.js menuHtml / tvHtml). Same classes
+   and wording; laid out like Brian's Full Chart "Indicators" menu. Items whose feed is not wired yet stay NEXT. */
+const DEGREES = ["Primary", "Intermediate", "Minor", "Minute", "Subminute", "Micro", "Submicro"];
+
+function Row({ k, label, sub, parent, dot }: { k: PrefKey; label: string; sub?: boolean; parent?: PrefKey; dot?: string }) {
+  const P = useIndicators((s) => s.prefs), set = useIndicators((s) => s.set);
+  const off = parent && !P[parent];
+  return (
+    <label className={`ci-row${sub ? " sub" : ""}${off ? " off" : ""}`}>
+      <input type="checkbox" checked={P[k]} onChange={(e) => set(k, e.target.checked)} />
+      {dot ? <i style={{ background: dot }} /> : null}<span>{label}</span>
+    </label>
+  );
+}
+const Next = ({ label }: { label: string }) => <label className="ci-row off"><input type="checkbox" disabled /><span>{label}</span><em>NEXT</em></label>;
+
+export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObject<HTMLElement | null>; volume: boolean; setVolume: (on: boolean) => void }) {
+  const open = useIndicators((s) => s.menuOpen), setMenu = useIndicators((s) => s.setMenu), reset = useIndicators((s) => s.reset);
+  const P = useIndicators((s) => s.prefs);
+  const data = useZoneData(open);
+  const e18 = useE18Status();
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: 80, top: 60, maxHeight: 600 });
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = anchor.current?.getBoundingClientRect() ?? { left: 80, bottom: 60 };
+      setPos({ left: Math.max(8, Math.min(innerWidth - 348, r.left)), top: Math.round(r.bottom + 6), maxHeight: Math.round(innerHeight - r.bottom - 16) });
+    };
+    place();
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [open, anchor]);
+  useEffect(() => {
+    if (!open) return;
+    const click = (e: MouseEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !anchor.current?.contains(t)) setMenu(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); e.stopPropagation(); } };
+    document.addEventListener("mousedown", click, true);
+    document.addEventListener("keydown", key, true);
+    return () => { document.removeEventListener("mousedown", click, true); document.removeEventListener("keydown", key, true); };
+  }, [open, anchor, setMenu]);
+  if (!open) return null;
+  const inst = data.zones.filter((z) => !z.neg).length, neg = data.zones.filter((z) => z.neg).length;
+  return (
+    <div ref={ref} className="ci-menu" role="dialog" aria-label="Chart indicators" style={{ left: pos.left, top: pos.top, maxHeight: pos.maxHeight }}>
+      <div className="ci-head"><b>Indicators</b><button type="button" className="ci-x" aria-label="Close indicators" onClick={() => setMenu(false)}>×</button></div>
+      <div className="ci-body">
+        <section><h4>Trader View</h4><Row k="traderView" label="Trader View panel (ES · Strategy 1)" /><p className="ci-note">Brian&apos;s plain-English read of Engine 26 → 3 → 4 → 6 plus Engine 22 and market context. Display only · refreshes every 15 s.</p></section>
+        <section>
+          <h4>Engine 22 — Elliott Wave Nodes</h4><p className="ci-note">Wave nodes and Engine 22 Fibonacci extensions, on/off per degree. Waiting for the node feed — coming next.</p>
+          {DEGREES.map((d) => <div key={d} className="ci-deg off"><span>{d}</span><em>NEXT</em><small>Fib extensions (Engine 22)</small></div>)}
+        </section>
+        <section>
+          <h4>Engine 18 — Liquidity Map</h4>
+          <Row k="e18" label="Liquidity Map (Rithmic · live)" dot={E18C.BUY} />
+          <Row k="e18Profile" label="Session volume profile (POC / VAH / VAL)" sub parent="e18" />
+          <Row k="e18Watched" label="Engine 22 / owner watched levels" sub parent="e18" dot={E18C.WATCHED} />
+          <p className="ci-note">Brian&apos;s Engine 18 live worker: max 2 BUY + 2 SELL liquidity lines from trades + best bid/ask, with sweep and defense counts.{P.e18 ? ` Status: ${e18.status === "OFF" ? "connecting" : e18.status.replace("_", " ").toLowerCase()}.` : ""} ES charts only · confirmation, never a buy/sell instruction.</p>
+        </section>
+        <section><h4>EMA</h4><Row k="ema" label="Enable EMA" />{[10, 20, 50, 200].map((l) => <Row key={l} k={`ema${l}` as PrefKey} label={`EMA ${l}`} sub parent="ema" dot={EMA_COL[l]} />)}</section>
+        <section><h4>Volume</h4><label className="ci-row"><input type="checkbox" checked={volume} onChange={(e) => setVolume(e.target.checked)} /><span>Show Volume Histogram</span></label></section>
+        <section>
+          <h4>SMZ Overlays</h4>
+          <Row k="zones" label="Institutional Zones (auto)" dot="rgb(0,200,120)" /><Row k="zoneLabels" label="Zone labels" sub parent="zones" /><Row k="shelves" label="Acc/Dist Shelves (auto)" dot="#3b82f6" />
+          <p className="ci-note">{data.zones.length ? `${inst} institutional + ${neg} negotiated zones from the ES manual zone file${data.zonesAt ? ` · ${new Date(data.zonesAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Phoenix" })} AZ` : ""}` : data.err ? "Zones unavailable right now." : "Loading zones…"} · ES charts only.</p>
+        </section>
+        <section><h4>Engine 26 — Trade Geometry</h4><Next label="Trade Geometry Tool" /></section>
+        <section><h4>Engine 25 — Market Health</h4><Next label="Composite Overlay" /><Next label="Market Health Timeline" /></section>
+        <section><h4>Engine 29 — Cross-Market Stress</h4><Next label="Cross-Market Stress Window" /></section>
+        <div className="ci-foot"><button type="button" className="btn small" onClick={reset}>Reset to defaults</button></div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Trader View (Brian 2026-11-24)
+// Mirrors Frye TraderViewPage.jsx: one display-only route, polled every 15 s while open; the last good reading stays
+// on screen if a refresh fails. Card titles / questions are his design text; every value comes from the response.
+type Obj = Record<string, unknown>;
+const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const TV_CARDS: [string, string, string][] = [
+  ["location", "Engine 26 · Location", "Where is the trade?"],
+  ["reaction", "Engine 3 · Price reaction", "Are buyers or sellers in control at the zone?"],
+  ["participation", "Engine 4 · Volume", "Is real money behind the move?"],
+  ["permission", "Engine 6 · Permission", "Can the paper trade go?"],
+  ["structure", "Engine 22 · Micro wave count", "Where are we on the Micro chart?"],
+  ["marketContext", "Market context · Engines 25 / 29 + ES Master", "Is the bigger picture helping?"],
+];
+const PIPE_NAMES: Record<string, string> = { location: "Location", reaction: "Reaction", participation: "Volume", permission: "Permission" };
+const TF_ORDER: [string, string][] = [["10m", "10m"], ["30m", "30m"], ["1h", "1H"], ["4h", "4H"], ["1d", "Daily"], ["eod", "EOD"]];
+const STATUS = ["READY", "WAITING", "BLOCKED", "INFO", "UNAVAILABLE"];
+const hum = (v: unknown): string => {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v !== "string") return String(v);
+  const words = (t: string) => { const x = t.replace(/_/g, " ").toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+  if (/^[A-Z0-9_]+$/.test(v)) return v.includes("_") ? words(v) : v;
+  return v.replace(/\b[A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, words);
+};
+const price = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
+const azTime = (t: unknown) => { const d = t ? new Date(String(t)) : null; return d && !isNaN(d.getTime()) ? `${d.toLocaleTimeString("en-US", { timeZone: "America/Phoenix" })} AZ` : "—"; };
+const Chip = ({ st, text }: { st: unknown; text?: string }) => { const up = String(st || "").toUpperCase(), cls = STATUS.includes(up) || ["LIVE", "STALE", "SAMPLE"].includes(up) ? up : "UNAVAILABLE"; return <span className={`tvp-chip tvp-${cls}`}>{text || cls}</span>; };
+function KvTag({ label, value }: { label: unknown; value: unknown }) {
+  const raw = String(label ?? "");
+  const tag = /\(shadow\)/i.test(raw) ? <span className="tvp-tag shadow">Shadow</span> : /\(research\)/i.test(raw) ? <span className="tvp-tag research">Research</span> : /\(diagnostic\)/i.test(raw) ? <span className="tvp-tag diag">Diagnostic</span> : null;
+  return <div className={`tvp-kv${/\(research\)/i.test(raw) ? " research" : ""}`}><small>{raw.replace(/\s*\((shadow|research|diagnostic)\)\s*/i, " ").trim()}{tag}</small><b>{hum(value)}</b></div>;
+}
+function Rows({ obj, skip = [] }: { obj: unknown; skip?: string[] }) {
+  const out: ReactNode[] = [];
+  const walk = (v0: unknown, prefix: string, sk: string[]) => {
+    if (!v0 || typeof v0 !== "object" || out.length > 80) return;
+    for (const [k, v] of Object.entries(v0 as Obj)) {
+      if (sk.includes(k)) continue;
+      const key = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === "object" && !Array.isArray(v)) walk(v, key, []);
+      else out.push(<div key={key} className="tvp-drow"><span>{key}</span><b>{Array.isArray(v) ? (v.length ? v.map((x) => (typeof x === "object" ? JSON.stringify(x) : hum(String(x)))).join(", ") : "—") : hum(v == null ? null : String(v))}</b></div>);
+    }
+  };
+  walk(obj, "", skip);
+  return <>{out}</>;
+}
+function TfTable({ title, src, data }: { title: string; src: unknown; data: unknown }) {
+  const d = o(data), cols = TF_ORDER.filter(([k]) => d[k]);
+  if (!cols.length) return null;
+  return (
+    <>
+      <p className="tvp-sub" title={String(src || "")}>{title}</p>
+      <table className="tvp-table"><thead><tr>{cols.map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
+        <tbody><tr>{cols.map(([k]) => { const c = o(d[k]); return <td key={k}>{typeof c.score === "number" ? Math.round(c.score) : "—"} <span>{String(c.state || "")}</span></td>; })}</tr></tbody></table>
+    </>
+  );
+}
+function Extras({ k, sec }: { k: string; sec: Obj }) {
+  const d = o(sec.details);
+  if (k === "reaction") {
+    const tf = o(d.timeframes); if (!Object.keys(tf).length) return null;
+    const f5 = o(tf.fiveMinute), f10 = o(tf.tenMinute);
+    return <><p className="tvp-sub">Timeframe evidence only · Engine 3&apos;s official direction above decides</p><div className="tvp-facts"><KvTag label="1-min (forming)" value={o(tf.oneMinute).state} /><KvTag label="5-min (last completed)" value={f5.completedState ?? f5.state} /><KvTag label="10-min (last completed)" value={f10.completedState ?? f10.state} /></div></>;
+  }
+  if (k === "marketContext") return <><TfTable title="ES price trend (ES Master lights)" src={d.esTrendSource} data={d.esTrendByTimeframe} /><TfTable title="Market breadth (whole-market internals)" src={d.marketBreadthSource} data={d.marketBreadthByTimeframe} /></>;
+  return <>{arr(d.displayWarnings).map(o).map((x, i) => <p key={i} className="tvp-warn">⚠ {String(x.meaning || x.code || "")}{arr(x.levels).length ? ` (${arr(x.levels).map(price).join(", ")})` : ""}</p>)}</>;
+}
+function Details({ k, sec }: { k: string; sec: Obj }) {
+  const d = o(sec.details);
+  if (k === "reaction") {
+    const tf = o(d.timeframes);
+    return <>{["oneMinute", "fiveMinute", "tenMinute"].filter((x) => tf[x]).map((x) => { const t = o(tf[x]); return <div key={x} className="tvp-drow"><span>{x}</span><b>now {hum(t.state)} / {hum(t.direction)} / {hum(t.quality)} · last completed {hum(t.completedState)} / {hum(t.completedDirection)}</b></div>; })}{sec.explain ? <><p className="tvp-sub">Why Engine 3 is waiting</p><Rows obj={sec.explain} /></> : null}</>;
+  }
+  if (k === "participation") return <>{d.shadow ? <><p className="tvp-sub">Engine 4 v2 <span className="tvp-tag shadow">Shadow</span></p><Rows obj={d.shadow} /></> : null}{d.canonicalLegacyRatio ? <><p className="tvp-sub">Legacy bar-to-bar ratio (details only)</p><Rows obj={d.canonicalLegacyRatio} /></> : null}<Rows obj={d} skip={["shadow", "canonicalLegacyRatio"]} /></>;
+  if (k === "marketContext") return <>{d.engine25 ? <><p className="tvp-sub">Engine 25 · market health</p><Rows obj={d.engine25} /></> : null}{d.engine29 ? <><p className="tvp-sub">Engine 29</p><Rows obj={d.engine29} /></> : null}{d.ema10m ? <><p className="tvp-sub">10-minute EMA (display heuristic)</p><Rows obj={d.ema10m} /></> : null}</>;
+  return <Rows obj={d} skip={["displayWarnings"]} />;
+}
+
+/** Fixed panel centred over the chart but outside it, so scrolling the panel never pans or zooms the chart. */
+export function TraderView({ frame }: { frame: RefObject<HTMLElement | null> }) {
+  const shown = useIndicators((s) => s.prefs.traderView), set = useIndicators((s) => s.set);
+  const q = useTraderView(shown);
+  const [all, setAll] = useState(false);
+  const [openCards, setOpenCards] = useState<Record<string, boolean>>({});
+  const [box, setBox] = useState({ left: 0, top: 60, width: 800, maxHeight: 600 });
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const place = () => {
+      const r = frame.current?.getBoundingClientRect() ?? { left: 0, top: 60, width: innerWidth, height: innerHeight - 60 };
+      const w = Math.min(1000, Math.max(320, r.width - 32));
+      setBox({ width: w, left: Math.round(r.left + (r.width - w) / 2), top: Math.round(r.top + 10), maxHeight: Math.round(Math.max(240, r.height - 20)) });
+    };
+    place();
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [shown, frame]);
+  if (!shown) return null;
+  const data = q.data ?? null, err = q.isError ? String((q.error as { message?: string })?.message || q.error) : null;
+  const head = <div className="tvp-bar"><b>Trader View</b><span>ES · Strategy 1 · display only</span><button type="button" className="tvp-x" aria-label="Close Trader View" onClick={() => set("traderView", false)}>×</button></div>;
+  const style = { left: box.left, top: box.top, width: box.width, maxHeight: box.maxHeight };
+  if (!data) return <div className="tvp" role="dialog" aria-label="Trader View" style={style}>{head}<div className="tvp-body"><p className={`tvp-banner ${q.isFetching ? "info" : ""}`}>{q.isFetching ? "Loading Trader View…" : `Trader View unavailable${err ? `: ${err}` : "."}`}</p></div></div>;
+  const sec = o(data.sections), v = o(data.verdict), md = o(data.marketDirection), fr = o(data.freshness);
+  const zone = arr(o(sec.location).facts).map(o).find((f) => String(f.label).toLowerCase() === "zone")?.value;
+  const mdText = md.state && md.state !== "UNAVAILABLE" ? `${md.gear ? `${md.gear} · ` : ""}${md.gearLabel || hum(md.state)}${typeof md.masterScore === "number" ? ` · ${md.masterScore}` : ""}` : "Unavailable";
+  const fresh = String(fr.status || "UNKNOWN").toUpperCase();
+  const freshTitle = [fr.snapshotAsOf ? `Snapshot ${azTime(fr.snapshotAsOf)}` : "", fr.meterAvailable === false ? "ES Master meter unavailable" : "", ...arr(fr.notes).map(String), err ? `Last refresh failed: ${err} (showing last good data)` : ""].filter(Boolean).join(" · ");
+  const toggleCard = (k: string) => {
+    if (all) { setAll(false); setOpenCards(Object.fromEntries(TV_CARDS.map(([x]) => [x, x !== k]))); }
+    else setOpenCards((c) => ({ ...c, [k]: !c[k] }));
+  };
+  return (
+    <div className="tvp" role="dialog" aria-label="Trader View" style={style}>
+      {head}
+      <div className="tvp-body">
+        {fresh === "STALE" && <p className="tvp-banner" role="alert">STALE — the engine snapshot is old{fr.snapshotAsOf ? ` (as of ${azTime(fr.snapshotAsOf)})` : ""}. Don&apos;t act on this screen until it shows LIVE.</p>}
+        {err && <p className="tvp-banner info">Last refresh failed ({err}). Showing the last good reading.</p>}
+        <section className="tvp-top">
+          <div><small>{String(data.symbol || "ES")} futures · Strategy 1 · 10m</small><b className="tvp-price">{price(data.price)}</b></div>
+          <div className={`tvp-verdict ${v.state === "PAPER_ALLOWED" ? "ok" : v.state === "NO_TRADE" ? "no" : ""}`}><span aria-hidden="true">{v.state === "PAPER_ALLOWED" ? "✓" : "⊗"}</span><div><b>{String(v.label || "VERDICT UNAVAILABLE")}</b><small>{String(v.plainEnglish || `Source: ${v.source || "Engine 6"}`)}</small></div></div>
+          <div><small>Market direction</small><b className={`tvp-dir ${String(md.state || "").toLowerCase()}`}>{mdText}</b></div>
+          <div><small>Active zone</small><b className="tvp-mono">{zone ? hum(zone) : "—"}</b></div>
+          <div className="tvp-upd"><span>Updated {azTime(data.generatedAt)}</span><span title={freshTitle}><Chip st={fresh} /></span>{q.isFetching ? <span className="tvp-muted">refreshing…</span> : null}<button type="button" className="tvp-btn" onClick={() => { setAll(!all); if (all) setOpenCards({}); }}>{all ? "Hide all details" : "Show all details"}</button></div>
+        </section>
+        <div className="tvp-row2">
+          <section className="tvp-box"><small>RIGHT NOW</small><p className="tvp-text big">{String(o(data.rightNow).plainEnglish || "No summary available.")}</p></section>
+          <section className="tvp-box"><small>WHAT TURNS THIS INTO A TRADE</small><ol className="tvp-check">{arr(data.checklist).map(o).map((c, i) => <li key={i} className={c.done ? "done" : ""}><i>{c.done ? "✓" : String(c.step ?? "")}</i><span>{String(c.label ?? "")}</span>{c.source ? <em>{String(c.source)}</em> : null}</li>)}</ol></section>
+        </div>
+        <ol className="tvp-pipe">{arr(data.pipeline).map(o).map((pp, i) => <li key={i}><i>{i + 1}</i><div><small>{String(pp.sourceEngine ?? "")}</small><b>{PIPE_NAMES[String(pp.key)] || hum(pp.key)}</b></div><Chip st={pp.status} /></li>)}</ol>
+        <div className="tvp-cards">
+          {TV_CARDS.map(([key, title, question]) => {
+            const s2 = sec[key] ? o(sec[key]) : null, isOpen = all || !!openCards[key];
+            if (!s2) return <article key={key} className="tvp-card"><header><div><small>{title}</small><p>{question}</p></div><Chip st="UNAVAILABLE" /></header><p className="tvp-muted">Not in this reading.</p></article>;
+            return (
+              <article key={key} className="tvp-card">
+                <header><div><small>{title}</small><p>{question}</p></div><Chip st={s2.status} /></header>
+                <h5>{String(s2.label || "—")}</h5><p className="tvp-text">{String(s2.plainEnglish || "")}</p>
+                {arr(s2.facts).length ? <div className="tvp-facts">{arr(s2.facts).map(o).map((f, i) => <KvTag key={i} label={f.label} value={f.value} />)}</div> : null}
+                <Extras k={key} sec={s2} />
+                {s2.waitingFor ? <p className="tvp-wait"><b>Waiting for:</b> {String(s2.waitingFor)}</p> : null}
+                <button type="button" className="tvp-btn" onClick={() => toggleCard(key)}>{isOpen ? "Hide details" : "Show details"}</button>
+                {isOpen && <div className="tvp-details"><Details k={key} sec={s2} /><p className="tvp-src">{String(s2.sourceEngine || "")} · {String(s2.sourcePath || "")}{s2.sourceTimestamp ? ` · ${azTime(s2.sourceTimestamp)}` : ""}</p></div>}
+              </article>
+            );
+          })}
+        </div>
+        <footer className="tvp-foot">
+          <div className="tvp-legend"><span><Chip st="READY" /> condition met</span><span><Chip st="WAITING" /> not yet, nothing wrong</span><span><Chip st="BLOCKED" /> a rule says no</span><span><Chip st="INFO" /> context only</span><span><span className="tvp-tag shadow">Shadow</span> experimental value, evidence only</span><span><span className="tvp-tag research">Research</span> owner research, not confirmed</span></div>
+          <p>Paper trading only · no orders sent from this screen · final permission: {String(o(data.authority).finalPermission || "Engine 6")}</p>
+        </footer>
+      </div>
+    </div>
+  );
+}

@@ -72,7 +72,7 @@
   function inner() {
     const live = Object.keys(quotes).length;
     return `<div class="mp-grid">${MARKETS.map(row).join('')}</div>
-      <p class="mp-note">${live ? `LIVE BACKEND · % and points vs prior close · updated ${new Date(loadedAt).toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false })} AZ` : 'Loading live quotes…'} · Direction reads are market evidence, not trade calls. Engine 6 alone permits a trade.</p>`;
+      <p class="mp-note">${live ? `${window.redlineHosted ? '' : 'LIVE BACKEND · '}% and points vs prior close · updated ${new Date(loadedAt).toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false })} AZ` : 'Loading live quotes…'} · Direction reads are market evidence, not trade calls. Engine 6 alone permits a trade.</p>`;
   }
   const section = () => `<div class="race-section-label"><span>MARKET PULSE · STOCK MARKETS</span><small>% CHANGE · DIRECTION READ · LIVE BACKEND</small></div><section class="mp-panel" data-mp>${inner()}</section>`;
 

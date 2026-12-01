@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import CandleChart, { CHART_DRAWN_EVENT, type CandleChartHandle } from "@/components/chart/CandleChart";
 import EnginePanel from "@/components/chart/EnginePanel";
+import IndicatorOverlay from "@/components/chart/indicators/Overlay";
+import { IndicatorsMenu, TraderView } from "@/components/chart/indicators/Panels";
+import { useIndicators } from "@/components/chart/indicators/state";
+import { HistoryButton, useEngine11 } from "@/components/chart/Engine11History";
 import { installDrawHost, loadChartTools } from "@/components/chart/drawingHost";
 import "@/styles/chart-tools.css";
 import { useLiveBars } from "@/hooks/useLiveBars";
@@ -49,13 +53,14 @@ export default function ChartPage() {
   const chartRef = useRef<CandleChartHandle>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
+  const indBtn = useRef<HTMLButtonElement>(null);
+  const menuOpen = useIndicators((s) => s.menuOpen), setMenu = useIndicators((s) => s.setMenu);
   const { symbol, tf } = prefs;
   const es = isFutures(symbol);
   const live = useRef(prefs);
   live.current = prefs;
 
-  // Your chart tools, same code as the vanilla chart: 48 drawing tools, Indicators menu (Brian's zones,
-  // shelves, EMAs, E17 pills, Trader View) and the engine read, all running on this TradingView chart.
+  // The 48 drawing tools (shared chart-drawings.js) draw through this host; the indicator overlay uses the same mapping.
   useEffect(() => {
     const off = installDrawHost({
       frame: () => areaRef.current?.querySelector<HTMLElement>(".chart-frame") ?? null,
@@ -67,7 +72,6 @@ export default function ChartPage() {
       setVolume: (on) => setPrefs((p) => ({ ...p, volume: on })),
     });
     void loadChartTools().then(() => {
-      void window.redlineChart?.load();
       window.dispatchEvent(new Event(CHART_DRAWN_EVENT));
     });
     return off;
@@ -82,7 +86,10 @@ export default function ChartPage() {
   }, [prefs]);
 
   const ohlc = useOhlcQuery(symbol, tf);
-  const bars = useMemo(() => ohlc.data ?? [], [ohlc.data]);
+  const liveBars = useMemo(() => ohlc.data ?? [], [ohlc.data]);
+  // ES back to 2020 from the Engine 11 archive (owner key), with the live candles after its last candle.
+  const history = useEngine11(symbol, tf, liveBars);
+  const bars = history.bars;
 
   useEffect(() => {
     setLast(bars[bars.length - 1] ?? null);
@@ -137,9 +144,10 @@ export default function ChartPage() {
           ))}
         </div>
         <div className="mx-1 h-5 w-px bg-border" />
-        <Button size="sm" variant="outline" className="h-8 gap-1.5" data-action="chart-indicators" onClick={() => window.redlineIndicators?.toggle()}>
+        <Button ref={indBtn} size="sm" variant={menuOpen ? "secondary" : "outline"} className="h-8 gap-1.5" aria-expanded={menuOpen} onClick={() => setMenu(!menuOpen)}>
           <Activity className="h-3.5 w-3.5" /> Indicators
         </Button>
+        <HistoryButton h={history} symbol={symbol} tf={tf} />
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="Visible range">
           <span className="mr-1 text-xs text-muted-foreground">Range</span>
           {RANGES.map((r) => (
@@ -174,7 +182,7 @@ export default function ChartPage() {
         )}
         <Badge variant="outline" className={cn("ml-auto gap-1.5", liveStatus === "streaming" ? "text-success" : "text-muted-foreground")}>
           <span className={cn("h-1.5 w-1.5 rounded-full", liveStatus === "streaming" ? "bg-success" : "bg-muted-foreground")} />
-          {ohlc.isError ? "UNAVAILABLE" : liveStatus === "streaming" ? "LIVE BACKEND · streaming" : liveStatus === "polling" ? "LIVE BACKEND · polling" : "LIVE BACKEND · connecting"}
+          {ohlc.isError ? "UNAVAILABLE" : liveStatus === "streaming" ? "STREAMING" : liveStatus === "polling" ? "POLLING 5S" : "CONNECTING"}
         </Badge>
         <span className="text-xs text-muted-foreground">{bars.length ? `${bars.length.toLocaleString("en-US")} bars` : ""}</span>
       </div>
@@ -198,8 +206,11 @@ export default function ChartPage() {
             <div className="absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground">Candles UNAVAILABLE right now. Retrying every minute.</div>
           )}
           <CandleChart ref={chartRef} bars={bars} tf={tf} showVolume={prefs.volume} emaLengths={NO_EMAS} />
+          <IndicatorOverlay symbol={symbol} />
         </div>
         {prefs.engines && <EnginePanel />}
+        <IndicatorsMenu anchor={indBtn} volume={prefs.volume} setVolume={(on) => setPrefs((p) => ({ ...p, volume: on }))} />
+        <TraderView frame={areaRef} />
       </div>
       <p className="border-t px-3 py-1 text-xs text-muted-foreground">Signal-only. No real orders. Times in Arizona time.</p>
     </div>

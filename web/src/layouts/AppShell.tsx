@@ -23,6 +23,9 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { getDashboardSnapshot } from "@/services/market/snapshot.service";
+import { L, readLanes, toneOf } from "@/pages/signals/lanes";
 import { ROUTES } from "@/shared/constants/routes";
 import TopBar from "./TopBar";
 import { usePrefsStore } from "@/store/prefs.store";
@@ -88,6 +91,27 @@ function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   );
 }
 
+/** Live Engine 6 read for the minute scalp lane (replaces the old practice-capital card). */
+function SidebarPermission() {
+  // Cache only: shows the last snapshot a page already fetched; never polls the ~30 MB snapshot on its own.
+  const snap = useQuery({ queryKey: ["market", "snapshot", "ES"], queryFn: () => getDashboardSnapshot("ES"), enabled: false });
+  const lane = readLanes(snap.data).find((l) => l.id === "intraday_scalp@10m");
+  const v = lane?.permission ?? "";
+  return (
+    <NavLink to={ROUTES.SIGNALS} className="rl-card block px-3 pb-2.5 pt-3 transition hover:border-foreground/30" title="Open the signal center">
+      <div className="rl-tiny flex justify-between">
+        <span>ENGINE 6 · ES 10M</span>
+        <span className="rl-mono-xs">{snap.data ? new Date(snap.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "NOT LOADED"}</span>
+      </div>
+      <div className={cn("rl-equity mt-2 truncate", `tone-${toneOf(v)}`)}>{v ? L(v) : "—"}</div>
+      <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+        <span className="truncate">{lane ? `${L(lane.readiness || "—")} · size ×${lane.size ?? "—"}` : "Open the signal center"}</span>
+        <SquareArrowOutUpRight className="h-3.5 w-3.5 shrink-0" />
+      </div>
+    </NavLink>
+  );
+}
+
 export default function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
@@ -127,7 +151,7 @@ export default function AppShell() {
             <span className="min-w-0 flex-1 text-left">
               <strong className="block text-xs font-semibold text-foreground">Personal workspace</strong>
               <small className="mt-1.5 flex items-center gap-1 text-[8px] text-muted-foreground">
-                <i className="rl-dot" /> Presentation environment
+                <i className="rl-dot" /> ES · Frye engines
               </small>
             </span>
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -162,24 +186,10 @@ export default function AppShell() {
         </nav>
 
         <div className="rl-hide-collapsed px-[15px] pt-3">
-          <div className="rl-card px-3 pb-2.5 pt-3">
-            <div className="rl-tiny flex justify-between">
-              <span>PAPER ACCOUNT</span>
-              <span className="rl-mono-xs">USD</span>
-            </div>
-            <div className="rl-equity mt-2 flex items-baseline gap-1.5 text-foreground">
-              $100,000.00<span className="rl-mono-xs text-success">+$0.00</span>
-            </div>
-            <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
-              <span>Practice capital</span>
-              <NavLink to={ROUTES.PAPER} title="Open paper execution" aria-label="Open paper execution" className="hover:text-foreground">
-                <SquareArrowOutUpRight className="h-3.5 w-3.5" />
-              </NavLink>
-            </div>
-          </div>
+          <SidebarPermission />
           <div className="flex items-center justify-between px-0.5 pb-[11px] pt-[13px]">
             <span className="flex items-center gap-1.5 text-[7px] italic tracking-[0.6px] text-muted-foreground">
-              <i className="rl-dot" /> SIMULATED ENVIRONMENT
+              <i className="rl-dot" /> SIGNAL-ONLY · NO ORDERS
             </span>
             <Info className="h-3.5 w-3.5 text-muted-foreground" />
           </div>

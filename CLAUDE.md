@@ -45,8 +45,10 @@ ask — do not guess which is current.
    secret store. The frontend knows only the public backend base URL.
    Never commit `.env*`, tokens, broker account numbers or subscriber data.
 7. **Keep Redline's own UI.** Feed live data into the existing components (corsa gauges, `stat()` cards); don't replace pages with new generic box layouts.
-8. Don't present demo/fixture data as live. Live surfaces are labelled
-   `LIVE BACKEND`; anything else is illustrative.
+8. Don't present demo/fixture data as live. In the vanilla app live surfaces are
+   labelled `LIVE BACKEND`; anything else is illustrative. The React app (`web/`) has
+   no demo data and no LIVE/DEMO labels (client 2026-12-01): pages show market
+   open/closed (`MarketPill`), timestamps, and LOADING/UNAVAILABLE when a read fails.
 
 ## Stack and layout
 

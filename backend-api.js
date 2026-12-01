@@ -74,6 +74,16 @@
     engine29Summary: () => request('/api/v1/engine29/cross-market-stress/summary'),
     esSmzLevels: () => request('/api/v1/es-smz-levels?symbol=ES'),
     esSmzShelves: () => request('/api/v1/es-smz-shelves?symbol=ES'),
+    // Engine 18 Liquidity Map: Brian's live worker (engine18.live.v1/v2), read same-origin through the
+    // /engine18/live proxy (server.mjs, vercel.json, web/vite.config.ts) because it only allows Frye's origin.
+    engine18Live: async () => {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const r = await fetch('/engine18/live', { cache: 'no-store', signal: controller.signal, headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        return { ok: true, data: await r.json(), status: r.status };
+      } finally { clearTimeout(timer); }
+    },
     chartOverlay:(symbol = 'ES', tf = '10m') => request(`/api/v1/chart-overlay?symbol=${q(symbol)}&tf=${q(tf)}`),
     morningFib: (symbol = 'ES', tf = '30m') => request(`/api/v1/morning-fib?symbol=${q(symbol)}&tf=${q(tf)}`),
     replayDates: () => request('/api/v1/replay/dates'),

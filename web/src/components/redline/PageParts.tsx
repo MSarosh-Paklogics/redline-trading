@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { marketSession } from "@/shared/lib/marketSession";
 import { cn } from "@/shared/lib/cn";
 
 export type Tone = "up" | "down" | "warn" | "muted";
@@ -16,7 +17,23 @@ export function PageHead({ eyebrow, title, subtitle, actions }: { eyebrow: strin
   );
 }
 
-export function LivePill({ children = "LIVE BACKEND", tone = "live" }: { children?: ReactNode; tone?: "live" | "warn" }) {
+/** Market open/closed by the New York clock (refreshed each minute). */
+export function MarketPill() {
+  const [m, setM] = useState(() => marketSession());
+  useEffect(() => {
+    const id = window.setInterval(() => setM(marketSession()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <span className={cn("rl-pill", m.open ? "live" : "warn")} title={`ES futures ${m.futuresOpen ? "trading" : "closed"} · New York clock, holidays not checked`}>
+      {m.label.toUpperCase()}
+    </span>
+  );
+}
+
+/** Status pill: with no text it shows whether the market is open; LOADING / UNAVAILABLE pass their own text. */
+export function LivePill({ children, tone = "live" }: { children?: ReactNode; tone?: "live" | "warn" }) {
+  if (children === undefined) return <MarketPill />;
   return <span className={cn("rl-pill", tone)}>{children}</span>;
 }
 

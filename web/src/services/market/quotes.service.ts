@@ -1,4 +1,4 @@
-import { getOhlc, isFutures } from "./ohlc.service";
+import { getOhlc, usesFuturesRoute } from "./ohlc.service";
 
 export interface Quote {
   symbol: string;
@@ -23,7 +23,7 @@ async function quoteOf(symbol: string): Promise<Quote> {
       const bar = intraday[intraday.length - 1];
       if (!bar) return { symbol, last: null, change: null, changePct: null };
       const today = etDay(bar.time);
-      const prior = isFutures(read) ? daily[daily.length - 2] : daily.filter((d) => etDay(d.time) < today).at(-1);
+      const prior = usesFuturesRoute(read) ? daily[daily.length - 2] : daily.filter((d) => etDay(d.time) < today).at(-1);
       if (!prior || !prior.close) return { symbol, last: bar.close, change: null, changePct: null };
       const change = bar.close - prior.close;
       return { symbol, last: bar.close, change, changePct: (change / prior.close) * 100 };

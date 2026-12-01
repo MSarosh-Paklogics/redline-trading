@@ -17,16 +17,13 @@ export const ENGINES_EVENT = "redline:engines-updated";
 let loading: Promise<unknown> | null = null;
 
 /**
- * Your chart tools are the same code as the vanilla chart (repo root): the backend adapter, the engine
- * read (E17 pills, engine panel), the Indicators menu (zones, shelves, EMAs, Trader View) and the
- * 48 drawing tools. They run only while a chart host is mounted.
+ * The 48 drawing tools are the shared chart-drawings.js (repo root, geometry unit-tested by npm test); they run only
+ * while a chart host is mounted. The engine read and the indicators are React (EngineParts, indicators/).
  */
 export function loadChartTools() {
   installBridge();
   loading ??= (async () => {
     await import("../../../../backend-api.js");
-    await import("../../../../chart-engines.js");
-    await import("../../../../chart-indicators.js");
     await import("../../../../chart-drawings.js");
   })();
   return loading;
@@ -63,7 +60,6 @@ export function installDrawHost(o: HostOptions) {
     yToP: (y) => o.api()?.series.coordinateToPrice(y) ?? NaN,
   };
   window.redlineDrawHost = host;
-  void window.redlineChart?.load();
   return () => {
     mounted = false;
     window.redlineDrawings?.setTool(null);
@@ -108,4 +104,13 @@ export function installBridge() {
     return d;
   };
   window.closeModal = () => dialog()?.close();
+}
+
+/** The React app shows market open/closed instead of "LIVE BACKEND" labels; strip them from hosted vanilla HTML. */
+export function cleanHosted(html: string): string {
+  return html
+    .replace(/<span class="pill[^"]*">\s*LIVE BACKEND\s*<\/span>/g, "")
+    .replace(/\s*·\s*LIVE BACKEND/g, "")
+    .replace(/LIVE BACKEND\s*·\s*/g, "")
+    .replace(/LIVE SIGNAL BOARD/g, "SIGNAL BOARD");
 }

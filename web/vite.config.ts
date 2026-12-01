@@ -18,6 +18,7 @@ export default defineConfig({
     fs: { allow: [".."] },
     proxy: {
       "/stream": { target: "https://frye-market-backend-2.onrender.com", changeOrigin: true },
+      "/engine18/live": { target: "https://frye-engine18-rithmic-test-probe.onrender.com", changeOrigin: true },
       "/legacy": { target: "http://127.0.0.1:4173", rewrite: (p) => p.replace(/^\/legacy/, "") || "/" },
     },
   },

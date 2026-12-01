@@ -5,6 +5,8 @@ import { persist } from "zustand/middleware";
 interface PrefsState {
   displayName: string;
   reducedMotion: boolean;
+  trafficLights: boolean;
+  setTrafficLights: (v: boolean) => void;
   setDisplayName: (v: string) => void;
   setReducedMotion: (v: boolean) => void;
 }
@@ -14,6 +16,8 @@ export const usePrefsStore = create<PrefsState>()(
     (set) => ({
       displayName: "Brian",
       reducedMotion: false,
+      trafficLights: true,
+      setTrafficLights: (v) => set({ trafficLights: v }),
       setDisplayName: (v) => set({ displayName: v.slice(0, 40) }),
       setReducedMotion: (v) => set({ reducedMotion: v }),
     }),

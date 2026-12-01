@@ -32,6 +32,8 @@ interface Props {
   zones?: PriceZone[];
   showVolume?: boolean;
   emaLengths?: number[];
+  /** Backdrop mode (dashboard hero): candles only — no price/time axes, last-price tag, grid or crosshair. */
+  bare?: boolean;
   ref?: Ref<CandleChartHandle>;
 }
 
@@ -59,7 +61,7 @@ const toDate = (t: Time) => new Date((typeof t === "number" ? t : 0) * 1000);
 const toCandle = (b: Bar) => ({ time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close });
 const toVolume = (b: Bar) => ({ time: b.time as UTCTimestamp, value: b.volume, color: b.close >= b.open ? CHART_THEME.volumeUp : CHART_THEME.volumeDown });
 
-export default function CandleChart({ bars, tf, zones = [], showVolume = true, emaLengths = [10, 20, 50], ref }: Props) {
+export default function CandleChart({ bars, tf, zones = [], showVolume = true, emaLengths = [10, 20, 50], bare = false, ref }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const candles = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -104,6 +106,19 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
       borderVisible: false,
       priceFormat: { type: "price", precision: 2, minMove: 0.25 },
     });
+    if (bare) {
+      c.applyOptions({
+        layout: { background: { type: ColorType.Solid, color: "transparent" } },
+        grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+        rightPriceScale: { visible: false },
+        leftPriceScale: { visible: false },
+        timeScale: { visible: false },
+        crosshair: { vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } },
+        handleScroll: false,
+        handleScale: false,
+      });
+      candles.current.applyOptions({ lastValueVisible: false, priceLineVisible: false });
+    }
     chart.current = c;
     const emas = emaSeries.current;
 
@@ -136,7 +151,7 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
       emas.clear();
       zoneLines.current = [];
     };
-  }, [daily]);
+  }, [daily, bare]);
 
   useEffect(() => {
     const c = chart.current;

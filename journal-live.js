@@ -69,6 +69,8 @@
   }
 
   function modeTabs() {
+    // The React app (redlineHosted) shows Engine 8 paper only: no sample real-account preview, no local practice entries.
+    if (window.redlineHosted) return '<div class="notice">Paper trades only. Real (Schwab) trading stays locked until the client approves access rules.</div>';
     const tabs = [['paper', 'PAPER TRADING', 'Engine 8 · live backend'], ['real', 'REAL TRADING', 'Locked · sample preview'], ['practice', 'PRACTICE JOURNAL', 'Local demo · your notes']];
     return `<nav class="db-tabs jl-modes" role="tablist" aria-label="Journal mode">${tabs.map(([id, name, sub]) => `<button type="button" role="tab" data-jl-mode="${id}" aria-selected="${id === ui.mode}" class="${id === ui.mode ? 'selected' : ''}"><small>${esc(sub)}</small>${esc(name)}</button>`).join('')}</nav>`;
   }
@@ -128,6 +130,7 @@
   }
 
   function page() {
+    if (window.redlineHosted) ui.mode = 'paper';
     if (!ui.trades && !ui.loading) setTimeout(load, 0);
     const status = `<div class="sl-status">${ui.mode === 'practice' ? '<span class="pill gold">LOCAL DEMO</span>' : ui.trades ? '<span class="pill green">LIVE BACKEND</span>' : ui.failed ? '<span class="pill red">UNAVAILABLE</span>' : '<span class="pill gold">CONNECTING</span>'}<span>Mode <b>${ui.mode === 'paper' ? 'PAPER ONLY' : ui.mode === 'real' ? 'REAL · LOCKED' : 'PRACTICE'}</b></span><span>Source <b>Engine 8 paper fills</b></span><span>Refresh <b>30s</b></span><span>Fetched <b>${esc(ui.at ? az(new Date(ui.at).toISOString()) + ' AZ' : '—')}</b></span><span>ES mark <b>${px(esMark())}</b></span></div>`;
     const top = head('JOURNAL', 'Trade history, outcomes and performance review. Paper trades from the Frye engine, read-only.', '', 'REDLINE / TRADE JOURNAL') + status + modeTabs();

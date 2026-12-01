@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { ROUTES } from "@/shared/constants/routes";
+import { marketSession } from "@/shared/lib/marketSession";
 import { cn } from "@/shared/lib/cn";
 
 const TICKER = ["ES", "SPY", "QQQ", "IWM", "DIA", "NVDA"] as const;
@@ -17,6 +18,7 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.ENGINES]: "Engine Room",
   [ROUTES.STRATEGIES]: "Strategy library",
   [ROUTES.SIGNALS]: "Signal center",
+  [ROUTES.STRATEGIES_FULL]: "Strategies full",
   [ROUTES.PAPER]: "Paper execution",
   [ROUTES.JOURNAL]: "Trade journal",
   [ROUTES.REFERENCES]: "Client references",
@@ -24,27 +26,12 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.SETTINGS]: "Preferences",
 };
 
-/** US cash session by the New York clock (exchange holidays are not checked). */
-function usSession(now: Date): { label: string; open: boolean } {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false })
-      .formatToParts(now)
-      .map((p) => [p.type, p.value]),
-  );
-  const mins = Number(parts.hour) * 60 + Number(parts.minute);
-  if (parts.weekday === "Sat" || parts.weekday === "Sun") return { label: "US market closed", open: false };
-  if (mins >= 570 && mins < 960) return { label: "US session open", open: true };
-  if (mins >= 240 && mins < 570) return { label: "US pre-market", open: false };
-  if (mins >= 960 && mins < 1200) return { label: "US after-hours", open: false };
-  return { label: "US market closed", open: false };
-}
-
 export default function TopBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [now, setNow] = useState(() => new Date());
   const quotes = useQuotesQuery(TICKER);
-  const session = usSession(now);
+  const session = marketSession(now);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
@@ -61,16 +48,6 @@ export default function TopBar() {
           <span>/</span>
           <span className="font-semibold text-foreground">{page}</span>
         </nav>
-        {(pathname === ROUTES.CHART || pathname === ROUTES.CHART_CLASSIC) && (
-          <div className="rl-seg" role="group" aria-label="Chart view">
-            <button type="button" className={cn(pathname === ROUTES.CHART && "on")} onClick={() => navigate(ROUTES.CHART)}>
-              TradingView chart
-            </button>
-            <button type="button" className={cn(pathname === ROUTES.CHART_CLASSIC && "on")} onClick={() => navigate(ROUTES.CHART_CLASSIC)} title="The previous chart; it also has the 2020+ History loader">
-              Classic chart
-            </button>
-          </div>
-        )}
         <button
           type="button"
           onClick={() => navigate(ROUTES.CHART)}
@@ -84,12 +61,12 @@ export default function TopBar() {
         </button>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground" title="By the New York clock; exchange holidays are not checked">
           <span className={cn("h-1.5 w-1.5 rounded-full", session.open ? "bg-success" : "bg-muted-foreground")} />
-          {session.label}
+          {session.label}{!session.open && session.futuresOpen ? " · ES futures trading" : ""}
         </span>
         <span className="rl-avatar text-foreground">B</span>
       </div>
       <div className="rl-ticker flex items-center gap-7 overflow-x-auto whitespace-nowrap">
-        <span className={cn("rl-pill", quotes.data ? "live" : "warn")}>{quotes.data ? "LIVE PRICES" : "LOADING"}</span>
+        {!quotes.data && <span className="rl-pill warn">{quotes.isError ? "PRICES UNAVAILABLE" : "LOADING"}</span>}
         {TICKER.map((s) => {
           const q = quotes.data?.find((x) => x.symbol === s);
           const up = (q?.changePct ?? 0) >= 0;

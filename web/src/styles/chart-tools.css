@@ -211,9 +211,9 @@
 .ci-zone rect{stroke:none}
 .ci-zone line{stroke-width:1.2;stroke-dasharray:7 5}
 .ci-zone text{font:800 11px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.06em;text-anchor:middle;paint-order:stroke;stroke:#05070acc;stroke-width:3px}
-.ci-zone.inst rect{fill:#1fd1b0;fill-opacity:.12}
-.ci-zone.inst line{stroke:#1fd1b0;stroke-opacity:.8}
-.ci-zone.inst text{fill:#5ff3d6}
+.ci-zone.inst rect{fill:rgb(0,200,120);fill-opacity:.12}
+.ci-zone.inst line{stroke:rgb(0,200,120);stroke-opacity:.85}
+.ci-zone.inst text{fill:#5ee8a6}
 .ci-zone.neg rect{fill:#ffb02e;fill-opacity:.14}
 .ci-zone.neg line{stroke:#ffb02e;stroke-opacity:.85}
 .ci-zone.neg text{fill:#ffd27a}
@@ -235,6 +235,19 @@
 .ci-pills b.up{color:#2fe07f}
 .ci-pills b.down{color:#ff4d4d}
 .ci-pills b.warn{color:#ffcc00}
+.ci-e18-air{fill:#ffffff;fill-opacity:.06}
+.ci-e18-pb{fill:rgb(0,200,120);fill-opacity:.32}
+.ci-e18-ps{fill:rgb(235,70,70);fill-opacity:.32}
+.ci-e18-pv line{stroke:#e5e7eb;stroke-opacity:.6;stroke-width:1;stroke-dasharray:4 3}
+.ci-e18-pv.poc line{stroke:#fff200;stroke-opacity:.85;stroke-dasharray:none}
+.ci-e18-pv text{fill:#cbd5e1;font:700 10px Inter,sans-serif;text-anchor:end;paint-order:stroke;stroke:#05070acc;stroke-width:3px}
+.ci-e18-pv.poc text{fill:#fff200}
+.ci-e18-line text,.ci-e18-mark text{font:700 11px Inter,sans-serif;paint-order:stroke;stroke:#05070add;stroke-width:3px}
+.ci-e18-mark text{text-anchor:end}
+.ci-e18{position:absolute;left:12px;top:10px;max-width:min(460px,60%);padding:7px 10px;border-radius:8px;background:#0b0d10e6;border:1px solid #c084fc55;color:#cbd5e1;font:500 11px/1.4 Inter,sans-serif;pointer-events:none;z-index:3}
+.ci-e18 b{color:#e9d5ff;font-weight:800;letter-spacing:.04em}
+.ci-e18 .up{color:#00c878}.ci-e18 .down{color:#eb4646}.ci-e18 .warn{color:#fff200}
+.ci-e18 p{margin:4px 0 2px}.ci-e18 small{color:#94a3b8;font-size:10px}
 .ci-zone-note{position:absolute;left:14px;bottom:34px;padding:5px 10px;border-radius:6px;background:#0b0d10e6;border:1px solid #ffb02e55;color:#ffd27a;font:700 11px Inter,sans-serif}
 .ci-zone-note[hidden]{display:none}
 .ci-menu{position:fixed;z-index:80;width:340px;display:flex;flex-direction:column;background:#14161a;border:1px solid #33363c;border-radius:10px;box-shadow:0 22px 50px #000000b3;overflow:hidden}

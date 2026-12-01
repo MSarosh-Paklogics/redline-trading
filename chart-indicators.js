@@ -1,25 +1,26 @@
 'use strict';
 /* Chart Indicators pull-down (client 2026-11-24, laid out like Brian's Full Chart "Indicators" menu).
    Sections in his order: Engine 22 wave nodes per degree · Engine 18 liquidity · EMA · Volume ·
-   SMZ overlays · Engine 17 · Engine 26 · Engine 25 · Engine 29. Live now:
+   SMZ overlays · Engine 26 · Engine 25 · Engine 29 (Engine 17 removed 2026-12-01, as Brian did). Live now:
    - Institutional Zones (auto): /api/v1/es-smz-levels — the backend serves Brian's manual file
      services/core/data/es-smz-manual-zones.txt (institutional parents + NEG negotiated zones), so the
      chart follows that file whenever he edits it. ES charts only (the zones are ES prices).
    - Acc/Dist Shelves (auto): /api/v1/es-smz-shelves.
    - EMA 10 / 20 / 50 / 200 on the chart's own bars, Volume histogram (existing chart setting).
-   - Engine 17 top-right pills (moved off the strip above the chart, so the chart fills the screen).
+   - Engine 18 Liquidity Map (client 2026-12-01): Brian's live worker via the same-origin /engine18/live
+     proxy — BUY/SELL liquidity lines, watched levels, session profile, current read.
    Items whose data feed is not wired yet are listed and marked NEXT (the client is sending them).
    Overlay only: drawn on .ci-layer inside .chart-frame, never touches the price svg; read-only GETs. */
 (() => {
   const doc = document, $ = (s, r = doc) => r.querySelector(s), $$ = (s, r = doc) => [...r.querySelectorAll(s)];
   const KEY = 'redline-indicators-v1';
-  const DEF = { traderView: false, zones: true, zoneLabels: true, shelves: true, ema: true, ema10: false, ema20: true, ema50: true, ema200: false, e17: true, pills: true };
+  const DEF = { traderView: false, zones: true, zoneLabels: true, shelves: true, ema: true, ema10: false, ema20: true, ema50: true, ema200: false, e18: false, e18Profile: true, e18Watched: true };
   const read = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { return { ...DEF }; } };
   const P = read();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* private window */ } };
   const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const n = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-  // Host (web/ React app, 2026-12-01): on the Lightweight Chart the same menu, zones, shelves, EMAs, E17 pills
+  // Host (web/ React app, 2026-12-01): on the Lightweight Chart the same menu, zones, shelves, EMAs, Engine 18 map
   // and Trader View are drawn through window.redlineDrawHost (pixel <-> bar/price mapping). In the React app
   // (window.redlineHosted) nothing runs unless that chart page is open.
   const host = () => window.redlineDrawHost || null;
@@ -50,11 +51,157 @@
     } finally { D.loading = false; schedule(); }
   }
 
+
+  // ---------------------------------------------------------------- Engine 18 Liquidity Map (Brian, Nov 30)
+  // Mirrors Frye src/pages/engine18/liquidity/liquidityIndicatorModel.js + Engine18LiquidityMapLiveOverlay.jsx:
+  // draws exactly what the live worker's snapshot says (no re-picking or moving of lines). Confirmation only.
+  const E18C = { BUY: 'rgb(0,200,120)', SELL: 'rgb(235,70,70)', LAST_SEEN: 'rgb(150,150,150)', WATCHED: 'rgb(192,132,252)' };
+  const E18_STALE_MS = 180000;
+  const E18_SRC = { PROVEN: 'proven', REFERENCE: 'ref', PROFILE: 'profile', OWNER_ZONE: 'your zone', BOOK: 'orders' };
+  const E18_STATE = { SWEPT_AND_HELD: 'swept & held', DEFENDED: 'defended', FLIPPED: 'flipped', BROKEN_FLIP: 'broken earlier', BROKEN: 'broken', LAST_SEEN: 'last seen', STALE: 'last seen' };
+  const E18_WATCHED = { ARMED: 'watching', PENDING_ARM: 'armed soon', APPROACHING: 'approaching', PENETRATED: 'price beyond', RECLAIM_PENDING: 'reclaim pending', SWEPT_AND_HELD: 'swept & held', BROKEN_FLIP: 'broken', ACCEPTED_BEYOND_THEN_BACK: 'accepted beyond, back', EXPIRED: 'expired' };
+  const e18 = { status: 'OFF', snap: null, reason: null, ageMs: null, at: null, busy: false };
+  const e18Human = st => E18_STATE[st] || String(st || '').toLowerCase();
+  const fmtK = v => { const x = Number(v); if (!Number.isFinite(x)) return null; const a = Math.abs(x); return a >= 1000 ? `${(x / 1000).toFixed(a >= 100000 ? 0 : 1)}K` : String(Math.round(x)); };
+  const fmtDelta = v => { const x = Number(v); return Number.isFinite(x) ? `Δ ${x > 0 ? '+' : x < 0 ? '−' : ''}${fmtK(Math.abs(x))}` : null; };
+  function e18Style(state, side) {
+    const base = side === 'SELL' ? E18C.SELL : E18C.BUY;
+    switch (state) {
+      case 'SWEPT_AND_HELD': case 'DEFENDED': return { color: base, dash: '', alpha: 1, hidden: false };
+      case 'FLIPPED': return { color: base, dash: '8 6', alpha: 0.9, hidden: false };
+      case 'BROKEN_FLIP': return { color: base, dash: '3 5', alpha: 0.45, hidden: false };
+      case 'BROKEN': return { color: base, dash: '2 6', alpha: 0, hidden: true };
+      case 'LAST_SEEN': case 'STALE': return { color: E18C.LAST_SEEN, dash: '2 4', alpha: 0.8, hidden: false };
+      default: return { color: base, dash: '', alpha: 0.85, hidden: false };
+    }
+  }
+  function e18LineNumbers(l) {
+    const hist = Array.isArray(l?.defenseHistory) ? l.defenseHistory : [], parts = [];
+    const touches = Math.max(0, ...hist.map(h => Number(h.touches)).filter(Number.isFinite));
+    if (touches > 0) parts.push(`defended ${touches}×`);
+    if (l?.sweepsCounted != null && Number.isFinite(Number(l.sweepsCounted))) {
+      const sc = Number(l.sweepsCounted), pk = Number(l.pokes) || 0;
+      if (sc > 0) parts.push(`swept ${sc}×${pk > 0 ? ` (+${pk} pokes)` : ''}`); else if (pk > 0) parts.push(`${pk} pokes`);
+      return parts;
+    }
+    const sweeps = hist.filter(h => !h.poke && (/SWEEP/i.test(String(h.type || '')) || h.state === 'SWEPT_AND_HELD')).length;
+    if (sweeps > 0) parts.push(`swept ${sweeps}×`);
+    return parts;
+  }
+  function e18WatchedParts(w) {
+    const sweeps = Array.isArray(w?.sweeps) ? w.sweeps : [], parts = [];
+    const swept = w?.sweepCount == null ? NaN : Number(w.sweepCount), pokes = Number(w?.pokeCount) || 0;
+    if (Number.isFinite(swept) && swept > 0) parts.push(`swept ${swept}×${pokes > 0 ? ` (+${pokes} pokes)` : ''}`); else if (pokes > 0) parts.push(`${pokes} pokes`);
+    const ext = w?.sweepExtreme == null ? NaN : Number(w.sweepExtreme);
+    if (Number.isFinite(ext)) parts.push(`${w.side === 'SUPPORT' ? 'low' : 'high'} ${ext}`);
+    const a = w?.actionSummary;
+    if (a && a.volPerMin != null) {
+      parts.push(`vol ${fmtK(a.volume)}`);
+      parts.push(a.xNormal != null ? `${fmtK(a.volPerMin)}/min = ${a.xNormal}× normal${a.tier && a.tier !== 'NORMAL' ? ` ${a.tier}` : ''}` : `${fmtK(a.volPerMin)}/min`);
+      if (a.dominant?.side) parts.push(`${a.dominant.side} ${a.dominant.pct}%${a.oneSided ? ' one-sided' : ''}`);
+      if (a.delta != null) parts.push(fmtDelta(a.delta));
+      if (a.absorbed) parts.push('absorbed');
+    } else {
+      const flows = sweeps.map(x => x?.flowWhileBeyond).filter(Boolean);
+      const sum = k => { const vals = flows.map(f => (f[k] == null ? NaN : Number(f[k]))).filter(Number.isFinite); return vals.length ? vals.reduce((x, y) => x + y, 0) : null; };
+      const vol = sum('volume'), buy = sum('buyAtAsk'), sell = sum('sellAtBid');
+      let delta = sum('delta'); if (delta == null && buy != null && sell != null) delta = buy - sell;
+      if (vol != null) parts.push(`vol ${fmtK(vol)}`);
+      if (buy != null && sell != null) parts.push(`buy ${fmtK(buy)} / sell ${fmtK(sell)}`);
+      if (delta != null) parts.push(fmtDelta(delta));
+    }
+    const dist = w?.distancePts == null ? NaN : Number(w.distancePts);
+    if ((w?.state === 'APPROACHING' || w?.state === 'ARMED') && Number.isFinite(dist)) parts.push(`${dist} pts away`);
+    return parts.filter(Boolean);
+  }
+  // Same rules as Brian's readLivePacket; the worker now sends engine18.live.v2 (same line/watched/profile fields).
+  function e18Read(packet, now = Date.now()) {
+    if (!packet || typeof packet !== 'object') return { status: 'DISCONNECTED', snap: null, reason: 'NO_DATA' };
+    if (packet.status === 'WARMING_UP') return { status: 'WARMING_UP', snap: null, reason: 'WARMING_UP' };
+    const s = packet.snapshot;
+    if (packet.status !== 'LIVE' || !s || !/^engine18\.live\.v[12]$/.test(String(s.schema)) || !Array.isArray(s.lines)) return { status: 'DISCONNECTED', snap: null, reason: 'BAD_SCHEMA' };
+    const ageMs = Number.isFinite(s.t) ? now - s.t * 1000 : Infinity, h = packet.health || {};
+    if (ageMs > E18_STALE_MS || h.connected === false) return { status: 'STALE', snap: s, reason: h.phase || 'OLD_SNAPSHOT', ageMs };
+    return { status: 'LIVE', snap: s, reason: null, ageMs };
+  }
+  async function e18Load() {
+    if (!P.e18 || !onChart() || e18.busy || doc.hidden || !window.redlineApi?.engine18Live) return;
+    e18.busy = true;
+    try { const r = await window.redlineApi.engine18Live(); Object.assign(e18, e18Read(r.data), { at: Date.now() }); }
+    catch { Object.assign(e18, { status: 'DISCONNECTED', snap: null, reason: 'UNREACHABLE', at: Date.now() }); }
+    finally { e18.busy = false; schedule(); }
+  }
+  setInterval(e18Load, 5000);
+  // SVG for the map: air pockets, session profile, liquidity lines (max 2 BUY + 2 SELL from the engine) and watched levels.
+  function e18Svg(Y, x0, x1, yTop, yBot) {
+    const s = e18.status === 'LIVE' ? e18.snap : null; if (!s) return '';
+    const inY = y => Number.isFinite(y) && y >= yTop - 2 && y <= yBot + 2;
+    let out = '';
+    const seen = new Set();
+    for (const l of s.lines || []) for (const a of l?.airPocketsBetween || []) {
+      const lo = n(a?.lo), hi = n(a?.hi); if (lo == null || hi == null || hi <= lo || seen.has(`${lo}-${hi}`)) continue; seen.add(`${lo}-${hi}`);
+      const ya = Math.max(yTop, Y(hi)), yb = Math.min(yBot, Y(lo)); if (yb > ya) out += `<rect class="ci-e18-air" x="${x0.toFixed(1)}" y="${ya.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(yb - ya).toFixed(1)}"/>`;
+    }
+    const pr = s.profile, bins = P.e18Profile && Array.isArray(pr?.bins) ? pr.bins.filter(b => n(b?.price) != null && Number(b?.volume) >= 0) : [];
+    const maxVol = bins.length ? Math.max(...bins.map(b => Number(b.volume) || 0)) : 0;
+    if (maxVol > 0) {
+      const binPts = n(pr.binPts) > 0 ? n(pr.binPts) : 1, wMax = (x1 - x0) * 0.16, xr = x1;
+      for (const b of bins) {
+        const ya = Y(Number(b.price) + binPts), yb = Y(Number(b.price)); if (!inY(ya) && !inY(yb)) continue;
+        const h = Math.max(1, Math.abs(yb - ya) - 0.6), y = Math.min(ya, yb), w = (Number(b.volume) || 0) / maxVol * wMax;
+        const buy = Number(b.buyAtAsk) || 0, sell = Number(b.sellAtBid) || 0, tot = buy + sell, wb = tot > 0 ? w * buy / tot : w / 2;
+        out += `<rect class="ci-e18-pb" x="${(xr - w).toFixed(1)}" y="${y.toFixed(1)}" width="${wb.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="ci-e18-ps" x="${(xr - w + wb).toFixed(1)}" y="${y.toFixed(1)}" width="${(w - wb).toFixed(1)}" height="${h.toFixed(1)}"/>`;
+      }
+      for (const [k, lab] of [['poc', 'POC'], ['vah', 'VAH'], ['val', 'VAL']]) {
+        const v = n(pr[k]); if (v == null || !inY(Y(v))) continue;
+        const y = Y(v); out += `<g class="ci-e18-pv ${k}"><line x1="${(xr - wMax).toFixed(1)}" x2="${xr.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text x="${(xr - wMax - 4).toFixed(1)}" y="${(y + 3).toFixed(1)}">${lab} ${v}</text></g>`;
+      }
+    }
+    const lineG = (price, color, dash, alpha, width, label, cls) => {
+      const y = Y(price); if (!inY(y)) return '';
+      return `<g class="${cls}" opacity="${alpha}"><line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ''}/><text x="${(x0 + 8).toFixed(1)}" y="${(y - 5).toFixed(1)}" fill="${color}">${E(label)}</text></g>`;
+    };
+    for (const l of s.lines || []) {
+      const price = n(l?.price); if (price == null || (l.side !== 'BUY' && l.side !== 'SELL')) continue;
+      const st = e18Style(l.state, l.side); if (st.hidden) continue;
+      const sources = Array.isArray(l.sources) ? l.sources : [], strength = Number(l.strength) || sources.length;
+      const label = [`${l.side} ${price} · ${sources.map(x => E18_SRC[x] || String(x).toLowerCase()).join(' + ')}${l.state ? ` · ${e18Human(l.state)}` : ''}`, ...e18LineNumbers(l)].join(' · ');
+      out += lineG(price, st.color, st.dash, st.alpha, Math.max(1, Math.min(5, 1 + (strength - 1) * 1.5)), label, 'ci-e18-line');
+    }
+    if (P.e18Watched) for (const w of Array.isArray(s.watchedLevels) ? s.watchedLevels : []) {
+      const price = n(w?.price); if (price == null || w.state === 'EXPIRED') continue;
+      const dash = w.state === 'BROKEN_FLIP' ? '3 5' : w.state === 'SWEPT_AND_HELD' ? '' : '6 4';
+      const src = String(w.source || '').startsWith('E22') ? 'E22' : 'owner';
+      const label = [`${w.label || w.id} ${price} · ${E18_WATCHED[w.state] || String(w.state || '').replace(/_/g, ' ').toLowerCase()} (${src})`, ...e18WatchedParts(w)].join(' · ') + (w.restingOrders?.hugeOrderLevel ? ' · HUGE ORDER LEVEL' : '');
+      out += lineG(price, E18C.WATCHED, dash, w.state === 'BROKEN_FLIP' ? 0.5 : 1, w.state === 'SWEPT_AND_HELD' ? 2.5 : 1.5, label, 'ci-e18-line watched');
+      const ext = w.sweepExtreme == null ? NaN : Number(w.sweepExtreme);
+      if (Number.isFinite(ext) && ext !== price && inY(Y(ext))) out += `<g class="ci-e18-mark"><circle cx="${(x1 - 14).toFixed(1)}" cy="${Y(ext).toFixed(1)}" r="3.5" fill="${E18C.WATCHED}"/><text x="${(x1 - 22).toFixed(1)}" y="${(Y(ext) + 3).toFixed(1)}" fill="${E18C.WATCHED}">sweep ${w.side === 'RESISTANCE' ? 'high' : 'low'} ${ext}</text></g>`;
+    }
+    return out;
+  }
+  // Status badge + Engine 18's own current read, top-left of the chart while the map is on.
+  function e18Box(el, isES) {
+    let box = $('.ci-e18', el);
+    if (!box) { box = doc.createElement('div'); box.className = 'ci-e18'; el.appendChild(box); }
+    if (!P.e18) { box.hidden = true; return; }
+    box.hidden = false;
+    const BADGE = { LIVE: ['Live', 'up'], STALE: ['Stale', 'warn'], WARMING_UP: ['Warming up', 'warn'], DISCONNECTED: ['Disconnected', 'down'], OFF: ['Connecting', 'warn'] };
+    const [txt, tone] = BADGE[e18.status] || BADGE.OFF, s = e18.snap, r = s?.currentRead;
+    const lines = (s?.lines || []).filter(l => l.side === 'BUY' || l.side === 'SELL');
+    const nb = lines.filter(l => l.side === 'BUY').length, ns = lines.filter(l => l.side === 'SELL').length;
+    const html = `<b>ENGINE 18 · LIQUIDITY MAP</b> <span class="${tone}">● ${txt}</span>${s?.time ? ` <small>${E(s.time)}</small>` : ''}${!isES ? '<p>ES liquidity — open ES to see the lines.</p>' : ''}`
+      + (r?.line ? `<p class="${r.side === 'SELL_SIDE' ? 'down' : r.side === 'BUY_SIDE' ? 'up' : ''}">${E(r.line)}</p>` : '')
+      + (s && !lines.length && s.noLineReason ? `<p>${E(String(s.noLineReason).replace(/_/g, ' ').toLowerCase())}</p>` : '')
+      + (nb > 2 || ns > 2 ? `<p class="down">Snapshot has ${nb} BUY / ${ns} SELL lines (rule is max 2 + 2)</p>` : '')
+      + `<small>Rithmic trades + best bid/ask${s?.orderBook && /NOT_CONNECTED/.test(s.orderBook) ? ' · order book not connected' : ''} · confirmation only, not a buy/sell instruction</small>`;
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
   // ---------------------------------------------------------------- drawing
   const emaSeries = (vals, len) => { const k = 2 / (len + 1); let prev = null; return vals.map((v, i) => (prev = i === 0 ? v : v * k + prev * (1 - k))); };
   function layer(frame) {
     let el = frame.querySelector(':scope > .ci-layer');
-    if (!el) { el = doc.createElement('div'); el.className = 'ci-layer'; el.innerHTML = '<svg class="ci-svg"></svg><div class="ci-pills" aria-label="Engine 17 snapshot pills"></div><div class="ci-zone-note"></div>'; frame.appendChild(el); }
+    if (!el) { el = doc.createElement('div'); el.className = 'ci-layer'; el.innerHTML = '<svg class="ci-svg"></svg><div class="ci-zone-note"></div>'; frame.appendChild(el); }
     return el;
   }
   let raf = 0, to = 0;
@@ -85,17 +232,13 @@
         if (pts.length > 1) out += `<polyline class="ci-ema" points="${pts.join(' ')}" stroke="${EMA_COL[len]}"/>`;
       }
     }
+    if (P.e18 && isES) out += e18Svg(Y, x0, x1, yTop, yBot);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     svg.innerHTML = `<defs><clipPath id="ciClip"><rect x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${yBot.toFixed(1)}"/></clipPath></defs><g clip-path="url(#ciClip)">${out}</g>`;
-    drawPills(el); tvPlace();
+    e18Box(el, isES); tvPlace();
     const note = $('.ci-zone-note', el);
     note.textContent = P.zones && !isES ? 'Institutional zones are ES prices — open ES to see them' : '';
     note.hidden = !note.textContent;
-  }
-  function drawPills(el) {
-    const pillsEl = $('.ci-pills', el), pills = window.redlineChart?.model?.pills || [];
-    pillsEl.hidden = !(P.e17 && P.pills && pills.length);
-    if (!pillsEl.hidden) { const html = pills.map(([k, v]) => `<span><small>${E(k)}</small><b class="${/LONG|BULL|ALIGN|READY|PERMIT|UP/.test(String(v)) ? 'up' : /SHORT|BEAR|BLOCK|STAND|DOWN/.test(String(v)) ? 'down' : /WAIT|WATCH|NEUTRAL|—/.test(String(v)) ? 'warn' : ''}">${E(v)}</b></span>`).join(''); if (pillsEl.innerHTML !== html) pillsEl.innerHTML = html; }
   }
   function draw() {
     if (host()) { if (onChart()) drawHosted(host()); return; }
@@ -124,13 +267,10 @@
         if (pts.length > 1) out += `<polyline class="ci-ema" points="${pts.join(' ')}" stroke="${EMA_COL[len]}"/>`;
       }
     }
+    if (P.e18 && isES) out += e18Svg(Y, x0, x1, yTop, yBot);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     svg.innerHTML = `<defs><clipPath id="ciClip"><rect x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${yBot.toFixed(1)}"/></clipPath></defs><g clip-path="url(#ciClip)">${out}</g>`;
-    // Engine 17 top-right pills
-    const pillsEl = $('.ci-pills', el), pills = window.redlineChart?.model?.pills || [];
-    pillsEl.hidden = !(P.e17 && P.pills && pills.length);
-    if (!pillsEl.hidden) { const html = pills.map(([k, v]) => `<span><small>${E(k)}</small><b class="${/LONG|BULL|ALIGN|READY|PERMIT|UP/.test(String(v)) ? 'up' : /SHORT|BEAR|BLOCK|STAND|DOWN/.test(String(v)) ? 'down' : /WAIT|WATCH|NEUTRAL|—/.test(String(v)) ? 'warn' : ''}">${E(v)}</b></span>`).join(''); if (pillsEl.innerHTML !== html) pillsEl.innerHTML = html; }
-    tvPlace(); paintRange();
+    e18Box(el, isES); tvPlace(); paintRange();
     const note = $('.ci-zone-note', el);
     note.textContent = P.zones && !isES ? 'Institutional zones are ES prices — open ES to see them' : '';
     note.hidden = !note.textContent;
@@ -338,12 +478,12 @@
       <section><h4>Trader View</h4>${row('traderView', 'Trader View panel (ES · Strategy 1)')}<p class="ci-note">Brian's plain-English read of Engine 26 → 3 → 4 → 6 plus Engine 22 and market context. Display only · refreshes every 15 s.</p></section>
       <section><h4>Engine 22 — Elliott Wave Nodes</h4><p class="ci-note">Wave nodes and Engine 22 Fibonacci extensions, on/off per degree. Waiting for the node feed — coming next.</p>
         ${DEGREES.map(d => `<div class="ci-deg off"><span>${d}</span><em>NEXT</em><small>Fib extensions (Engine 22)</small></div>`).join('')}</section>
-      <section><h4>Engine 18 — Liquidity Intelligence (Demo)</h4>${row('liq', 'Liquidity Zones (Level 2 · test)', { next: true })}<p class="ci-note">Experimental ES visible depth, price levels only when the feed is fresh and approved for display. Read-only.</p></section>
+      <section><h4>Engine 18 — Liquidity Map</h4>${row('e18', 'Liquidity Map (Rithmic · live)', { dot: E18C.BUY })}${row('e18Profile', 'Session volume profile (POC / VAH / VAL)', { sub: true, parent: 'e18' })}${row('e18Watched', 'Engine 22 / owner watched levels', { sub: true, parent: 'e18', dot: E18C.WATCHED })}
+        <p class="ci-note">Brian's Engine 18 live worker: max 2 BUY + 2 SELL liquidity lines from trades + best bid/ask, with sweep and defense counts.${P.e18 ? ` Status: ${e18.status === 'OFF' ? 'connecting' : e18.status.replace('_', ' ').toLowerCase()}.` : ''} ES charts only · confirmation, never a buy/sell instruction.</p></section>
       <section><h4>EMA</h4>${row('ema', 'Enable EMA')}${[10, 20, 50, 200].map(l => row(`ema${l}`, `EMA ${l}`, { sub: true, parent: 'ema', dot: EMA_COL[l] })).join('')}</section>
       <section><h4>Volume</h4><label class="ci-row"><input type="checkbox" data-ci-volume ${vol ? 'checked' : ''}><span>Show Volume Histogram</span></label></section>
-      <section><h4>SMZ Overlays</h4>${row('zones', 'Institutional Zones (auto)', { dot: '#1fd1b0' })}${row('zoneLabels', 'Zone labels', { sub: true, parent: 'zones' })}${row('shelves', 'Acc/Dist Shelves (auto)', { dot: '#3b82f6' })}
+      <section><h4>SMZ Overlays</h4>${row('zones', 'Institutional Zones (auto)', { dot: 'rgb(0,200,120)' })}${row('zoneLabels', 'Zone labels', { sub: true, parent: 'zones' })}${row('shelves', 'Acc/Dist Shelves (auto)', { dot: '#3b82f6' })}
         <p class="ci-note">${D.zones.length ? `${D.zones.filter(z => !z.neg).length} institutional + ${D.zones.filter(z => z.neg).length} negotiated zones from the ES manual zone file${D.zonesAt ? ` · ${new Date(D.zonesAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Phoenix' })} AZ` : ''}` : D.err ? 'Zones unavailable right now.' : 'Loading zones…'} · ES charts only.</p></section>
-      <section><h4>Engine 17 — Snapshot Truth</h4>${row('e17', 'Enable Engine 17')}${row('pills', 'Top-Right Pills', { sub: true, parent: 'e17' })}${['State Overlay', 'Decision Timeline', 'Engine 23 — Wave Behavior Read', 'Signal Markers', 'Trigger Line', 'Debug Panel (Raw vs Composed)'].map(t => row('x', t, { sub: true, next: true })).join('')}</section>
       <section><h4>Engine 26 — Trade Geometry</h4>${row('x', 'Trade Geometry Tool', { next: true })}</section>
       <section><h4>Engine 25 — Market Health</h4>${row('x', 'Composite Overlay', { next: true })}${row('x', 'Market Health Timeline', { next: true })}</section>
       <section><h4>Engine 29 — Cross-Market Stress</h4>${row('x', 'Cross-Market Stress Window', { next: true })}</section>
@@ -368,7 +508,7 @@
 
   doc.addEventListener('change', e => {
     const t = e.target;
-    if (t.matches?.('[data-ci]')) { P[t.dataset.ci] = t.checked; save(); paintMenu(); schedule(); if (t.dataset.ci === 'traderView') tvSync(); }
+    if (t.matches?.('[data-ci]')) { P[t.dataset.ci] = t.checked; save(); paintMenu(); schedule(); if (t.dataset.ci === 'traderView') tvSync(); if (t.dataset.ci === 'e18' && t.checked) e18Load(); }
     else if (t.matches?.('[data-ci-volume]') && host()?.setVolume) host().setVolume(t.checked);
     else if (t.matches?.('[data-ci-volume]') && typeof chartPrefs !== 'undefined') { chartPrefs.volume = t.checked; if (typeof saveChart === 'function') saveChart(); if (typeof render === 'function') render(); }
   });
@@ -399,7 +539,7 @@
   if (app) new MutationObserver(recs => { for (const r of recs) { const t = r.target; if (t.closest?.('.ci-layer,.rd-layer,.ci-menu')) continue; if (t.id === 'app' || t.classList?.contains('chart-frame')) { schedule(); return; } } }).observe(app, { childList: true, subtree: true });
   addEventListener('hashchange', () => { if (!onChart()) setOpen(false); schedule(); tvSync(); });
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) tvPull(); });
-  setInterval(() => { if (onChart() && !doc.hidden) schedule(); }, 5000);   // E17 pills arrive with the chart engine read
+  setInterval(() => { if (onChart() && !doc.hidden) schedule(); }, 5000);   // keeps overlays in step with live ticks
   load(); setInterval(load, 120000);
   setTimeout(tvSync, 300);
   window.redlineIndicators = { prefs: P, data: D, redraw: schedule, open: () => setOpen(true), toggle: () => setOpen(!open), traderView: TV, tvSync };
