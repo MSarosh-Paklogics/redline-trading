@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { installBridge } from "@/components/chart/drawingHost";
 import type { Tone } from "@/components/redline/PageParts";
 import { useSnapshotQuery } from "@/queries/market/useSnapshotQuery";
 import { getEngine3, getEngine4 } from "@/services/market/engines.service";
 import { e22 } from "@/shared/lib/engine22Cards";
+import { useXrayQuery } from "@/services/market/xray.service";
 
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
@@ -22,16 +21,6 @@ export function toneOf(v: unknown): Tone {
 }
 
 type XrayModel = { headline?: Obj; distribution?: Obj; e29?: Obj; dataStatus?: string } | null;
-const W = window as unknown as Window & { redlineXray?: { model: XrayModel; load: () => Promise<unknown> }; redlineXrayActive?: boolean };
-let loading: Promise<unknown> | null = null;
-function loadXray() {
-  installBridge();
-  loading ??= (async () => {
-    await import("../../../../backend-api.js");
-    await import("../../../../market-xray.js");
-  })();
-  return loading;
-}
 
 export interface EngineCard {
   id: string;
@@ -49,18 +38,7 @@ export function useEngineCards() {
   const snap = useSnapshotQuery("ES");
   const e3 = useQuery({ queryKey: ["market", "engine3"], queryFn: () => getEngine3(), refetchInterval: 60_000 });
   const e4 = useQuery({ queryKey: ["market", "engine4"], queryFn: () => getEngine4(), refetchInterval: 60_000 });
-  const [x, setX] = useState<XrayModel>(null);
-
-  useEffect(() => {
-    W.redlineXrayActive = true;
-    const pull = () => void W.redlineXray?.load().then(() => setX(W.redlineXray?.model ?? null));
-    void loadXray().then(pull);
-    const id = window.setInterval(pull, 60_000);
-    return () => {
-      W.redlineXrayActive = false;
-      window.clearInterval(id);
-    };
-  }, []);
+  const x = (useXrayQuery().data ?? null) as XrayModel;
 
   const st = o(o(snap.data?.strategies)["intraday_scalp@10m"]);
   const ws = o(st.engine22WaveStrategy);

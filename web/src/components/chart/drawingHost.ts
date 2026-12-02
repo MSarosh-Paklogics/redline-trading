@@ -23,7 +23,6 @@ let loading: Promise<unknown> | null = null;
 export function loadChartTools() {
   installBridge();
   loading ??= (async () => {
-    await import("../../../../backend-api.js");
     await import("../../../../chart-drawings.js");
   })();
   return loading;

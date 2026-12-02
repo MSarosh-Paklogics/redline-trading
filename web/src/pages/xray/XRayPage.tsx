@@ -1,8 +1,8 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { LivePill, PageHead, Panel, StatCard, type Tone } from "@/components/redline/PageParts";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ENGINES_EVENT, installBridge } from "@/components/chart/drawingHost";
+import { useXrayQuery } from "@/services/market/xray.service";
 import Engine25 from "@/components/xray/Engine25";
 import Engine29 from "@/components/xray/Engine29";
 import { ROUTES } from "@/shared/constants/routes";
@@ -19,44 +19,14 @@ interface XrayModel extends Obj {
   dataStatus?: string;
   generatedAt?: string | null;
 }
-type XrayGlobals = { redlineXray?: { model: XrayModel | null; load: () => Promise<unknown> }; redlineXrayActive?: boolean };
-const W = window as unknown as Window & XrayGlobals;
-
-let loading: Promise<unknown> | null = null;
-/** The shared X-Ray data loader (repo root market-xray.js), mirrored from Brian's page. */
-function loadXray() {
-  installBridge();
-  loading ??= (async () => {
-    await import("../../../../backend-api.js");
-    await import("../../../../market-xray.js");
-  })();
-  return loading;
-}
-
 const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const L = (v: unknown) => (v === null || v === undefined || v === "" ? "UNAVAILABLE" : String(v).replace(/_/g, " ").toUpperCase());
 const toneScore = (v: number | null): Tone => (v === null ? "muted" : v >= 55 ? "up" : v <= 45 ? "down" : "warn");
 const ROUTE_OF: Record<string, string> = { sectors: ROUTES.SECTORS, meters: ROUTES.METERS, workspace: ROUTES.CHART, chart: ROUTES.CHART, strategies: ROUTES.STRATEGIES };
 
 export default function XRayPage() {
-  const [model, setModel] = useState<XrayModel | null>(null);
+  const model = (useXrayQuery().data ?? null) as XrayModel | null;
   const navigate = useNavigate();
-
-  useEffect(() => {
-    W.redlineXrayActive = true;
-    const paint = () => {
-      const x = W.redlineXray?.model ?? null;
-      setModel(x ? { ...x } : null);
-    };
-    void loadXray().then(() => W.redlineXray?.load().then(paint));
-    window.addEventListener(ENGINES_EVENT, paint);
-    const poll = window.setInterval(() => void W.redlineXray?.load().then(paint), 60_000);
-    return () => {
-      W.redlineXrayActive = false;
-      window.removeEventListener(ENGINES_EVENT, paint);
-      window.clearInterval(poll);
-    };
-  }, []);
 
   // Buttons inside the shared sections ("Open all 11 sectors", "Open market meter", ...) go to our routes.
   const onSectionsClick = (e: MouseEvent<HTMLDivElement>) => {

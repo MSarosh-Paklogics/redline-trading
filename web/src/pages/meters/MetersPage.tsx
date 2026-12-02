@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { installBridge } from "@/components/chart/drawingHost";
+import { useXrayQuery } from "@/services/market/xray.service";
 import Gauge from "@/components/redline/Gauge";
 import { LivePill, Notice, PageHead, Panel, type Tone } from "@/components/redline/PageParts";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,16 +16,6 @@ interface Model {
   dataStatus?: string;
   generatedAt?: string | null;
 }
-const W = window as unknown as Window & { redlineXray?: { model: Model | null; load: () => Promise<unknown> }; redlineXrayActive?: boolean };
-let loading: Promise<unknown> | null = null;
-function loadXray() {
-  installBridge();
-  loading ??= (async () => {
-    await import("../../../../backend-api.js");
-    await import("../../../../market-xray.js");
-  })();
-  return loading;
-}
 
 const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const L = (v: unknown) => (v === null || v === undefined || v === "" ? "UNAVAILABLE" : String(v).replace(/_/g, " ").toUpperCase());
@@ -36,17 +25,7 @@ const INVERTED: [number, number, Tone][] = [[0, 50, "up"], [50, 70, "warn"], [70
 const ES_TF: [string, string][] = [["10m", "10m"], ["30m", "30m"], ["1h", "1H"], ["4h", "4H"], ["1d", "EOD"]];
 
 export default function MetersPage() {
-  const [x, setX] = useState<Model | null>(null);
-  useEffect(() => {
-    W.redlineXrayActive = true;
-    const pull = () => void W.redlineXray?.load().then(() => setX(W.redlineXray?.model ? { ...W.redlineXray.model } : null));
-    void loadXray().then(pull);
-    const id = window.setInterval(pull, 60_000);
-    return () => {
-      W.redlineXrayActive = false;
-      window.clearInterval(id);
-    };
-  }, []);
+  const x = (useXrayQuery().data ?? null) as Model | null;
 
   const h = x?.headline ?? {};
   const dist = num(x?.distribution?.raw);
