@@ -8,7 +8,10 @@ import IndicatorOverlay from "@/components/chart/indicators/Overlay";
 import { IndicatorsMenu, TraderView } from "@/components/chart/indicators/Panels";
 import { useIndicators } from "@/components/chart/indicators/state";
 import { HistoryButton, useEngine11 } from "@/components/chart/Engine11History";
-import { installDrawHost, loadChartTools } from "@/components/chart/drawingHost";
+import { installDrawHost } from "@/components/chart/drawingHost";
+import DrawingLayer from "@/components/chart/drawings/DrawingLayer";
+import DrawingRail from "@/components/chart/drawings/DrawingRail";
+import { attachInput, loadCore, setTool } from "@/components/chart/drawings/engine";
 import "@/styles/chart-tools.css";
 import { useLiveBars } from "@/hooks/useLiveBars";
 import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
@@ -52,6 +55,7 @@ export default function ChartPage() {
   const [last, setLast] = useState<Bar | null>(null);
   const chartRef = useRef<CandleChartHandle>(null);
   const railRef = useRef<HTMLDivElement>(null);
+  const [drawReady, setDrawReady] = useState(false);
   const areaRef = useRef<HTMLDivElement>(null);
   const indBtn = useRef<HTMLButtonElement>(null);
   const menuOpen = useIndicators((s) => s.menuOpen), setMenu = useIndicators((s) => s.setMenu);
@@ -60,7 +64,7 @@ export default function ChartPage() {
   const live = useRef(prefs);
   live.current = prefs;
 
-  // The 48 drawing tools (shared chart-drawings.js) draw through this host; the indicator overlay uses the same mapping.
+  // Chart host: the React drawing tools (drawings/) and the indicator overlay map bar time / price to pixels through it.
   useEffect(() => {
     const off = installDrawHost({
       frame: () => areaRef.current?.querySelector<HTMLElement>(".chart-frame") ?? null,
@@ -71,10 +75,14 @@ export default function ChartPage() {
       volume: () => live.current.volume,
       setVolume: (on) => setPrefs((p) => ({ ...p, volume: on })),
     });
-    void loadChartTools().then(() => {
+    let detach: (() => void) | null = null, alive = true;
+    void loadCore().then(() => {
+      if (!alive) return;
+      setDrawReady(true);
+      detach = attachInput();
       window.dispatchEvent(new Event(CHART_DRAWN_EVENT));
     });
-    return off;
+    return () => { alive = false; detach?.(); off(); };
   }, []);
 
   useEffect(() => {
@@ -195,10 +203,11 @@ export default function ChartPage() {
             data-action="terminal-cursor"
             title="Cursor (stop drawing)"
             aria-label="Cursor"
-            onClick={() => window.redlineDrawings?.setTool(null)}
+            onClick={() => setTool(null)}
           >
             <MousePointer2 className="h-4 w-4" />
           </button>
+          {drawReady && <DrawingRail />}
         </div>
         <div ref={areaRef} className="relative min-h-0 min-w-0 flex-1">
           {ohlc.isLoading && <div className="absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground">Loading candles…</div>}
@@ -207,6 +216,7 @@ export default function ChartPage() {
           )}
           <CandleChart ref={chartRef} bars={bars} tf={tf} showVolume={prefs.volume} emaLengths={NO_EMAS} />
           <IndicatorOverlay symbol={symbol} />
+          {drawReady && <DrawingLayer />}
         </div>
         {prefs.engines && <EnginePanel />}
         <IndicatorsMenu anchor={indBtn} volume={prefs.volume} setVolume={(on) => setPrefs((p) => ({ ...p, volume: on }))} />

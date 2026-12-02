@@ -449,9 +449,12 @@
     }
   }
 
-  const core = { TOOLS, TOOL, GROUPS, SWATCHES, TFS, FIB, FIB_TIME, FIB_NUMBERS, GANN_FAN, PHI, fibPrice, fibExtPrice, timeZones, spiral, gannDir, gannSquareCorner, timeMap, extend, lineEnds, regression, parallel, pitchfork, angleDeg, arrowHead, fatArrow, rotRect, quadControl, sCurve, simplify, visibleOn, reorder, geometry, dist };
+  const core = { HOTKEYS, WIDTHS, DASHES, TOOLS, TOOL, GROUPS, SWATCHES, TFS, FIB, FIB_TIME, FIB_NUMBERS, GANN_FAN, PHI, fibPrice, fibExtPrice, timeZones, spiral, gannDir, gannSquareCorner, timeMap, extend, lineEnds, regression, parallel, pitchfork, angleDeg, arrowHead, fatArrow, rotRect, quadControl, sCurve, simplify, visibleOn, reorder, geometry, dist };
   if (typeof module === 'object' && module.exports) module.exports = core;
   if (!root || !root.document) return;
+  // The React app (web/) draws with its own UI (web/src/components/chart/drawings) on this same geometry.
+  root.redlineDrawingsCore = core;
+  if (root.redlineDrawingsReactUI) return;
 
   // ------------------------------------------------------------------ browser part
   const doc = root.document;
