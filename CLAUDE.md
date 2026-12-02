@@ -65,7 +65,7 @@ shadcn, TanStack Query, Zustand, React Router; pnpm). `vercel.json` at the repo 
 | `components/cockpit/`, `components/xray/`, `components/overview/` | Cockpit + command screen, X-Ray sections, market pulse, engine tabs, hero |
 | `components/chart/indicators/` | Indicators menu, zones / shelves / EMA overlay, Engine 18 map, Trader View |
 | `components/chart/drawings/` | The 48 drawing tools (engine, layer, rail, toolbar, popovers, Drawing manager) |
-| `pages/*` | One folder per route (overview, chart, xray, sectors, strategies, signals, paper, journal, engines, meters, references, controls, settings) |
+| `pages/*` | One folder per route (landing at `/` outside the app shell, overview, chart, xray, sectors, strategies, signals, paper, journal, engines, meters, references, controls, settings) |
 
 Three pure, unit-tested logic files at the repo root are shared by the React app and the retired vanilla app,
 so both stay identical: `engine22-cards.js` (Brian's Engine 22 card rules — re-sync when he adds a layer),

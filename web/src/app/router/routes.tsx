@@ -17,14 +17,15 @@ import SignalsPage from "@/pages/signals/SignalsPage";
 import StrategiesFullPage from "@/pages/strategies/StrategiesFullPage";
 import StrategiesPage from "@/pages/strategies/StrategiesPage";
 import XRayPage from "@/pages/xray/XRayPage";
+import LandingPage from "@/pages/landing/LandingPage";
 
 
 export const router = createBrowserRouter([
+  // Public landing page, outside the app shell (client brief 2026-12-02).
+  { path: ROUTES.ROOT, element: <LandingPage /> },
   {
-    path: ROUTES.ROOT,
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to={ROUTES.OVERVIEW} replace /> },
       // TradingView (Lightweight Charts) chart with all drawing tools, indicators and engines.
       { path: ROUTES.CHART, element: <ChartPage /> },
       // The classic chart was retired once the Engine 11 2020+ History loader moved onto the TradingView chart.
