@@ -1,0 +1,53 @@
+MAKING THE FRYE REPOS PRIVATE - PART 1: CODE CHANGE (for Claude Code)
+=====================================================================
+
+Who runs this: Brian, in Claude Code, opened inside the frye-market-backend repo.
+What it does: prepares the backend so it keeps working after the repo becomes private.
+It only opens a pull request. Nothing is merged or deployed until Brian reviews it.
+
+Do this BEFORE switching the repo to private.
+
+---------------------------------------------------------------------
+COPY EVERYTHING BETWEEN THE LINES INTO CLAUDE CODE
+---------------------------------------------------------------------
+
+I am going to make this GitHub repository PRIVATE. Prepare the code so nothing
+breaks. Do not change any engine logic, trading permissions, Engine 6/8/9 or
+data values.
+
+1. Search the whole repo (jobs, routes, scripts, .js and .mjs files) for every
+   request to raw.githubusercontent.com, api.github.com and github.com.
+   List each one with file and line, and say whether it already sends
+   "Authorization: Bearer <token>" using
+   process.env.LIVE_GITHUB_TOKEN || process.env.GITHUB_TOKEN.
+
+2. Fix every request that has no token. In particular,
+   services/core/jobs/updateEngine25Participation.js
+   (fetchLastValidArchiveSnapshot) lists and reads archive files without
+   logging in. Change it to use the GitHub contents API with the token:
+     - files:              Accept: application/vnd.github.raw+json
+     - directory listings: Accept: application/vnd.github+json
+   Keep the current anonymous behaviour as a fallback when no token is set.
+   Never log or print the token.
+
+3. Check services/core/routes/live.js. It already sends the token on the
+   contents API and falls back to raw. Confirm it works on a private repo
+   when LIVE_GITHUB_TOKEN is set.
+
+4. Check the GitHub Actions workflows that push the data-live-* and archive
+   branches. Tell me roughly how many Actions minutes per month they use
+   (private repos have a monthly minute limit, public repos do not), and
+   whether any workflow fetches from GitHub without a token.
+
+5. Add or update tests for the changed fetch code and run the existing tests.
+
+6. Open a pull request with the changes. In the description list every GitHub
+   call found, what was changed, and the environment variables Render needs
+   (LIVE_GITHUB_TOKEN). Do NOT merge or deploy. I will review it.
+
+---------------------------------------------------------------------
+
+After Claude Code finishes:
+- Read the pull request and the list of GitHub calls it found.
+- Do not merge yet. Then do 2_ChatGPT.txt (optional guide) and 3_Render.txt for the token,
+  Render settings and the safe switch-over order.

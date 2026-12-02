@@ -1,0 +1,68 @@
+MAKING THE FRYE REPOS PRIVATE - PART 3: RENDER + GITHUB STEPS
+==============================================================
+
+Who does this: Brian himself. No AI and no developer should create, see or
+handle the token. Never paste the token into a chat, an email or code.
+Redline (the new frontend) needs NO change - it only talks to the Render backend.
+
+Do 1_Claude.txt first (the code pull request), then these steps in order.
+
+---------------------------------------------------------------------
+RENDER + GITHUB STEPS (do them in this order)
+---------------------------------------------------------------------
+
+1. CREATE THE TOKEN (GitHub)
+   GitHub -> Settings -> Developer settings -> Personal access tokens ->
+   Fine-grained tokens -> Generate new token.
+   - Repository access: only frye-market-backend
+   - Permissions: Contents = Read-only (Actions = Read-only if needed)
+   - Expiry: set a date and put a reminder in your calendar to renew it
+   Copy it once. Do not save it anywhere else.
+
+2. PUT THE TOKEN IN RENDER ONLY
+   Render dashboard -> each backend service (and each cron job) that reads
+   GitHub -> Environment -> Add environment variable:
+       Key:   LIVE_GITHUB_TOKEN
+       Value: (paste the token)
+   Save. Do this for Backend 1, Backend 2 and any cron jobs.
+
+3. CHECK RENDER CAN STILL DEPLOY
+   Render -> service -> Settings -> Build & Deploy -> the GitHub connection
+   must have access to the repo (GitHub -> Settings -> Applications ->
+   Render -> Repository access -> include frye-market-backend).
+
+4. MERGE THE PULL REQUEST FROM PART 1
+   Review it, merge it, and let Render deploy it. Check the deploy log is green.
+
+5. CHECK GITHUB ACTIONS MINUTES
+   GitHub -> Settings -> Billing and plans -> Actions usage.
+   Private repos have a monthly minute limit. If the data jobs will go over,
+   raise the spending limit or upgrade before switching.
+
+6. ADD THE REDLINE DEVELOPER
+   Each repo -> Settings -> Collaborators -> Add people -> role: Read.
+   (Do this for frye-market-backend and Frye-Dashboard.)
+
+7. SWITCH TO PRIVATE
+   Each repo -> Settings -> General -> Danger Zone -> Change visibility ->
+   Private.
+
+8. TEST RIGHT AWAY (open these in a browser, each must show data, not an error)
+   https://frye-market-backend-1.onrender.com/live/hourly
+   https://frye-market-backend-1.onrender.com/live/intraday
+   https://frye-market-backend-1.onrender.com/api/v1/engine25/market-health/summary
+   https://frye-market-backend-1.onrender.com/api/v1/futures/ohlc?symbol=ES&timeframe=10m&limit=2
+   Also open the Frye dashboard and the Redline site and check the pages load.
+
+9. IF ANYTHING BREAKS
+   Switch the repo back to Public (same place as step 7), then send us the
+   failing link and the Render log lines. Nothing is lost by switching back.
+
+---------------------------------------------------------------------
+SUMMARY
+---------------------------------------------------------------------
+- Code change: Claude Code PR (1_Claude.txt) - Brian reviews and merges.
+- Token: created by Brian, stored only in Render as LIVE_GITHUB_TOKEN.
+- Actions minutes: check billing before switching.
+- Redline developer: Read collaborator on both repos.
+- Redline frontend: no change needed.

@@ -1,6 +1,7 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "installCommand": "cd web && npx -y pnpm@12.25.1 install --frozen-lockfile",
+  "buildCommand": "cd web && npx -y pnpm@12.25.1 run build",
+  "outputDirectory": "web/dist",
   "framework": null,
   "rewrites": [
     {
@@ -10,6 +11,8 @@
     {
       "source": "/engine18/live",
       "destination": "https://frye-engine18-rithmic-test-probe.onrender.com/engine18/live"
-    }
+    },
+    { "source": "/legacy/:path*", "destination": "/legacy/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

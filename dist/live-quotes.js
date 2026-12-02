@@ -7,7 +7,7 @@
    written into the app.js `symbols` entries [name, label, price, changePct]; symbols
    whose read fails keep their demo values. */
 (() => {
-  const FUTURES = new Set(['ES', 'MES']);
+  const FUTURES = new Set(['ES', 'MES', 'MCL']);
   const BATCH = 3;
   const etDate = sec => new Date(sec * 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   let busy = false;
@@ -26,11 +26,15 @@
         // current session is always the last bar; equities may not have today's bar yet.
         const prior = FUTURES.has(s) ? days.at(-2) : days.filter(d => etDate(d.time) < today).at(-1);
         const prev = Number(prior?.close);
-        return { last, change: Number.isFinite(prev) && prev ? (last - prev) / prev * 100 : null };
+        const ok = Number.isFinite(prev) && prev;
+        return { last, prev: ok ? prev : null, points: ok ? last - prev : null, change: ok ? (last - prev) / prev * 100 : null };
       } catch { /* retry once */ }
     }
     return null;
   }
+
+  // Shared with market-pulse.js: one live quote { last, change } or null (never demo values).
+  window.redlineQuoteRead = read;
 
   async function refresh() {
     if (busy || !window.redlineApi || typeof symbols === 'undefined') return;

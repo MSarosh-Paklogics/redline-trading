@@ -1,0 +1,35 @@
+MAKING THE FRYE REPOS PRIVATE - PART 2: CHATGPT GUIDE (optional)
+=================================================================
+
+Who does this: Brian himself. No AI and no developer should create, see or
+handle the token. Never paste the token into a chat, an email or code.
+Redline (the new frontend) needs NO change - it only talks to the Render backend.
+
+---------------------------------------------------------------------
+PROMPT FOR CHATGPT (optional - copy everything between the lines)
+---------------------------------------------------------------------
+
+I am making my GitHub repos frye-market-backend and Frye-Dashboard private.
+My backend runs on Render and reads live data from its own data-live-*
+branches through GitHub. Claude Code is preparing a pull request that adds
+token authentication to every GitHub fetch.
+
+Give me a short step-by-step checklist, in order, for:
+1. Creating a fine-grained GitHub token with read-only Contents access
+   (plus Actions read if artifacts are downloaded), limited to
+   frye-market-backend, with an expiry date.
+2. Adding it as LIVE_GITHUB_TOKEN to every Render service and cron job that
+   reads GitHub.
+3. Confirming Render's GitHub app can still deploy from a private repo.
+4. Estimating my GitHub Actions minute usage on a private repo, and what to do
+   if the scheduled data jobs go over the monthly limit (upgrade, spending
+   limit, or move them to Render cron jobs).
+5. Adding a Read collaborator for the Redline developer on both repos.
+6. The safe order: merge the PR -> deploy -> set env vars -> switch to
+   private -> test the backend links -> rollback (switch back to public) if
+   anything breaks.
+
+Keep it short and in order.
+
+Do NOT give ChatGPT the token. It only explains the steps; Brian does them
+himself using 3_Render.txt.

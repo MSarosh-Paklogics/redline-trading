@@ -100,7 +100,7 @@ changing a script that's deployed.
 npm run dev      # static server on http://127.0.0.1:4173 (PORT env to change)
 npm run check    # node --check on all scripts — run after every JS edit
 npm test         # node:test unit tests (tests/*.test.cjs, no dependencies)
-npm run build    # copies app into dist/ (Vercel serves dist/)
+npm run build    # copies the vanilla app into dist/ (web/ copies it to web/dist/legacy; Vercel serves web/dist, see vercel.json)
 ```
 
 `qa*.cjs` are Playwright checks against a running dev server; Playwright is not

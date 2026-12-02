@@ -7,6 +7,9 @@
    (hourly sector totals, strong/weak sector counts, broader-market blend and the
    65/20/15 permission read), copied as-is and marked MIRRORED. */
 (() => {
+  // MIRRORED from Frye canonicalSectorName (Engine25MarketXrayPreview.jsx).
+  const SECTOR_ALIASES = { technology: 'Information Technology', tech: 'Information Technology', 'information technology': 'Information Technology', 'communication services': 'Communication Services', communications: 'Communication Services', 'consumer staples': 'Consumer Staples', utilities: 'Utilities', 'real estate': 'Real Estate', financials: 'Financials', financial: 'Financials', healthcare: 'Health Care', 'health care': 'Health Care', industrials: 'Industrials', energy: 'Energy', materials: 'Materials', 'consumer discretionary': 'Consumer Discretionary' };
+  const sectorName = v => { const t = String(v || '').trim(); return SECTOR_ALIASES[t.toLowerCase()] || t || 'Unknown'; };
   const n = v => { const x = Number(v); return v == null || v === '' || !Number.isFinite(x) ? null : x; };
 
   function dataStatus(freshness) {
@@ -21,14 +24,15 @@
   }
 
   // MIRRORED from Engine25MarketXrayPreview tradePermissionRead (65/20/15 thresholds).
+  // Label, sizing and description MIRRORED from Frye Engine25MarketXrayPreview tradePermissionRead.
   function permissionRead(x) {
-    if (x == null) return ['WAITING FOR EOD SHADOW', 'NO DECISION SCORE YET'];
-    if (x >= 65) return ['LONG BIAS', 'NORMAL LONG PERMISSION'];
-    if (x >= 55) return ['LONG ALLOWED — REDUCED SIZE', 'NO AGGRESSIVE SIZE-UP'];
-    if (x >= 50) return ['NEUTRAL / WAIT', 'DO NOT SIZE UP'];
-    if (x >= 45) return ['AVOID NEW LONGS / SHORT WATCH', 'NO SIZE-UP LONG'];
-    if (x >= 35) return ['BEARISH / SHORTS FAVORED', 'DEFENSIVE'];
-    return ['STRONG DEFENSIVE / BEARISH', 'NO NORMAL LONGS'];
+    if (x == null) return ['WAITING FOR EOD SHADOW', 'NO DECISION SCORE YET', 'Reconstructed EOD v1 still needs its backend feed before the permission score is activated.'];
+    if (x >= 65) return ['LONG BIAS', 'NORMAL LONG PERMISSION', 'Fast and structural evidence are aligned enough to favor longs when price confirms.'];
+    if (x >= 55) return ['LONG ALLOWED — REDUCED SIZE', 'NO AGGRESSIVE SIZE-UP', 'Longs are allowed, but confirmation is incomplete. Keep size controlled.'];
+    if (x >= 50) return ['NEUTRAL / WAIT', 'DO NOT SIZE UP', 'Evidence is mixed. Wait for faster confirmation before adding directional risk.'];
+    if (x >= 45) return ['AVOID NEW LONGS / SHORT WATCH', 'NO SIZE-UP LONG', 'Fast ES weakness is overpowering the slower backdrop. Watch for confirmed short setup.'];
+    if (x >= 35) return ['BEARISH / SHORTS FAVORED', 'DEFENSIVE', 'Tactical evidence is bearish. Avoid blind longs and require confirmation for any reversal.'];
+    return ['STRONG DEFENSIVE / BEARISH', 'NO NORMAL LONGS', 'Fast and intermediate evidence are strongly bearish. Long exposure requires exceptional confirmation.'];
   }
 
   // SPY market meter (MIRRORED from Frye RowMarketOverview): live 10m/30m/1H/4H/EOD scores,
@@ -74,7 +78,7 @@
     // 65/20/15 permission read (MIRRORED): ES master, 4H light, reconstructed EOD shadow.
     const master = n(meter?.master?.score), m4h = n(meter?.lights?.['4h']?.score), recon = n(eod?.score);
     const permScore = master != null && m4h != null && recon != null ? 0.65 * master + 0.20 * m4h + 0.15 * recon : null;
-    const [permLabel, permSizing] = permissionRead(permScore);
+    const [permLabel, permSizing, permText] = permissionRead(permScore);
 
     return {
       at: Date.now(),
@@ -91,7 +95,7 @@
       sectors, broader,
       meter: meter ? { master, masterState: meter.master?.state || null, lights: meter.lights || {}, updatedAt: meter.updated_at_utc || null } : null,
       eod: eod ? { score: recon, state: eod.state || null } : null,
-      permission: { score: permScore, label: permLabel, sizing: permSizing, master, m4h, recon },
+      permission: { score: permScore, label: permLabel, sizing: permSizing, text: permText, master, m4h, recon, masterState: meter?.master?.tone || meter?.master?.state || meter?.master?.label || null, m4hState: meter?.lights?.['4h']?.state || meter?.lights?.['4h']?.tone || null, reconState: eod?.state || null },
       e29: e29?.data ? { ...e29.data, servedAt: e29.servedAt, esResolvedSymbol: e29.data.esResolvedSymbol || e29.data.display?.oneWeek?.esPriceAction?.resolvedSymbol || e29.data.esPriceAction?.resolvedSymbol || null } : null,
       // Detail sections of the Frye X-Ray page (rendered by xray-sections.js).
       spy,
@@ -101,21 +105,35 @@
       hourlyNhNl: hourlyFresh ? { nh: sum('nh'), nl: sum('nl') } : null,
       distributionDetail: {
         components: dist.structural4h?.components || {},
-        frames: ['structural4h', 'tactical1h', 'confirmation30m', 'acceleration10m'].map(k => ({ key: k, available: dist[k]?.available === true, pressure: dist[k]?.available === true ? n(dist[k]?.pressure) : null, label: dist[k]?.label || null, display: dist[k]?.display || null })),
+        frames: ['structural4h', 'tactical1h', 'confirmation30m', 'acceleration10m'].map(k => ({ key: k, available: dist[k]?.available === true, pressure: dist[k]?.available === true ? n(dist[k]?.pressure) : null, label: dist[k]?.label || null, display: dist[k]?.display || null, state: dist[k]?.trend?.state || dist[k]?.confirmation?.state || dist[k]?.acceleration?.state || null })),
         history: dist.history || {}
       },
       briefs: { current: e25?.redlineCurrentMarketBrief?.paragraphs || [], intraday: e25?.redlineIntradayBrief?.paragraphs || [] },
       sectorGroups: {
         '1H': e25?.sectorBreadth?.tactical1h?.groups || null,
         '4H': e25?.sectorBreadth?.regime4h?.groups || null,
-        EOD: (part.sectorParticipation?.eod?.cards || []).reduce((g, c) => { const b = String(c.bias || '').toLowerCase(); (b === 'bullish' ? g.strong : b === 'bearish' ? g.weak : g.neutral).push(c.sector); return g; }, { strong: [], neutral: [], weak: [], available: true, complete: true })
+        // MIRRORED from Frye eodSectorGroups: bullish/bearish/neutral bias only; anything else stays
+        // unclassified and the grouping is then incomplete (never folded into neutral).
+        EOD: (() => {
+          const cards = part.sectorParticipation?.eod?.cards || [];
+          const g = cards.reduce((o, c) => { const b = String(c.bias || '').toLowerCase(); (b === 'bullish' ? o.strong : b === 'bearish' ? o.weak : b === 'neutral' ? o.neutral : o.unclassified).push(sectorName(c.sector)); return o; }, { strong: [], neutral: [], weak: [], unclassified: [] });
+          return { ...g, available: cards.length > 0, complete: cards.length > 0 && !g.unclassified.length };
+        })()
       },
+      // Bars of the 11-sector participation chart: breadth % per sector (Frye Engine25MarketXrayPreview).
+      sectorCards: Object.fromEntries([['1H', e25?.sectorBreadth?.tactical1h?.cards], ['4H', e25?.sectorBreadth?.regime4h?.cards], ['EOD', part.sectorParticipation?.eod?.cards]]
+        .map(([k, cards]) => [k, Array.isArray(cards) ? cards.map(c => ({ sector: sectorName(c?.sector), breadth: n(c?.breadth_pct) })) : []])),
       macroTrends: e25?.intradayMacro?.trendComparisons || {},
       macroFresh: String(e25?.intradayMacro?.freshness?.status || '').toUpperCase() === 'FRESH',
       changes: e25?.underTheHood?.rows || [],
       trend: (e25?.overlay?.rows || []).map(r => ({ date: r.date, score: n(r.engine25CompositeScore) })).filter(r => r.score != null),
       zonePriority: e25?.zoneDecisionRead?.priorityRead || null,
       nearestZone: e25?.zoneRead?.nearestZone?.id || null,
+      zonePlain: e25?.zoneRead?.plainEnglish || null,
+      zoneState: e25?.zoneDecisionRead?.label || null,
+      zoneAccumulation: e25?.zoneClassification?.accumulationRead?.state || null,
+      zoneDistribution: e25?.zoneClassification?.distributionRead?.state || null,
+      changeInterpretation: e25?.underTheHood?.interpretation || null,
       newsEvents: Array.isArray(e25?.newsEvents?.activeMaterialEvents) ? e25.newsEvents.activeMaterialEvents : [],
       newsOk: e25?.newsEvents?.ok !== false,
       freshness: artifact.freshness || {}
@@ -132,12 +150,14 @@
         const [e25, meter, hourly, eod, e29, i10, m30, h4, eodLive] = rs.map(r => r.status === 'fulfilled' ? r.value.data : null);
         xray.model = e25 || meter || e29 ? buildModel(e25, meter, hourly, eod, e29, spyMeter(i10, m30, hourly, h4, eodLive)) : null;
         // Re-render the first page / meters so the existing UI picks up the new values.
-        if (typeof render === 'function' && /^#\/(overview|meters)?($|\?)/.test(location.hash || '#/')) render();
+        if (typeof render === 'function' && /^#\/(overview|meters|xray)?($|\?)/.test(location.hash || '#/')) render();
         return xray.model;
       })
       .finally(() => { xray.loading = null; });
     return xray.loading;
   };
-  setTimeout(xray.load, 100);
-  setInterval(xray.load, 60000);
+  // In the React app (window.redlineHosted) this polls only while its X-Ray page is open.
+  const active = () => !window.redlineHosted || window.redlineXrayActive === true || window.redlineEnginesActive === true;
+  setTimeout(() => { if (active()) xray.load(); }, 100);
+  setInterval(() => { if (active()) xray.load(); }, 60000);
 })();

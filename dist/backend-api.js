@@ -40,11 +40,23 @@
     request,
     health: () => request('/api/health'),
     snapshot: (symbol = 'ES') => request(`/api/v1/dashboard-snapshot?symbol=${q(symbol)}&includeContext=1`),
+    // Trader View v1 (Brian 2026-11-24): display-only plain-English read of Strategy 1 (Engine 26 → 3 → 4 → 6 + E22 / market context).
+    traderView: (symbol = 'ES') => request(`/api/v1/trader-view?symbol=${q(symbol)}`, { timeout: 15000 }),
+    // Engine 11 / 2C owner-only ES history archive (licensed research data, read-only). The owner key is
+    // typed by the owner into the browser at run time and sent only in X-Engine2C-Access; it is never
+    // stored in this repo, logged, or sent anywhere else. Same contract as Frye engine11HistoricalAdapter.js.
+    engine11Page: ({ frame, cursor = null, datasetVersion, priceBasisVersion }, accessKey) => {
+      const p = new URLSearchParams({ view: 'UNADJUSTED', frame, limit: '1000', direction: 'DESC', datasetVersion, priceBasisVersion });
+      if (cursor != null) p.set('cursor', cursor);
+      return request(`/engine2c-private-history/page?${p}`, { timeout: 30000, cache: 'no-store', credentials: 'omit', headers: { 'X-Engine2C-Access': accessKey } });
+    },
     marketMeter: (symbol = 'ES') => request(`/api/v1/futures/market-meter?symbol=${q(symbol)}`),
     futuresOhlc: (symbol = 'ES', timeframe = '10m', limit = 500) => request(`/api/v1/futures/ohlc?symbol=${q(symbol)}&timeframe=${q(timeframe)}&limit=${limit}`),
     ohlc: (symbol = 'SPY', timeframe = '10m', limit = 500) => request(`/api/v1/ohlc?symbol=${q(symbol)}&timeframe=${q(timeframe)}&limit=${limit}`),
     sectors: () => request('/api/sectorcards-10m'),
-    journal: () => request('/api/v1/trade-journal'),
+    // Paper trades only. Real-account journal data (Schwab positions, P&L, account masks) is not
+    // read by Redline until the client approves who may see it; there is deliberately no route for it.
+    paperJournal: () => request('/api/v1/trade-journal?accountMode=PAPER', { timeout: 20000 }),
     fibLevels: (symbol = 'ES', tf = '1h') => request(`/api/v1/fib-levels?symbol=${q(symbol)}&tf=${q(tf)}`),
     activeWaves: (symbol = 'ES') => request(`/api/v1/waves/active?symbol=${q(symbol)}`),
     engine3: (symbol = 'ES', tf = '10m') => request(`/api/v1/es-reaction-score?symbol=${q(symbol)}&tf=${q(tf)}`),
@@ -62,6 +74,16 @@
     engine29Summary: () => request('/api/v1/engine29/cross-market-stress/summary'),
     esSmzLevels: () => request('/api/v1/es-smz-levels?symbol=ES'),
     esSmzShelves: () => request('/api/v1/es-smz-shelves?symbol=ES'),
+    // Engine 18 Liquidity Map: Brian's live worker (engine18.live.v1/v2), read same-origin through the
+    // /engine18/live proxy (server.mjs, vercel.json, web/vite.config.ts) because it only allows Frye's origin.
+    engine18Live: async () => {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const r = await fetch('/engine18/live', { cache: 'no-store', signal: controller.signal, headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        return { ok: true, data: await r.json(), status: r.status };
+      } finally { clearTimeout(timer); }
+    },
     chartOverlay:(symbol = 'ES', tf = '10m') => request(`/api/v1/chart-overlay?symbol=${q(symbol)}&tf=${q(tf)}`),
     morningFib: (symbol = 'ES', tf = '30m') => request(`/api/v1/morning-fib?symbol=${q(symbol)}&tf=${q(tf)}`),
     replayDates: () => request('/api/v1/replay/dates'),
