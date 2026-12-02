@@ -44,3 +44,31 @@ export const LOOP: [string, string][] = [["Analyze", "Market structure"], ["Plan
 
 export const DISCLOSURE =
   "Trading futures and other financial products involves substantial risk of loss. Redline is an analysis and decision-support platform: it does not place orders, and no performance or profit is guaranteed. Some capabilities shown are planned and require launch verification; automated execution is planned as a later release.";
+
+/* Real Redline screens, captured from the running app (web/public/assets/landing). */
+export const SCREENS: { id: string; label: string; src: string; title: string; text: string }[] = [
+  { id: "overview", label: "Command center", src: "/assets/landing/overview.jpg", title: "A cockpit for the whole market", text: "ES Master meter, gear, permission score and the full X-Ray on one screen." },
+  { id: "chart", label: "Chart terminal", src: "/assets/landing/chart.jpg", title: "A professional chart with the engines on it", text: "Zones, shelves, Engine 18 liquidity, EMAs, 12 timeframes and 48 drawing tools." },
+  { id: "xray", label: "Market X-Ray", src: "/assets/landing/xray.jpg", title: "What thousands of stocks are doing", text: "Breadth, buying volume, distribution, sectors and Engine 29 market character." },
+  { id: "strategies", label: "Strategy section", src: "/assets/landing/strategies.jpg", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels, invalidation and the decision chain." },
+];
+
+/* Order of authority, as the backend defines it: evidence never grants permission, ready is not authorized. */
+export const PIPELINE: [string, string, string][] = [
+  ["Structure", "Engine 22", "The sole Elliott Wave authority: seven degrees, fib levels and invalidation."],
+  ["Interpretation", "Engine 27", "Reads the structure in plain language. Read-only — it never overrides Engine 22."],
+  ["Market evidence", "Engines 25 · 29 · 3 · 4", "Health, character and confirmation. Independent evidence that never grants permission."],
+  ["Location", "Engine 26", "Proposes where a setup sits and its geometry — a location, not a trade."],
+  ["Permission", "Engine 6", "The final word on whether a trade is permitted. Ready is never the same as authorized."],
+];
+
+export const HUB: string[] = ["E22", "E27", "E25", "E29", "E3", "E4", "E18", "E26", "E6"];
+
+export const PRINCIPLES: [string, string][] = [
+  ["Signal-only", "Redline reads the market and never places, routes or simulates broker orders."],
+  ["Engines decide on the server", "The cockpit shows canonical engine output. It never recomputes or fills in a result."],
+  ["No fabricated numbers", "A missing reading shows “—” or UNAVAILABLE — never a zero or a guess."],
+  ["Contradictions stay visible", "When engines disagree you see both. Wave developing, ready and permitted are separate."],
+  ["Paper journal first", "Practice and Engine 8 paper trades. Real accounts stay locked until access rules are approved."],
+  ["No keys in the browser", "Broker and data credentials live only in the backend’s secret store."],
+];

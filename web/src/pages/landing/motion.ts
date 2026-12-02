@@ -66,3 +66,49 @@ export function useCountUp(target: number | null, ms = 1400) {
   }, [target, ms, reduced]);
   return { ref, value };
 }
+
+/** Writes `--p` (0 → 1) on the element as it travels through the viewport; no React re-renders. */
+export function useScrollProgress<T extends HTMLElement>(start = 1, end = 0.25) {
+  const ref = useRef<T>(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reduced) { el.style.setProperty("--p", "1"); return; }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect(), vh = window.innerHeight;
+      const from = vh * start, to = vh * end - r.height * 0.5;
+      const p = Math.min(1, Math.max(0, (from - r.top) / (from - to)));
+      el.style.setProperty("--p", p.toFixed(3));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+  }, [reduced, start, end]);
+  return ref;
+}
+
+/** Cycles 0..count-1 every `ms` while the element is on screen (paused off screen and with reduced motion). */
+export function useCycle<T extends HTMLElement>(count: number, ms: number) {
+  const ref = useRef<T>(null);
+  const reduced = useReducedMotion();
+  const [i, setI] = useState(0);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setVisible(!!e?.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (reduced || !visible || count < 2) return;
+    const t = window.setInterval(() => setI((v) => (v + 1) % count), ms);
+    return () => clearInterval(t);
+  }, [reduced, visible, count, ms, i]);
+  return { ref, i, setI, visible, reduced };
+}
