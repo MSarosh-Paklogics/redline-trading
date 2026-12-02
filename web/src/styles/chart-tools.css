@@ -209,14 +209,14 @@
 .ci-layer{position:absolute;inset:0;z-index:2;pointer-events:none}
 .ci-layer>.ci-svg{position:absolute;inset:0;width:100%;height:100%}
 .ci-zone rect{stroke:none}
-.ci-zone line{stroke-width:1.2;stroke-dasharray:7 5}
+.ci-zone line{stroke-width:1.2}
 .ci-zone text{font:800 11px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.06em;text-anchor:middle;paint-order:stroke;stroke:#05070acc;stroke-width:3px}
 .ci-zone.inst rect{fill:rgb(0,200,120);fill-opacity:.12}
 .ci-zone.inst line{stroke:rgb(0,200,120);stroke-opacity:.85}
 .ci-zone.inst text{fill:#5ee8a6}
-.ci-zone.neg rect{fill:#ffb02e;fill-opacity:.14}
-.ci-zone.neg line{stroke:#ffb02e;stroke-opacity:.85}
-.ci-zone.neg text{fill:#ffd27a}
+.ci-zone.neg rect{fill:#9aa3ad;fill-opacity:.12}
+.ci-zone.neg line{stroke:rgb(0,200,120);stroke-opacity:.9}
+.ci-zone.neg text{fill:#7ee2b0}
 .ci-shelf rect{stroke:none}
 .ci-shelf line{stroke-width:1;stroke-dasharray:3 4}
 .ci-shelf text{font:800 11px Bahnschrift,'Arial Narrow',sans-serif;text-anchor:middle;paint-order:stroke;stroke:#05070acc;stroke-width:3px}
@@ -226,6 +226,10 @@
 .ci-shelf.dist rect{fill:#ef4444;fill-opacity:.14}
 .ci-shelf.dist line{stroke:#f87171}
 .ci-shelf.dist text{fill:#fca5a5}
+/* Dashed midline in every zone and shelf (client 2026-12-02, like Brian's TradingView zones) */
+.ci-zone line.ci-mid,.ci-shelf line.ci-mid{stroke-width:1;stroke-dasharray:5 4;stroke-opacity:.7}
+.ci-zone.neg line.ci-mid{stroke:#c9ced6;stroke-opacity:.6}
+.ci-zone.inst line.ci-mid{stroke:rgb(0,200,120);stroke-opacity:.65}
 .ci-ema{fill:none;stroke-width:1.6;stroke-linejoin:round;opacity:.95}
 .ci-pills{position:absolute;top:8px;right:calc(70 / 900 * 100% + 8px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:60%}
 .ci-pills[hidden]{display:none}

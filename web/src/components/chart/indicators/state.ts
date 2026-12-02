@@ -35,8 +35,8 @@ export const EMA_COL: Record<number, string> = { 10: "#f59e0b", 20: "#c084fc", 5
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
 const n = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
-export interface Zone { hi: number; lo: number; neg: boolean; strength: number | null; note: string }
-export interface Shelf { hi: number; lo: number; type: string; strength: number | null }
+export interface Zone { hi: number; lo: number; mid: number; neg: boolean; strength: number | null; note: string }
+export interface Shelf { hi: number; lo: number; mid: number; type: string; strength: number | null }
 
 /** Institutional + NEG zones (Brian's ES manual zone file) and acc/dist shelves; same queries as the engine read. */
 export function useZoneData(enabled: boolean) {
@@ -49,12 +49,14 @@ export function useZoneData(enabled: boolean) {
     const r = (Array.isArray(z.displayPriceRange) ? z.displayPriceRange : Array.isArray(z.priceRange) ? z.priceRange : []) as unknown[];
     const a = n(r[0]), b = n(r[1]);
     const notes = String(o(o(o(z.details).facts).sticky).notes || "");
-    return a === null || b === null ? null : { hi: Math.max(a, b), lo: Math.min(a, b), neg: !!z.isNegotiated, strength: n(z.strength), note: /^manual es/i.test(notes) ? "" : notes }; // only notes Brian wrote in the file
+    // Midline as on Brian's chart (SMZ overlays): (high + low) / 2 — the zone feed publishes no midline of its own.
+    return a === null || b === null ? null : { hi: Math.max(a, b), lo: Math.min(a, b), mid: (a + b) / 2, neg: !!z.isNegotiated, strength: n(z.strength), note: /^manual es/i.test(notes) ? "" : notes }; // only notes Brian wrote in the file
   }).filter((z): z is Zone => z !== null);
   const shelves: Shelf[] = ((Array.isArray(sh.data?.levels) ? sh.data.levels : []) as unknown[]).map(o).map((z) => {
     const r = (Array.isArray(z.priceRange) ? z.priceRange : []) as unknown[];
     const a = n(r[0]), b = n(r[1]);
-    return a === null || b === null ? null : { hi: Math.max(a, b), lo: Math.min(a, b), type: String(z.type || "").toLowerCase(), strength: n(z.strength) };
+    // Shelves publish their own midline (mid); (high + low) / 2 only if it is missing.
+    return a === null || b === null ? null : { hi: Math.max(a, b), lo: Math.min(a, b), mid: n(z.mid) ?? (a + b) / 2, type: String(z.type || "").toLowerCase(), strength: n(z.strength) };
   }).filter((z): z is Shelf => z !== null);
   return { zones, shelves, zonesAt: (o(d?.meta).generated_at_utc as string) || null, err: lv.isError && !d };
 }
