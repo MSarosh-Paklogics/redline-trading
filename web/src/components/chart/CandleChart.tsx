@@ -13,7 +13,7 @@ import {
 } from "lightweight-charts";
 import { CHART_THEME, CHART_TIMEZONE } from "./chartTheme";
 import { ema } from "@/shared/lib/indicators";
-import type { Bar, PriceZone, Timeframe } from "@/shared/types/market";
+import { isDailyOrLonger, type Bar, type PriceZone, type Timeframe } from "@/shared/types/market";
 
 export interface CandleChartHandle {
   /** Merge one live bar: same time updates the last candle, a newer time appends a candle. */
@@ -69,7 +69,7 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
   const emaSeries = useRef(new Map<number, ISeriesApi<"Line">>());
   const zoneLines = useRef<IPriceLine[]>([]);
   const data = useRef<Bar[]>([]);
-  const daily = tf === "1D";
+  const daily = isDailyOrLonger(tf);
 
   useEffect(() => {
     if (!box.current) return;

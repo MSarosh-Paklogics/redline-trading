@@ -16,7 +16,7 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.SECTORS]: "Sectors",
   [ROUTES.METERS]: "Performance meters",
   [ROUTES.ENGINES]: "Engine Room",
-  [ROUTES.STRATEGIES]: "Strategy library",
+  [ROUTES.STRATEGIES]: "Strategy section",
   [ROUTES.SIGNALS]: "Signal center",
   [ROUTES.STRATEGIES_FULL]: "Strategies full",
   [ROUTES.PAPER]: "Paper execution",

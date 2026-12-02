@@ -54,7 +54,7 @@ const GROUPS: { label: string; n: string; items: NavItem[] }[] = [
     items: [
       { label: "Performance meters", to: ROUTES.METERS, icon: Gauge },
       { label: "Engine Room", to: ROUTES.ENGINES, icon: Cpu },
-      { label: "Strategy library", to: ROUTES.STRATEGIES, icon: Target },
+      { label: "Strategy section", to: ROUTES.STRATEGIES, icon: Target },
     ],
   },
   {

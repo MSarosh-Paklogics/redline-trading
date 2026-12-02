@@ -8,6 +8,7 @@ import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
 import { usePrefsStore } from "@/store/prefs.store";
+import { upsertLive } from "@/shared/lib/aggregateBars";
 import type { Bar } from "@/shared/types/market";
 
 const NO_EMAS: number[] = [];
@@ -53,7 +54,7 @@ function HeroVideo() {
       aria-hidden="true"
       onLoadedData={() => setState("ready")}
       onError={() => setState("failed")}
-      className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-1000", state === "ready" ? "opacity-60" : "opacity-0")}
+      className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-1000", state === "ready" ? "opacity-90" : "opacity-0")}
     />
   );
 }
@@ -70,7 +71,12 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
     const id = window.requestAnimationFrame(() => chartRef.current?.showRange("all"));
     return () => window.cancelAnimationFrame(id);
   }, [bars]);
-  const onBar = useCallback((b: Bar) => {
+  const series = useRef<Bar[]>([]);
+  series.current = bars;
+  const onBar = useCallback((live: Bar) => {
+    // merge into the stored candle (the stream only saw ticks since it connected)
+    series.current = upsertLive(series.current, live);
+    const b = series.current.find((x) => x.time === live.time) ?? live;
     chartRef.current?.pushBar(b);
     setLast((p) => (!p || b.time >= p.time ? b : p));
   }, []);
@@ -88,7 +94,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
       <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-30 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
         {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare />}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/20" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
 
       {/* Powered by AI (as the previous hero): Redline reads AI-assisted Frye engine output; it never places orders. */}

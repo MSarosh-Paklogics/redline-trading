@@ -18,11 +18,12 @@ import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
 import { isFutures } from "@/services/market/ohlc.service";
 import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
 import { cn } from "@/shared/lib/cn";
-import { TIMEFRAMES, type Bar, type Timeframe } from "@/shared/types/market";
+import { TIMEFRAMES, BUILT_FROM, baseTimeframe, type Bar, type Timeframe } from "@/shared/types/market";
+import { aggregateBars, lastBucket, upsertLive } from "@/shared/lib/aggregateBars";
 
 const SYMBOLS = ["ES", "MES", "SPY", "QQQ", "IWM"] as const;
 const RANGES = ["all", 50, 100, 200] as const;
-const TF_LABEL: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "10m": "10m", "15m": "15m", "1h": "1h", "4h": "4h", "1D": "D" };
+const TF_LABEL: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "3h": "3h", "4h": "4h", "1D": "D", "1W": "W", "1M": "M" };
 const NO_EMAS: number[] = [];
 
 interface Prefs {
@@ -93,11 +94,15 @@ export default function ChartPage() {
     }
   }, [prefs]);
 
-  const ohlc = useOhlcQuery(symbol, tf);
+  // 2h / 3h / Weekly / Monthly are not served by the backend: they are built from real 1h / daily candles.
+  const baseTf = baseTimeframe(tf);
+  const ohlc = useOhlcQuery(symbol, baseTf);
   const liveBars = useMemo(() => ohlc.data ?? [], [ohlc.data]);
   // ES back to 2020 from the Engine 11 archive (owner key), with the live candles after its last candle.
-  const history = useEngine11(symbol, tf, liveBars);
-  const bars = history.bars;
+  const history = useEngine11(symbol, baseTf, liveBars);
+  const baseBars = useRef<Bar[]>([]);
+  baseBars.current = history.bars;
+  const bars = useMemo(() => aggregateBars(history.bars, tf, es), [history.bars, tf, es]);
 
   useEffect(() => {
     setLast(bars[bars.length - 1] ?? null);
@@ -117,10 +122,17 @@ export default function ChartPage() {
   }, [prefs.engines]);
 
   const onLiveBar = useCallback((bar: Bar) => {
-    chartRef.current?.pushBar(bar);
-    setLast((prev) => (!prev || bar.time >= prev.time ? bar : prev));
+    const { tf: t, symbol: sym } = live.current;
+    // merge into the stored candle (the stream only saw ticks since it connected), then show it
+    const base = upsertLive(baseBars.current, bar);
+    baseBars.current = base;
+    const merged = base.find((b) => b.time === bar.time) ?? bar;
+    // on a built timeframe the base candle updates the built candle it belongs to
+    const shown = BUILT_FROM[t] ? (lastBucket(base, t, isFutures(sym)) ?? merged) : merged;
+    chartRef.current?.pushBar(shown);
+    setLast((prev) => (!prev || shown.time >= prev.time ? shown : prev));
   }, []);
-  const liveStatus = useLiveBars(symbol, tf, onLiveBar);
+  const liveStatus = useLiveBars(symbol, baseTf, onLiveBar);
 
   const pickRange = (r: (typeof RANGES)[number]) => {
     setRange(r);
@@ -155,7 +167,7 @@ export default function ChartPage() {
         <Button ref={indBtn} size="sm" variant={menuOpen ? "secondary" : "outline"} className="h-8 gap-1.5" aria-expanded={menuOpen} onClick={() => setMenu(!menuOpen)}>
           <Activity className="h-3.5 w-3.5" /> Indicators
         </Button>
-        <HistoryButton h={history} symbol={symbol} tf={tf} />
+        <HistoryButton h={history} symbol={symbol} tf={baseTf} />
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="Visible range">
           <span className="mr-1 text-xs text-muted-foreground">Range</span>
           {RANGES.map((r) => (
