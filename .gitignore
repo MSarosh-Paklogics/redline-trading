@@ -12,3 +12,6 @@
 context-pack/
 web/node_modules/
 web/dist/
+
+# Vanilla app build output (npm run build). Not deployed: Vercel builds and serves web/dist.
+/dist/

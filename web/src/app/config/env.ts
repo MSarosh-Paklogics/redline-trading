@@ -32,5 +32,4 @@ export const env = {
   // Backend 2 only allows Frye's origins, so live candles are requested same-origin (/stream/...) and
   // proxied by Vite in dev and by the vercel.json rewrite in production.
   STREAM_BASE: clean(import.meta.env.VITE_STREAM_BASE),
-  LEGACY_APP_URL: clean(import.meta.env.VITE_LEGACY_APP_URL) || "/legacy",
 } as const;

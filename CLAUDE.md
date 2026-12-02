@@ -52,8 +52,30 @@ ask — do not guess which is current.
 
 ## Stack and layout
 
-Buildless vanilla JS/HTML/CSS, Node ≥18, no runtime dependencies.
-Scripts load in order from [index.html](index.html), each an IIFE attaching to `window`:
+**The deployed app is the React app in [web/](web/)** (React 19, Vite, TypeScript strict, Tailwind v4 +
+shadcn, TanStack Query, Zustand, React Router; pnpm). `vercel.json` at the repo root builds `web/` and serves
+`web/dist` (same-origin rewrites for `/stream/*` and `/engine18/live`, then the SPA fallback). Follow
+[web/CLAUDE.md](web/CLAUDE.md) for its conventions (`apiClient` for HTTP, `ROUTES`, `cn()`, no `any`, colour tokens).
+
+| Where (web/src) | What |
+| --- | --- |
+| `services/market/xray.service.ts` | Engine 25 + 29 X-Ray model (Frye MIRRORED display math), one shared 60 s query |
+| `services/market/engineRead.ts` | ES engine read (E17 pills, E22 display, 26A/27/6, E3/E4, SMZ zones / shelves) |
+| `services/market/engine11.service.ts`, `components/chart/Engine11History.tsx` | Engine 11 2020+ ES history (owner key, browser only) |
+| `components/cockpit/`, `components/xray/`, `components/overview/` | Cockpit + command screen, X-Ray sections, market pulse, engine tabs, hero |
+| `components/chart/indicators/` | Indicators menu, zones / shelves / EMA overlay, Engine 18 map, Trader View |
+| `components/chart/drawings/` | The 48 drawing tools (engine, layer, rail, toolbar, popovers, Drawing manager) |
+| `pages/*` | One folder per route (overview, chart, xray, sectors, strategies, signals, paper, journal, engines, meters, references, controls, settings) |
+
+Three pure, unit-tested logic files at the repo root are shared by the React app and the retired vanilla app,
+so both stay identical: `engine22-cards.js` (Brian's Engine 22 card rules — re-sync when he adds a layer),
+`engine11-history.js` (archive contract checks + merge) and the geometry core of `chart-drawings.js`
+(`window.redlineDrawingsCore`; its old UI switches off when `window.redlineDrawingsReactUI` is set).
+
+### Retired vanilla app (repo root, not deployed)
+
+Buildless vanilla JS/HTML/CSS, Node ≥18, no runtime dependencies. Kept for reference and for the shared
+logic files above; nothing in it is served. Scripts load in order from [index.html](index.html), each an IIFE attaching to `window`:
 
 | File | Role |
 | --- | --- |
@@ -97,10 +119,14 @@ changing a script that's deployed.
 ## Commands
 
 ```bash
-npm run dev      # static server on http://127.0.0.1:4173 (PORT env to change)
+corepack pnpm --dir web dev     # React app on http://localhost:5173 (proxies /stream and /engine18/live)
+corepack pnpm --dir web build   # tsc -b + vite build into web/dist (what Vercel deploys)
+npm test         # node:test unit tests for the shared logic files (tests/*.test.cjs)
+npm run check    # node --check on the repo-root scripts — run after editing them
+npm run dev      # retired vanilla app on http://127.0.0.1:4173 (PORT env to change)
 npm run check    # node --check on all scripts — run after every JS edit
 npm test         # node:test unit tests (tests/*.test.cjs, no dependencies)
-npm run build    # copies the vanilla app into dist/ (web/ copies it to web/dist/legacy; Vercel serves web/dist, see vercel.json)
+npm run build    # retired vanilla app into dist/ (git-ignored, not deployed)
 ```
 
 `qa*.cjs` are Playwright checks against a running dev server; Playwright is not

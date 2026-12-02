@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CandlestickChart, ScanLine } from "lucide-react";
-import { env } from "@/app/config/env";
 import CandleChart, { type CandleChartHandle } from "@/components/chart/CandleChart";
 import { useLiveBars } from "@/hooks/useLiveBars";
 import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
@@ -12,10 +11,9 @@ import { usePrefsStore } from "@/store/prefs.store";
 import type { Bar } from "@/shared/types/market";
 
 const NO_EMAS: number[] = [];
-// The same footage the current dashboard uses (assets/hero-bg.mp4; only footage with usage rights),
-// served from the vanilla app's assets so the file is not duplicated.
-const VIDEO_SRC = `${env.LEGACY_APP_URL}/assets/hero-bg.mp4`;
-const LOGO_SRC = `${env.LEGACY_APP_URL}/assets/redline-logo-clear.png?v=2`;
+// Hero footage (public/assets/hero-bg.mp4; only footage with usage rights) and the clear logo.
+const VIDEO_SRC = "/assets/hero-bg.mp4";
+const LOGO_SRC = "/assets/redline-logo-clear.png?v=2";
 
 function useReducedMotion() {
   const pref = usePrefsStore((s) => s.reducedMotion);
