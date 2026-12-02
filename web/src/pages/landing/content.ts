@@ -46,8 +46,7 @@ export const DISCLOSURE =
   "Trading futures and other financial products involves substantial risk of loss. Redline is an analysis and decision-support platform: it does not place orders, and no performance or profit is guaranteed. Some capabilities shown are planned and require launch verification; automated execution is planned as a later release.";
 
 /* Product views shown as live animated widgets (no screenshots). */
-export const VIEWS: { id: "cockpit" | "chart" | "xray" | "wave"; label: string; title: string; text: string }[] = [
-  { id: "cockpit", label: "Command center", title: "A cockpit for the whole market", text: "ES Master meter, gear, breadth, buying volume, health and distribution at a glance." },
+export const VIEWS: { id: "chart" | "xray" | "wave"; label: string; title: string; text: string }[] = [
   { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "Live ES candles with zones, shelves, Engine 18 liquidity, EMAs, 12 timeframes and 48 drawing tools." },
   { id: "xray", label: "Market X-Ray", title: "What thousands of stocks are doing", text: "Advancing vs declining and all 11 sectors, measured every hour." },
   { id: "wave", label: "Strategy section", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels and invalidation from Engine 22." },

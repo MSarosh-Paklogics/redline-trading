@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import CandleChart, { type CandleChartHandle } from "@/components/chart/CandleChart";
-import Gauge from "@/components/redline/Gauge";
-import { gearFor } from "@/components/cockpit/model";
 import { useLiveBars } from "@/hooks/useLiveBars";
 import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
@@ -57,31 +55,6 @@ export function EsPrice({ big = false }: { big?: boolean }) {
       <b className={cn("rl-num text-foreground", big ? "text-2xl" : "text-sm")}>{q?.last != null ? q.last.toFixed(2) : "—"}</b>
       <span className={cn("rl-num text-xs font-bold", q?.changePct == null ? "text-muted-foreground" : up ? "text-success" : "text-primary")}>{q?.changePct == null ? "—" : `${up ? "▲ +" : "▼ "}${q.changePct.toFixed(2)}%`}</span>
     </span>
-  );
-}
-
-/** Command center in miniature: ES Master dial, gear, and the TFT bars that fill when shown. */
-export function CockpitWidget({ x, on = true }: { x: Obj | null; on?: boolean }) {
-  const master = n(o(x?.meter).master), gear = gearFor(x), h = o(x?.headline), hb = o(x?.hourly), dist = n(o(x?.distribution).raw);
-  const bars: [string, number | null, string][] = [["Breadth", n(hb.buyBreadth), "%"], ["Buying volume", n(hb.buyVolume), "%"], ["Health", n(h.score), ""], ["Distribution", dist, "%"]];
-  const t = master === null ? "muted" : master >= 55 ? "up" : master <= 45 ? "down" : "warn";
-  return (
-    <div className={cn("lp-w-cockpit", on && "lp-on")}>
-      <div className="lp-w-dial"><Gauge label="ES Master meter" value={master} display={master === null ? "—" : master.toFixed(1)} tone={t} /></div>
-      <div className="grid content-center gap-4">
-        <div>
-          <small className="lp-w-k">Gear</small>
-          <b className={cn("lp-w-gear", gear?.tone === "down" ? "text-primary" : gear?.tone === "yellow" ? "text-highlight" : "text-success")}>{gear ? gear.label : "—"}</b>
-          <p className="text-[11px] text-muted-foreground">{gear ? gear.short : "ES Master meter gear"}</p>
-        </div>
-        {bars.map(([k, v, u], i) => (
-          <div key={k}>
-            <div className="flex justify-between text-[11px]"><span className="text-muted-foreground">{k}</span><b className="rl-num text-foreground">{v === null ? "—" : `${Math.round(v)}${u}`}</b></div>
-            <div className="lp-w-track"><i style={{ width: `${v === null ? 0 : Math.max(2, Math.min(100, v))}%`, transitionDelay: `${i * 120}ms` }} /></div>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -168,26 +141,6 @@ export function JournalWidget({ on = true }: { on?: boolean }) {
           <li key={k} style={{ transitionDelay: `${i * 0.25}s` }}><span className="rl-num">{String(i + 1).padStart(2, "0")}</span><div><b>{k}</b><p>{t}</p></div></li>
         ))}
       </ol>
-    </div>
-  );
-}
-
-/** Concept preview of ENZO: the answer types itself out when shown. */
-export function AiWidget({ on = true }: { on?: boolean }) {
-  const reduced = useReducedMotion();
-  const full = "Most measured stocks are declining and selling volume leads, while Engine 29 still shows larger-timeframe pressure. Every answer cites the reading and time it used.";
-  const [k, setK] = useState(0);
-  useEffect(() => {
-    if (!on) { setK(0); return; }
-    if (reduced) { setK(full.length); return; }
-    const t = window.setInterval(() => setK((v) => (v >= full.length ? v : v + 2)), 24);
-    return () => clearInterval(t);
-  }, [on, reduced]);
-  return (
-    <div className="lp-w-ai">
-      <div className="flex items-center justify-between"><small className="lp-w-k">ENZO · concept preview</small><small className="lp-w-k">Planned</small></div>
-      <div className="lp-bubble lp-bubble-me mt-4">Why is the market weak when the index barely moved?</div>
-      <div className="lp-bubble mt-3">{full.slice(0, k)}{k < full.length && <i className="lp-caret" />}</div>
     </div>
   );
 }

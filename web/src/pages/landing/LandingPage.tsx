@@ -1,30 +1,28 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BookOpen, Bot, CandlestickChart, Check, Eye, Gauge as GaugeIcon, KeyRound, Layers, MessageSquare, Play, Server, ShieldCheck, Sparkles, Split, Waves, X as XIcon } from "lucide-react";
+import { ArrowUpRight, Bot, Check, Eye, KeyRound, MessageSquare, Play, Server, ShieldCheck, Split, BookOpen, X as XIcon } from "lucide-react";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { useXrayQuery } from "@/services/market/xray.service";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
-import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, LOOP, PIPELINE, PRINCIPLES, VIEWS } from "./content";
-import { AiWidget, CockpitWidget, E29Widget, EsPrice, JournalWidget, LiveChart, WaveWidget, XrayWidget } from "./widgets";
+import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, PIPELINE, PRINCIPLES, VIEWS } from "./content";
 import HeroCluster from "./HeroCluster";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
+import { E29Widget, EsPrice, JournalWidget, LiveChart, WaveWidget, XrayWidget } from "./widgets";
 import "./landing.css";
 
 /*
- * Public landing page (client brief 2026-12-02): the client's reference layout (centred hero on a glowing arc, product
- * tabs, stats row, bento, numbered "why" rows, feature explorer, comparison, CTA) with motion ideas from the client's
- * reference video (blur-in headlines, data rain, ticker, engine hub, filling timeline, sequential highlights), all in
- * Redline red and with Redline's own content. Every reading comes from the live backend; nothing places orders.
+ * Public landing page (client brief 2026-12-02/03): the client's reference layout and the motion of the client's
+ * reference video, in Redline red, each idea shown once. Every reading comes from the live backend; illustrations
+ * are labelled; nothing here places orders or promises results.
  */
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
 const n = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
-const L = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v).replace(/_/g, " ").toUpperCase());
-const tone = (v: number | null) => (v === null ? "muted" : v >= 55 ? "up" : v <= 45 ? "down" : "warn");
 const d = (i: number) => ({ "--d": i } as CSSProperties);
+const EMAS = [20, 50];
 
-/* ------------------------------------------------------------------ small parts */
+/* ------------------------------------------------------------------ shared parts */
 function Badge({ children }: { children: ReactNode }) {
   return <span className="lp-badge" data-reveal><i />{children}</span>;
 }
@@ -43,7 +41,7 @@ function Words({ text, dim, as: Tag = "h2", className, accent }: { text: string;
 
 function Head({ badge, title, dim, lead, center = true }: { badge: string; title: string; dim?: string; lead?: ReactNode; center?: boolean }) {
   return (
-    <div className={cn("flex flex-col gap-5", center && "items-center text-center")}>
+    <div className={cn("flex flex-col gap-5", center ? "items-center text-center" : "items-start")}>
       <Badge>{badge}</Badge>
       <Words text={title} dim={dim} />
       {lead && <p className={cn("lp-lead", center && "mx-auto")} data-reveal style={d(3)}>{lead}</p>}
@@ -56,7 +54,27 @@ function Section({ id, className, children }: { id?: string; className?: string;
   return <section id={id} ref={ref} className={cn("lp-section", className)}><div className="lp-wrap">{children}</div></section>;
 }
 
-/** Slow falling columns of market digits behind the hero (reference video). Paused off screen; off with reduced motion. */
+function useOnScreen<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) { setOn(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return { ref, on };
+}
+
+/** Cursor spotlight on cards (reference video): the border and surface light up where the pointer is. */
+const spot = (e: PointerEvent<HTMLElement>) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+};
+
+/** Slow falling columns of market digits (reference video). Paused off screen; off with reduced motion. */
 function DataRain() {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
@@ -98,6 +116,7 @@ function DataRain() {
   return <canvas ref={ref} className="lp-rain" aria-hidden="true" />;
 }
 
+/* ------------------------------------------------------------------ nav + hero */
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -114,7 +133,7 @@ function Nav() {
           <span className="rl-display text-base font-black italic tracking-tight"><span className="text-primary">RED</span>LINE</span>
         </a>
         <nav className="hidden items-center gap-1 text-[13px] md:flex" aria-label="Sections">
-          {[["#platform", "Platform"], ["#why", "Why Redline"], ["#engines", "Engines"], ["#live", "Live market"], ["#ai", "AI"]].map(([h, t]) => <a key={h} href={h} className="lp-navlink">{t}</a>)}
+          {[["#platform", "Platform"], ["#features", "Features"], ["#engines", "How it works"], ["#why", "Why Redline"], ["#ai", "AI"]].map(([h, t]) => <a key={h} href={h} className="lp-navlink">{t}</a>)}
         </nav>
         <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white lp-btn-sm">Open Redline <ArrowUpRight className="h-3.5 w-3.5" /></Link>
       </div>
@@ -140,81 +159,36 @@ function HeroVideo() {
   );
 }
 
-function View({ id, x, on, live }: { id: (typeof VIEWS)[number]["id"]; x: Obj | null; on: boolean; live?: boolean }) {
-  if (id === "cockpit") return <CockpitWidget x={x} on={on} />;
-  if (id === "chart") return <LiveChart live={live} emas={EMAS} />;
-  if (id === "xray") return <XrayWidget x={x} on={on} />;
-  return <WaveWidget on={on} />;
-}
-const EMAS = [20, 50];
-
-/** Tabs over a live console that tilts back flat as you scroll; each tab is a live, animated widget. */
-function Console({ x }: { x: Obj | null }) {
-  const tilt = useScrollProgress<HTMLDivElement>(1, 0.15);
-  const cyc = useCycle<HTMLDivElement>(VIEWS.length, 6500);
+function Stat({ value, label, live }: { value: number | null; label: string; live?: boolean }) {
+  const c = useCountUp(value);
   return (
-    <div ref={cyc.ref} className="relative mt-14">
-      <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Redline views" data-reveal style={d(6)}>
-        {VIEWS.map((v, i) => (
-          <button key={v.id} role="tab" aria-selected={cyc.i === i} onClick={() => cyc.setI(i)} className={cn("lp-tab", cyc.i === i && "lp-tab-on")}>
-            {v.label}{cyc.i === i && !cyc.reduced && cyc.visible && <i className="lp-tab-bar" key={i} />}
-          </button>
-        ))}
-      </div>
-      <div ref={tilt} className="lp-stage" data-reveal style={d(7)}>
-        <div className="lp-frame lp-console">
-          <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {VIEWS[cyc.i]?.label}</span><span className="ml-auto flex items-center gap-3"><span className="text-[10px] uppercase tracking-[0.2em]">ES</span><EsPrice /><i className="lp-live-dot" /></span></div>
-          <div className="lp-console-body">
-            {VIEWS.map((v, i) => (
-              <div key={v.id} className={cn("lp-pane", cyc.i === i && "lp-pane-on")} aria-hidden={cyc.i !== i}>
-                <div className="lp-pane-head"><b>{v.title}</b><small>{v.text}</small></div>
-                <div className="lp-pane-body"><View id={v.id} x={x} on={cyc.i === i && cyc.visible} live={v.id === "chart"} /></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <div className="lp-stat">
+      <b ref={c.ref} className="lp-stat-num">{c.value === null ? "—" : c.value.toLocaleString("en-US")}</b>
+      <span>{label}{live && <i className="lp-live-dot" />}</span>
     </div>
   );
 }
 
-/** Reveals children once on screen; widgets animate in when `on` turns true. */
-function useOnScreen<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !("IntersectionObserver" in window)) { setOn(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.3 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return { ref, on };
-}
-
-function Tile({ v, x, wide, i }: { v: (typeof VIEWS)[number]; x: Obj | null; wide: boolean; i: number }) {
-  const s = useOnScreen<HTMLElement>();
-  return (
-    <article ref={s.ref} className={cn("lp-tile", wide && "lp-tile-wide")} data-reveal style={d(i % 2)}>
-      <div className="relative z-10"><h3 className="text-lg font-bold text-foreground">{v.title}</h3><p className="mt-1.5 max-w-md text-sm text-muted-foreground">{v.text}</p></div>
-      <div className="lp-tile-body"><View id={v.id} x={x} on={s.on} /></div>
-    </article>
-  );
-}
-
+/* ------------------------------------------------------------------ ticker */
 const ROW_A = ["ES", "SPY", "QQQ", "IWM", "DIA", "NVDA"] as const;
 const ROW_B = ["I:SPX", "I:NDX", "I:DJI", "I:VIX", "TLT", "MCL"] as const;
-const NAME: Record<string, string> = { "I:SPX": "SPX", "I:NDX": "NDX", "I:DJI": "DOW", "I:VIX": "VIX", MCL: "CRUDE" };
+const NAME: Record<string, [string, string]> = {
+  ES: ["ES", "E-mini S&P 500"], SPY: ["SPY", "S&P 500 ETF"], QQQ: ["QQQ", "Nasdaq 100 ETF"], IWM: ["IWM", "Russell 2000"], DIA: ["DIA", "Dow ETF"], NVDA: ["NVDA", "Nvidia"],
+  "I:SPX": ["SPX", "S&P 500 index"], "I:NDX": ["NDX", "Nasdaq 100 index"], "I:DJI": ["DOW", "Dow Jones"], "I:VIX": ["VIX", "Volatility"], TLT: ["TLT", "20Y Treasuries"], MCL: ["CL", "Crude oil"],
+};
 
 function TickerRow({ symbols, reverse }: { symbols: readonly string[]; reverse?: boolean }) {
   const q = useQuotesQuery(symbols).data ?? [];
   const row = (copy: number) => symbols.map((s) => {
-    const r = q.find((v) => v.symbol === s), up = (r?.changePct ?? 0) >= 0;
+    const r = q.find((v) => v.symbol === s), up = (r?.changePct ?? 0) >= 0, [tk, name] = NAME[s] ?? [s, s];
     return (
       <span key={`${copy}-${s}`} className="lp-tick">
-        <b>{NAME[s] ?? s}</b>
-        <span className="rl-num text-foreground/80">{r?.last == null ? "—" : r.last.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
-        <span className={cn("rl-num", r?.changePct == null ? "text-muted-foreground" : up ? "text-success" : "text-primary")}>{r?.changePct == null ? "—" : `${up ? "+" : ""}${r.changePct.toFixed(2)}%`}</span>
+        <i className={cn("lp-tick-ic", r?.changePct == null ? "" : up ? "lp-up" : "lp-down")}>{tk.slice(0, 2)}</i>
+        <span className="grid leading-tight"><b>{tk}</b><small>{name}</small></span>
+        <span className="grid text-right leading-tight">
+          <span className="rl-num text-foreground/90">{r?.last == null ? "—" : r.last.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
+          <small className={cn("rl-num", r?.changePct == null ? "text-muted-foreground" : up ? "text-success" : "text-primary")}>{r?.changePct == null ? "—" : `${up ? "+" : ""}${r.changePct.toFixed(2)}%`}</small>
+        </span>
       </span>
     );
   });
@@ -225,69 +199,92 @@ function TickerRow({ symbols, reverse }: { symbols: readonly string[]; reverse?:
   );
 }
 
-function Stat({ value, suffix = "", label, live }: { value: number | null; suffix?: string; label: string; live?: boolean }) {
-  const c = useCountUp(value);
+/* ------------------------------------------------------------------ one powerful interface */
+function Console({ x }: { x: Obj | null }) {
+  const tilt = useScrollProgress<HTMLDivElement>(1, 0.2);
+  const cyc = useCycle<HTMLDivElement>(VIEWS.length, 7000);
   return (
-    <div className="lp-stat">
-      <b ref={c.ref} className="lp-stat-num">{c.value === null ? "—" : c.value.toLocaleString("en-US")}{suffix}</b>
-      <span>{label}{live && <i className="lp-live-dot" />}</span>
-    </div>
-  );
-}
-
-const CAP_ICON: Record<string, ReactNode> = {
-  e22: <Waves className="h-4 w-4" />, e25: <GaugeIcon className="h-4 w-4" />, e29: <Layers className="h-4 w-4" />,
-  chart: <CandlestickChart className="h-4 w-4" />, journal: <BookOpen className="h-4 w-4" />, ai: <Sparkles className="h-4 w-4" />,
-};
-
-function capReading(id: string, x: Obj | null): { text: string; tone?: string } {
-  const h = o(x?.headline), e29 = o(x?.e29);
-  switch (id) {
-    case "e22": return { text: "7 wave degrees · Primary → Submicro" };
-    case "e25": return n(h.score) === null ? { text: "—" } : { text: `Health ${n(h.score)} · ${L(h.label)}`, tone: tone(n(h.score)) };
-    case "e29": return e29.overallState ? { text: L(e29.overallState) } : { text: "—" };
-    case "chart": return { text: "12 timeframes · 48 drawing tools" };
-    case "journal": return { text: "Paper trading · practice desk" };
-    default: return { text: "Planned" };
-  }
-}
-
-/** Template "explore features" block: the list auto-advances, the real screen swaps beside it. */
-function FeatureExplorer({ x }: { x: Obj | null }) {
-  const cyc = useCycle<HTMLDivElement>(CAPABILITIES.length, 5500);
-  return (
-    <div ref={cyc.ref} className="mt-16 grid items-center gap-10 lg:grid-cols-[0.9fr_1.3fr]">
-      <ul className="grid gap-1" data-reveal>
-        {CAPABILITIES.map((c, i) => {
-          const on = cyc.i === i, r = capReading(c.id, x);
-          return (
-            <li key={c.id}>
-              <button onClick={() => cyc.setI(i)} className={cn("lp-feat", on && "lp-feat-on")} aria-expanded={on}>
-                <span className="lp-feat-line">{on && !cyc.reduced && cyc.visible && <i key={i} />}</span>
-                <span className="flex items-center gap-2.5 text-[15px] font-semibold text-foreground"><span className={cn("lp-feat-ic", on && "text-primary")}>{CAP_ICON[c.id]}</span>{c.title}<small className="ml-auto hidden text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground sm:block">{c.tag}</small></span>
-                <span className="lp-feat-body">
-                  <span className="block text-sm leading-relaxed text-muted-foreground">{c.text}</span>
-                  <span className={cn("lp-reading mt-3", r.tone === "up" && "text-success", r.tone === "down" && "text-primary", r.tone === "warn" && "text-highlight")}>{r.text}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="lp-frame lp-frame-glow" data-reveal style={d(1)}>
-        <div className="lp-console-body lp-explore-body">
-          {CAPABILITIES.map((c, i) => {
-            const on = cyc.i === i && cyc.visible;
-            const w = c.id === "e22" ? <WaveWidget on={on} /> : c.id === "e25" ? <XrayWidget x={x} on={on} /> : c.id === "e29" ? <E29Widget x={x} on={on} /> : c.id === "chart" ? <LiveChart emas={EMAS} /> : c.id === "journal" ? <JournalWidget on={on} /> : <AiWidget on={on} />;
-            return <div key={c.id} className={cn("lp-pane", cyc.i === i && "lp-pane-on")} aria-hidden={cyc.i !== i}><div className="lp-pane-body">{w}</div></div>;
-          })}
+    <div ref={cyc.ref} className="relative mt-14">
+      <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Redline views" data-reveal style={d(4)}>
+        {VIEWS.map((v, i) => (
+          <button key={v.id} role="tab" aria-selected={cyc.i === i} onClick={() => cyc.setI(i)} className={cn("lp-tab", cyc.i === i && "lp-tab-on")}>
+            {v.label}{cyc.i === i && !cyc.reduced && cyc.visible && <i className="lp-tab-bar" key={i} />}
+          </button>
+        ))}
+      </div>
+      <div ref={tilt} className="lp-stage" data-reveal style={d(5)}>
+        <div className="lp-frame lp-console">
+          <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {VIEWS[cyc.i]?.label}</span><span className="ml-auto flex items-center gap-3"><span className="text-[10px] uppercase tracking-[0.2em]">ES</span><EsPrice /><i className="lp-live-dot" /></span></div>
+          <div className="lp-console-body">
+            {VIEWS.map((v, i) => {
+              const on = cyc.i === i && cyc.visible;
+              return (
+                <div key={v.id} className={cn("lp-pane", cyc.i === i && "lp-pane-on")} aria-hidden={cyc.i !== i}>
+                  <div className="lp-pane-head"><b>{v.title}</b><small>{v.text}</small></div>
+                  <div className="lp-pane-body">{v.id === "chart" ? <LiveChart live emas={EMAS} count={140} /> : v.id === "xray" ? <XrayWidget x={x} on={on} /> : <WaveWidget on={on} />}</div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-/** Glowing Redline core with the engines around it, signals travelling inward (reference video hub). */
+/* ------------------------------------------------------------------ everything you need */
+const DEGREES = ["Primary", "Intermediate", "Minor", "Minute", "Minuette", "Micro", "Submicro"];
+function DegreeLadder({ on }: { on: boolean }) {
+  return (
+    <div className={cn("lp-ladder", on && "lp-on")}>
+      {DEGREES.map((g, i) => (
+        <div key={g} style={{ transitionDelay: `${i * 90}ms` }}><span>{g}</span><i style={{ width: `${100 - i * 11}%` }} /></div>
+      ))}
+    </div>
+  );
+}
+
+const DOTS = 280;
+const DOT_RANK: number[] = (() => {
+  let s = 7;
+  const order = Array.from({ length: DOTS }, (_, i) => ({ i, k: (s = (s * 9301 + 49297) % 233280) / 233280 })).sort((a, b) => a.k - b.k);
+  const rank = new Array<number>(DOTS).fill(0);
+  order.forEach((v, r) => { rank[v.i] = r; });
+  return rank;
+})();
+
+function BreadthField({ x }: { x: Obj | null }) {
+  const hb = o(x?.hourly), adv = n(hb.up), dec = n(hb.down), tot = adv !== null && dec !== null ? adv + dec : null;
+  const green = tot ? Math.round((DOTS * (adv as number)) / tot) : null, pct = tot ? ((adv as number) / tot) * 100 : null;
+  return (
+    <div>
+      <div className="flex items-end justify-between text-xs">
+        <span><b className="rl-num text-2xl text-success">{pct === null ? "—" : `${Math.round(pct)}%`}</b> <span className="text-muted-foreground">advancing</span></span>
+        <span className="text-right"><span className="text-muted-foreground">declining</span> <b className="rl-num text-2xl text-primary">{pct === null ? "—" : `${Math.round(100 - pct)}%`}</b></span>
+      </div>
+      <div className="lp-field" role="img" aria-label={pct === null ? "Breadth unavailable" : `${Math.round(pct)}% of measured stocks advancing`}>
+        {DOT_RANK.map((r, i) => <i key={i} className={cn(green !== null && (r < green ? "lp-g" : "lp-r"), green !== null && i % 31 === 5 && "lp-blip")} style={{ transitionDelay: `${(r % 50) * 14}ms`, animationDelay: `${(i % 9) * 0.6}s` }} />)}
+      </div>
+    </div>
+  );
+}
+
+function FeatureCard({ tag, title, text, foot, children, i }: { tag: string; title: string; text: string; foot: string; children: (on: boolean) => ReactNode; i: number }) {
+  const s = useOnScreen<HTMLElement>();
+  return (
+    <article ref={s.ref} onPointerMove={spot} className="lp-feature" data-reveal style={d(i % 2)}>
+      <div className="relative z-10">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{tag}</p>
+        <h3 className="mt-2 text-xl font-bold text-foreground">{title}</h3>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{text}</p>
+      </div>
+      <div className="lp-feature-vis">{children(s.on)}</div>
+      <p className="relative z-10 text-[11px] text-muted-foreground">{foot}</p>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ how it works */
 function EngineHub() {
   const R = 150, nodes = HUB.map((e, i) => { const a = (i / HUB.length) * Math.PI * 2 - Math.PI / 2; return { e, x: 200 + R * Math.cos(a), y: 200 + R * Math.sin(a) }; });
   const cyc = useCycle<HTMLDivElement>(HUB.length, 900);
@@ -312,7 +309,6 @@ function EngineHub() {
   );
 }
 
-/** Decision chain timeline whose rail fills as the section scrolls (reference video). */
 function Pipeline() {
   const ref = useScrollProgress<HTMLOListElement>(0.85, 0.35);
   return (
@@ -328,60 +324,29 @@ function Pipeline() {
   );
 }
 
-/** Advancing vs declining stocks as a dot field (reference video's dotted map): each dot is an equal share of the scan. */
-const DOTS = 384;
-const DOT_RANK: number[] = (() => {
-  let s = 7;
-  const order = Array.from({ length: DOTS }, (_, i) => ({ i, k: (s = (s * 9301 + 49297) % 233280) / 233280 })).sort((a, b) => a.k - b.k);
-  const rank = new Array<number>(DOTS).fill(0);
-  order.forEach((v, r) => { rank[v.i] = r; });
-  return rank;
-})();
-
-function BreadthField({ adv, dec }: { adv: number | null; dec: number | null }) {
-  const tot = adv !== null && dec !== null ? adv + dec : null;
-  const green = tot ? Math.round((DOTS * (adv as number)) / tot) : null;
-  return (
-    <div className="lp-field" role="img" aria-label={green === null ? "Breadth unavailable" : `${Math.round(((adv as number) / (tot as number)) * 100)}% of measured stocks advancing`}>
-      {DOT_RANK.map((r, i) => (
-        <i key={i} className={cn(green !== null && (r < green ? "lp-g" : "lp-r"), green !== null && i % 37 === 5 && "lp-blip")} style={{ transitionDelay: `${(r % 60) * 12}ms`, animationDelay: `${(i % 9) * 0.6}s` }} />
-      ))}
-    </div>
-  );
-}
-
+/* ------------------------------------------------------------------ trust */
 const PRINCIPLE_ICON = [ShieldCheck, Server, Eye, Split, BookOpen, KeyRound];
-
-function Principles() {
+function Trust() {
   const cyc = useCycle<HTMLDivElement>(PRINCIPLES.length, 1600);
   return (
-    <div ref={cyc.ref} className="mt-14 grid overflow-hidden rounded-2xl border border-border sm:grid-cols-2 lg:grid-cols-3">
-      {PRINCIPLES.map(([t, text], i) => {
-        const Icon = PRINCIPLE_ICON[i] ?? ShieldCheck;
-        return (
-          <div key={t} className={cn("lp-principle", cyc.i === i && "lp-principle-on")} data-reveal style={d(i % 3)}>
-            <span className="lp-p-ic"><Icon className="h-4 w-4" /></span>
-            <b className="mt-5 block text-foreground">{t}</b>
-            <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function CtaInner() {
-  const ref = useReveal<HTMLDivElement>();
-  return (
-    <div ref={ref} className="flex flex-col items-center">
-      <Badge>Ready when you are</Badge>
-      <Words className="mt-5" text="Don't just watch the market." dim="Understand your trading." />
-      <p className="lp-lead mx-auto" data-reveal style={d(6)}>Professional market intelligence, advanced charting, trade accountability and strategy development — in one cockpit.</p>
-      <div className="mt-9 flex flex-wrap justify-center gap-3" data-reveal style={d(7)}>
-        <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
-        <Link to={ROUTES.CHART} className="lp-btn">Open the chart</Link>
+    <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.4fr]">
+      <div className="flex flex-col items-start gap-5">
+        <Badge>Built on clear rules</Badge>
+        <Words text="Trust is designed in," dim="not added later." />
+        <div className="lp-emblem" data-reveal style={d(3)}><div className="lp-emblem-shield"><img src="/assets/redline-logo-clear.png?v=2" alt="" /></div></div>
       </div>
-      <div className="lp-cta-shot" data-reveal style={d(8)}><div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · Chart terminal · ES 10m</span><span className="ml-auto"><EsPrice /></span></div><div className="lp-cta-chart"><LiveChart count={160} emas={EMAS} /></div></div>
+      <div ref={cyc.ref} className="lp-trust-grid">
+        {PRINCIPLES.map(([t, text], i) => {
+          const Icon = PRINCIPLE_ICON[i] ?? ShieldCheck;
+          return (
+            <div key={t} className={cn("lp-principle", cyc.i === i && "lp-principle-on")} data-reveal style={d(i % 2)}>
+              <span className="lp-p-ic"><Icon className="h-4 w-4" /></span>
+              <b className="mt-4 block text-foreground">{t}</b>
+              <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -399,144 +364,89 @@ function FootCol({ title, links }: { title: string; links: [string, string][] })
 export default function LandingPage() {
   const x = (useXrayQuery().data ?? null) as Obj | null;
   const hero = useReveal<HTMLElement>(true);
-  const hb = o(x?.hourly);
-  const sectors = (o(x?.sectorCards)["1H"] as { sector: string; breadth: number | null }[] | undefined) ?? [];
-  const groups = o(o(x?.sectorGroups)["1H"]);
-  const inGroup = (k: string, s: string) => Array.isArray(groups[k]) && (groups[k] as string[]).includes(s);
-  const adv = n(hb.up), dec = n(hb.down), tot = adv !== null && dec !== null ? adv + dec : null;
-  const advPct = tot ? ((adv as number) / tot) * 100 : null;
+  const cta = useReveal<HTMLElement>();
+  const cap = (id: string) => CAPABILITIES.find((c) => c.id === id) ?? { tag: "", title: "", text: "", foot: "" };
 
   return (
     <div className="lp" id="top">
       <a href="#main" className="sr-only focus:not-sr-only">Skip to content</a>
       <Nav />
       <main id="main">
-        {/* ------------------------------------------------ hero: centred, glowing arc, product tabs */}
+        {/* hero: text left, live panel slides in from the right, stats underneath (reference video) */}
         <section ref={hero} className="lp-hero">
           <HeroVideo />
           <div className="lp-hero-shade" aria-hidden="true" />
-          <div className="lp-arc" aria-hidden="true"><i /></div>
-          <div className="lp-wrap relative pt-36 text-center sm:pt-40">
-            <div className="flex justify-center"><Badge>Introducing Redline · built on the Frye engines</Badge></div>
-            <Words as="h1" accent className="lp-h1 mx-auto mt-6" text="See the market" dim="underneath the price." />
-            <p className="lp-lead mx-auto" data-reveal style={d(5)}>
-              Elliott Wave structure, market health, market character and your own trading process — connected in one signal-only cockpit, so every decision starts with context.
-            </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3" data-reveal style={d(6)}>
-              <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
-              <a href="#engines" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> How it works</a>
+          <div className="lp-wrap relative grid items-center gap-12 pb-10 pt-36 lg:grid-cols-[1.15fr_1fr] lg:pt-44">
+            <div>
+              <Badge>Introducing Redline · built on the Frye engines</Badge>
+              <Words as="h1" accent className="lp-h1 mt-6" text="See the market" dim="underneath the price." />
+              <p className="lp-lead" data-reveal style={d(5)}>Elliott Wave structure, market health, market character and your own trading process — connected in one signal-only cockpit, so every decision starts with context.</p>
+              <div className="mt-9 flex flex-wrap gap-3" data-reveal style={d(6)}>
+                <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
+                <a href="#engines" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> How it works</a>
+              </div>
             </div>
-            <div data-reveal style={d(7)}><HeroCluster x={x} /></div>
+            <div className="lp-slide-in" data-reveal style={d(4)}><HeroCluster x={x} /></div>
+          </div>
+          <div className="lp-wrap relative pb-16">
+            <div className="lp-hero-stats" data-reveal style={d(8)}>
+              <Stat value={n(o(x?.hourly).scanned)} label="Stocks scanned each hour" live />
+              <Stat value={11} label="Sectors measured" />
+              <Stat value={7} label="Wave degrees" />
+              <Stat value={48} label="Drawing tools" />
+            </div>
           </div>
         </section>
 
-        {/* ------------------------------------------------ live ticker */}
-        <div className="lp-ticker"><p className="lp-ticker-label">Live from the Frye backend</p><TickerRow symbols={ROW_A} /><TickerRow symbols={ROW_B} reverse /></div>
-
-        {/* ------------------------------------------------ stats */}
-        <section className="lp-proof">
-          <div className="lp-wrap grid grid-cols-2 md:grid-cols-5">
-            <Stat value={n(hb.scanned)} label="Stocks scanned each hour" live />
-            <Stat value={11} label="Sectors measured" />
-            <Stat value={7} label="Wave degrees" />
-            <Stat value={12} label="Chart timeframes" />
-            <Stat value={48} label="Drawing tools" />
-          </div>
+        {/* markets Redline reads (reference video's coin rows) */}
+        <section className="lp-ticker">
+          <div className="lp-wrap mb-8 text-center"><p className="lp-h3">Every market Redline reads, <span className="lp-dim">live</span></p></div>
+          <TickerRow symbols={ROW_A} /><TickerRow symbols={ROW_B} reverse />
         </section>
 
-        {/* ------------------------------------------------ inside Redline: live console */}
-        <Section id="inside">
-          <Head badge="Inside Redline" title="Every screen, live." dim="Take the tour." lead="The command center, the chart terminal, the market X-Ray and the strategy section — running on real data, right here." />
+        {/* all in one powerful interface */}
+        <Section id="platform">
+          <Head badge="One platform" title="All in one" dim="powerful interface." lead="The chart terminal, the market X-Ray and the strategy section — running on real data, right here." />
           <Console x={x} />
         </Section>
 
-        {/* ------------------------------------------------ bento of real screens */}
-        <Section id="platform">
-          <Head badge="One platform" title="Our powerful cockpit," dim="every engine in one place." lead="Market structure, market health, market character, your chart, your journal and your strategy work — designed to work together, not in twelve tabs." />
-          <div className="lp-bento mt-16">
-            {VIEWS.map((v, i) => <Tile key={v.id} v={v} x={x} i={i} wide={i === 1 || i === 2} />)}
+        {/* everything you need (reference video's 2x2 feature cards) */}
+        <Section id="features">
+          <Head badge="The Redline engines" title="Everything you need" dim="to read the market." center={false} />
+          <div className="mt-14 grid gap-5 md:grid-cols-2">
+            <FeatureCard i={0} tag={cap("e22").tag} title={cap("e22").title} text={cap("e22").text} foot={cap("e22").foot}>{(on) => <DegreeLadder on={on} />}</FeatureCard>
+            <FeatureCard i={1} tag={cap("e25").tag} title={cap("e25").title} text={cap("e25").text} foot={cap("e25").foot}>{() => <BreadthField x={x} />}</FeatureCard>
+            <FeatureCard i={2} tag={cap("e29").tag} title={cap("e29").title} text={cap("e29").text} foot={cap("e29").foot}>{(on) => <E29Widget x={x} on={on} />}</FeatureCard>
+            <FeatureCard i={3} tag={cap("journal").tag} title={cap("journal").title} text={cap("journal").text} foot={cap("journal").foot}>{(on) => <JournalWidget on={on} />}</FeatureCard>
           </div>
         </Section>
 
-        {/* ------------------------------------------------ why: numbered rows */}
+        {/* how it works: hub + chain of authority (reference video's orb + steps) */}
+        <Section id="engines" className="lp-dots-bg">
+          <Head badge="How it works" title="Many engines." dim="One clear chain of authority." lead="Evidence never grants permission, and ready is never the same as authorized — Redline keeps every field separate and every contradiction visible." />
+          <div className="mt-16 grid items-center gap-12 lg:grid-cols-2"><EngineHub /><Pipeline /></div>
+        </Section>
+
+        {/* why Redline: ten challenges, compact */}
         <Section id="why">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div className="flex flex-col items-start gap-5"><Badge>The Redline advantage</Badge><Words text="Why choose" dim="Redline?" /></div>
-            <p className="max-w-sm text-sm text-muted-foreground md:text-right" data-reveal>Ten challenges every serious trader faces — and how one connected platform answers them.</p>
-          </div>
-          <div className="mt-14 border-t border-border">
+          <Head badge="The Redline advantage" title="Ten challenges every trader faces." dim="One connected platform." center={false} />
+          <div className="lp-why-grid mt-12">
             {CHALLENGES.map((c, i) => (
-              <article key={c.tag} className="lp-why" data-reveal>
-                <span className="rl-num text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
-                <div><h3 className="text-lg font-semibold text-foreground">{c.title}</h3><p className="mt-1 text-sm text-muted-foreground">{c.question}</p></div>
-                <div className="flex gap-4">
-                  <span className="lp-why-ic"><Check className="h-3.5 w-3.5" /></span>
-                  <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-highlight">{c.how}</p><p className="mt-1 text-sm text-foreground/85">{c.text}</p><p className="mt-1 text-[11px] text-muted-foreground">{c.note}</p></div>
+              <article key={c.tag} className="lp-why" data-reveal style={d(i % 2)} onPointerMove={spot}>
+                <span className="rl-num text-xs text-primary">{String(i + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3 className="font-semibold text-foreground">{c.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{c.text}</p>
+                  <p className="mt-2 text-[11px] text-muted-foreground"><span className="font-bold uppercase tracking-[0.14em] text-highlight">{c.how}</span> · {c.note}</p>
                 </div>
               </article>
             ))}
           </div>
         </Section>
 
-        {/* ------------------------------------------------ explore features */}
+        {/* comparison */}
         <Section>
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div className="flex flex-col items-start gap-5"><Badge>Explore the platform</Badge><Words text="Explore what's inside," dim="without the guesswork." /></div>
-            <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white self-start md:self-auto" data-reveal>Explore now <ArrowUpRight className="h-4 w-4" /></Link>
-          </div>
-          <FeatureExplorer x={x} />
-        </Section>
-
-        {/* ------------------------------------------------ engines: hub + decision chain */}
-        <Section id="engines" className="lp-glow-top">
-          <Head badge="How it works" title="Many engines." dim="One clear chain of authority." lead="Each engine has one job. Evidence never grants permission, and ready is never the same as authorized — Redline keeps every field separate and every contradiction visible." />
-          <div className="mt-16 grid items-center gap-12 lg:grid-cols-2">
-            <EngineHub />
-            <Pipeline />
-          </div>
-        </Section>
-
-        {/* ------------------------------------------------ live: breadth field + sectors */}
-        <Section id="live">
-          <Head badge="Beneath the price chart" title="One index can hide" dim="what thousands of stocks reveal." lead="When ES looks calm, the stocks underneath can already be moving. These are Redline’s real readings, right now." />
-          <div className="mt-16 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-            <div className="lp-card" data-reveal>
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Advancing vs declining · 1H</p>
-                <i className="lp-live-dot mt-1" />
-              </div>
-              <div className="mt-5 flex items-end justify-between">
-                <div><b className="rl-num text-4xl text-success">{advPct === null ? "—" : `${Math.round(advPct)}%`}</b><p className="text-xs text-muted-foreground">advancing{adv !== null && ` · ${adv.toLocaleString("en-US")}`}</p></div>
-                <div className="text-right"><b className="rl-num text-4xl text-primary">{advPct === null ? "—" : `${Math.round(100 - advPct)}%`}</b><p className="text-xs text-muted-foreground">declining{dec !== null && ` · ${dec.toLocaleString("en-US")}`}</p></div>
-              </div>
-              <BreadthField adv={adv} dec={dec} />
-              <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
-                <div className="lp-mini"><small>Buying volume</small><b>{n(hb.buyVolume) === null ? "—" : `${Math.round(n(hb.buyVolume) as number)}%`}</b></div>
-                <div className="lp-mini"><small>Distribution · 4H</small><b>{n(o(x?.distribution).raw) === null ? "—" : `${Math.round(n(o(x?.distribution).raw) as number)}%`}</b></div>
-              </div>
-            </div>
-            <div className="lp-card" data-reveal style={d(1)}>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">11 sectors · share of stocks advancing · 1H</p>
-              <div className="lp-bars mt-6">
-                {(sectors.length ? sectors : Array.from({ length: 11 }, (_, i) => ({ sector: `—${i}`, breadth: null }))).map((s) => {
-                  const b = s.breadth, cls = inGroup("strong", s.sector) ? "bg-success" : inGroup("weak", s.sector) ? "bg-primary" : "bg-highlight/80";
-                  return (
-                    <div key={s.sector} className="lp-bar" title={b === null ? s.sector : `${s.sector} · ${b.toFixed(1)}% advancing`}>
-                      <span className="rl-num text-[10px] text-muted-foreground">{b === null ? "—" : `${Math.round(b)}%`}</span>
-                      <div className="lp-bar-track"><i className={cls} style={{ height: `${b === null ? 4 : Math.max(4, Math.min(100, b))}%` }} /></div>
-                      <small>{s.sector.startsWith("—") ? "" : s.sector.replace("Information ", "").replace("Communication ", "Comm. ").replace("Consumer ", "Cons. ")}</small>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="mt-4 text-[11px] text-muted-foreground"><span className="text-success">■</span> strong <span className="ml-3 text-highlight">■</span> mixed <span className="ml-3 text-primary">■</span> weak · Engine 25 sector participation</p>
-            </div>
-          </div>
-        </Section>
-
-        {/* ------------------------------------------------ compare */}
-        <Section>
-          <Head badge="How we compare" title="From scattered tools" dim="to one connected process." lead="The cost of a fragmented setup isn’t another subscription. It’s context-switching, manual reconciliation and decisions made with half the picture." />
+          <Head badge="How we compare" title="From scattered tools" dim="to one connected process." />
           <div className="lp-compare mt-14" data-reveal>
             <div className="lp-compare-head"><span /><span className="lp-pill-dim">A fragmented setup</span><span className="lp-pill-red">With Redline</span></div>
             {COMPARE.map(([k, before, after]) => (
@@ -549,52 +459,44 @@ export default function LandingPage() {
           </div>
         </Section>
 
-        {/* ------------------------------------------------ principles */}
-        <Section>
-          <Head badge="Built on clear rules" title="Trust is designed in," dim="not added later." />
-          <Principles />
-        </Section>
+        {/* trust (reference video's security block) */}
+        <Section><Trust /></Section>
 
-        {/* ------------------------------------------------ AI */}
+        {/* AI */}
         <Section id="ai">
           <Head badge="Two AI systems · planned" title="An AI that learns your strategy" dim="— and one you can talk to." lead="Both work only with your authorized data. Neither ever trades or changes your rules on its own." />
-          <div className="mt-14 grid gap-6 lg:grid-cols-2">
-            <article className="lp-card" data-reveal>
-              <div className="flex items-center gap-3"><span className="lp-why-ic"><Bot className="h-4 w-4" /></span><div><h3 className="text-lg font-bold text-foreground">Your Strategy AI Bot</h3><p className="text-xs text-muted-foreground">One per customer · private strategy research</p></div></div>
-              <ol className="mt-6 grid gap-4">
-                {AI_STEPS.map(([k, t, dsc], i) => (
-                  <li key={k} className="flex gap-4"><span className="rl-num mt-0.5 text-xs text-primary">{String(i + 1).padStart(2, "0")}</span><div><b className="text-sm text-foreground">{t}</b><p className="text-sm text-muted-foreground">{dsc}</p></div></li>
-                ))}
+          <div className="mt-14 grid gap-5 lg:grid-cols-2">
+            <article className="lp-feature" onPointerMove={spot} data-reveal>
+              <div className="relative z-10 flex items-center gap-3"><span className="lp-why-ic"><Bot className="h-4 w-4" /></span><div><h3 className="text-lg font-bold text-foreground">Your Strategy AI Bot</h3><p className="text-xs text-muted-foreground">One per customer · private strategy research</p></div></div>
+              <ol className="relative z-10 mt-6 grid gap-4">
+                {AI_STEPS.map(([k, t, dsc], i) => <li key={k} className="flex gap-4"><span className="rl-num mt-0.5 text-xs text-primary">{String(i + 1).padStart(2, "0")}</span><div><b className="text-sm text-foreground">{t}</b><p className="text-sm text-muted-foreground">{dsc}</p></div></li>)}
               </ol>
-              <p className="mt-6 text-[11px] text-muted-foreground">Planned capability. Findings are suggestions — every change needs your approval.</p>
+              <p className="relative z-10 mt-6 text-[11px] text-muted-foreground">Planned capability. Findings are suggestions — every change needs your approval.</p>
             </article>
-            <article className="lp-card" data-reveal style={d(1)}>
-              <div className="flex items-center gap-3"><span className="lp-why-ic"><MessageSquare className="h-4 w-4" /></span><div><h3 className="text-lg font-bold text-foreground">ENZO</h3><p className="text-xs text-muted-foreground">Ask about your market, your strategy, your trades</p></div></div>
-              <div className="mt-6 grid gap-3">
+            <article className="lp-feature" onPointerMove={spot} data-reveal style={d(1)}>
+              <div className="relative z-10 flex items-center gap-3"><span className="lp-why-ic"><MessageSquare className="h-4 w-4" /></span><div><h3 className="text-lg font-bold text-foreground">ENZO</h3><p className="text-xs text-muted-foreground">Ask about your market, your strategy, your trades</p></div></div>
+              <div className="relative z-10 mt-6 grid gap-3">
                 <div className="lp-bubble lp-bubble-me">Why is the market weak when the index barely moved?</div>
                 <div className="lp-bubble">Look beyond the index: most measured stocks are declining, selling volume leads, and Engine 29 shows larger-timeframe pressure even as short-term momentum stabilizes. Every answer cites the reading and time it used.</div>
               </div>
-              <div className="mt-5 flex flex-wrap gap-2">{["Explain this wave", "Review my last trade", "Where are the zones?"].map((q) => <span key={q} className="lp-chip">{q}</span>)}</div>
-              <p className="mt-6 text-[11px] text-muted-foreground">Concept preview with an illustrative answer — not a live assistant yet.</p>
+              <p className="relative z-10 mt-6 text-[11px] text-muted-foreground">Concept preview with an illustrative answer — not a live assistant yet.</p>
             </article>
           </div>
         </Section>
 
-        {/* ------------------------------------------------ loop */}
-        <Section>
-          <Head badge="The improvement loop" title="Every decision" dim="should teach you something." />
-          <ol className="lp-loop mt-14">
-            {LOOP.map(([k, dsc], i) => (
-              <li key={k} data-reveal style={d(i)}><span className="rl-num text-[11px] text-primary">{String(i + 1).padStart(2, "0")}</span><b className="mt-2 block text-foreground">{k}</b><small className="text-muted-foreground">{dsc}</small></li>
-            ))}
-          </ol>
-        </Section>
-
-        {/* ------------------------------------------------ CTA on the arc */}
-        <section className="lp-cta">
+        {/* closing */}
+        <section ref={cta} className="lp-cta">
           <DataRain />
           <div className="lp-arc lp-arc-cta" aria-hidden="true"><i /></div>
-          <div className="lp-wrap relative text-center"><CtaInner /></div>
+          <div className="lp-wrap relative flex flex-col items-center pb-40 text-center">
+            <Badge>Ready when you are</Badge>
+            <Words className="mt-5" text="Don't just watch the market." dim="Understand your trading." />
+            <p className="lp-lead mx-auto" data-reveal style={d(6)}>Professional market intelligence, advanced charting, trade accountability and strategy development — in one cockpit.</p>
+            <div className="mt-9 flex flex-wrap justify-center gap-3" data-reveal style={d(7)}>
+              <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
+              <Link to={ROUTES.CHART} className="lp-btn">Open the chart</Link>
+            </div>
+          </div>
         </section>
       </main>
 
