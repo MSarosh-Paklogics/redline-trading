@@ -362,3 +362,22 @@
 #modal input,#modal select,#modal textarea{background:#0d0d0e;border:1px solid var(--line);border-radius:5px;color:var(--text);padding:7px 9px;font-size:12px}
 #modal input[type=color]{padding:2px;height:32px;width:56px}
 #modal input[type=checkbox]{width:auto;margin-right:6px}
+
+/* cockpit cluster docked top-right on the chart (client 2026-12-03); sits beside .chart-frame, never inside it */
+.chart-cockpit{position:absolute;top:8px;right:72px;z-index:6;display:flex;flex-direction:column;align-items:stretch;border:1px solid #ffffff1f;border-radius:12px;background:#08090bd9;backdrop-filter:blur(6px);box-shadow:0 14px 34px #000a;overflow:hidden;max-width:calc(100% - 88px)}
+.chart-cockpit-bar{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 6px;border-bottom:1px solid #ffffff14;font:600 11px system-ui,sans-serif;color:#cfd5de}
+.chart-cockpit.is-min .chart-cockpit-bar{border-bottom:0}
+.chart-cockpit-bar>button:first-child{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:7px;color:inherit;cursor:pointer}
+.chart-cockpit-bar>button:first-child:hover,.chart-cockpit-x:hover{background:#ffffff12}
+.chart-cockpit-bar b{font-weight:700;letter-spacing:.04em}
+.chart-cockpit-bar small{margin-left:auto;font-size:10px;color:#8b95a5}
+.chart-cockpit-x{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;color:#8b95a5;cursor:pointer}
+.chart-cockpit.is-min .chart-cockpit-x{margin-left:2px}
+.chart-cockpit-gear{font:700 11px 'JetBrains Mono',Consolas,monospace;color:#e8edf3}
+.chart-cockpit-gear.up,.chart-cockpit-gear.turbo{color:#22c55e}.chart-cockpit-gear.down{color:#ff3b3b}.chart-cockpit-gear.yellow{color:#fff200}
+.chart-cockpit-body{position:relative;overflow:hidden}
+.chart-cockpit-inner{position:absolute;top:0;left:0;transform-origin:0 0}
+.chart-cockpit-inner .cc-dash{margin:0}
+.chart-cockpit-wait{padding:40px;font-size:24px;color:#8b95a5}
+.chart-cockpit-inner .cc-note{display:none}
+@media (max-width:767px){.chart-cockpit{right:6px;max-width:calc(100% - 12px)}.chart-cockpit-bar b{display:none}}

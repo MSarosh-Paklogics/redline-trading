@@ -50,6 +50,7 @@ export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObjec
       <div className="ci-head"><b>Indicators</b><button type="button" className="ci-x" aria-label="Close indicators" onClick={() => setMenu(false)}>×</button></div>
       <div className="ci-body">
         <section><h4>Trader View</h4><Row k="traderView" label="Trader View panel (ES · Strategy 1)" /><p className="ci-note">Brian&apos;s plain-English read of Engine 26 → 3 → 4 → 6 plus Engine 22 and market context. Display only · refreshes every 15 s.</p></section>
+        <section><h4>Cockpit</h4><Row k="cockpit" label="Cockpit cluster (top-right corner)" /><Row k="cockpitMin" label="Minimized" sub parent="cockpit" /><p className="ci-note">The Command Center cluster on the chart: ES Master meter, gear, permission read, breadth and the X-Ray readouts. Live · display only.</p></section>
         <section>
           <h4>Engine 22 — Elliott Wave Nodes</h4><p className="ci-note">Wave nodes and Engine 22 Fibonacci extensions, on/off per degree. Waiting for the node feed — coming next.</p>
           {DEGREES.map((d) => <div key={d} className="ci-deg off"><span>{d}</span><em>NEXT</em><small>Fib extensions (Engine 22)</small></div>)}

@@ -3,6 +3,7 @@ import { Activity, MousePointer2, PanelRightClose, PanelRightOpen } from "lucide
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import CandleChart, { CHART_DRAWN_EVENT, type CandleChartHandle } from "@/components/chart/CandleChart";
+import ChartCockpit from "@/components/chart/ChartCockpit";
 import EnginePanel from "@/components/chart/EnginePanel";
 import IndicatorOverlay from "@/components/chart/indicators/Overlay";
 import { IndicatorsMenu, TraderView } from "@/components/chart/indicators/Panels";
@@ -229,6 +230,7 @@ export default function ChartPage() {
           <CandleChart ref={chartRef} bars={bars} tf={tf} showVolume={prefs.volume} emaLengths={NO_EMAS} />
           <IndicatorOverlay symbol={symbol} />
           {drawReady && <DrawingLayer />}
+          <ChartCockpit live={symbol === "ES" && last ? last.close : null} />
         </div>
         {prefs.engines && <EnginePanel />}
         <IndicatorsMenu anchor={indBtn} volume={prefs.volume} setVolume={(on) => setPrefs((p) => ({ ...p, volume: on }))} />
