@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, BookOpen, Bot, CandlestickChart, Check, Eye, Gauge as GaugeIcon, KeyRound, Layers, MessageSquare, Play, Server, ShieldCheck, Sparkles, Split, Waves, X as XIcon } from "lucide-react";
-import Gauge from "@/components/redline/Gauge";
-import { gearFor } from "@/components/cockpit/model";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { useXrayQuery } from "@/services/market/xray.service";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
-import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, LOOP, PIPELINE, PRINCIPLES, SCREENS } from "./content";
+import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, LOOP, PIPELINE, PRINCIPLES, VIEWS } from "./content";
+import { AiWidget, CockpitWidget, E29Widget, EsPrice, JournalWidget, LiveChart, WaveWidget, XrayWidget } from "./widgets";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
 import "./landing.css";
 
@@ -122,58 +121,83 @@ function Nav() {
   );
 }
 
-/** Real ES price, ES Master meter + gear, market health, breadth. Floats over the product frame. */
-function LiveCard({ x }: { x: Obj | null }) {
-  const es = useQuotesQuery(["ES"]).data?.[0];
-  const master = n(o(x?.meter).master), gear = gearFor(x), h = o(x?.headline), hb = o(x?.hourly);
-  const up = (es?.changePct ?? 0) >= 0;
+/** The client's car footage behind the hero; removes itself if the file is missing, paused with reduced motion. */
+function HeroVideo() {
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLVideoElement>(null);
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (reduced) v.pause();
+    else void v.play().catch(() => undefined);
+  }, [reduced, state]);
+  if (state === "failed") return null;
   return (
-    <div className="lp-livecard">
-      <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        <span>ES · E-mini S&amp;P 500</span>
-        <span className="flex items-center gap-1.5"><i className="lp-live-dot" />Frye engines</span>
+    <video ref={ref} src="/assets/hero-bg.mp4" muted loop playsInline autoPlay={!reduced} preload="auto" disablePictureInPicture aria-hidden="true"
+      onLoadedData={() => setState("ready")} onError={() => setState("failed")} className={cn("lp-hero-video", state === "ready" && "lp-ready")} />
+  );
+}
+
+function View({ id, x, on, live }: { id: (typeof VIEWS)[number]["id"]; x: Obj | null; on: boolean; live?: boolean }) {
+  if (id === "cockpit") return <CockpitWidget x={x} on={on} />;
+  if (id === "chart") return <LiveChart live={live} emas={EMAS} />;
+  if (id === "xray") return <XrayWidget x={x} on={on} />;
+  return <WaveWidget on={on} />;
+}
+const EMAS = [20, 50];
+
+/** Tabs over a live console that tilts back flat as you scroll; each tab is a live, animated widget. */
+function Console({ x }: { x: Obj | null }) {
+  const tilt = useScrollProgress<HTMLDivElement>(1, 0.15);
+  const cyc = useCycle<HTMLDivElement>(VIEWS.length, 6500);
+  return (
+    <div ref={cyc.ref} className="relative mt-14">
+      <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Redline views" data-reveal style={d(6)}>
+        {VIEWS.map((v, i) => (
+          <button key={v.id} role="tab" aria-selected={cyc.i === i} onClick={() => cyc.setI(i)} className={cn("lp-tab", cyc.i === i && "lp-tab-on")}>
+            {v.label}{cyc.i === i && !cyc.reduced && cyc.visible && <i className="lp-tab-bar" key={i} />}
+          </button>
+        ))}
       </div>
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <b className="rl-num text-3xl font-bold text-foreground">{es?.last != null ? es.last.toFixed(2) : "—"}</b>
-        <span className={cn("rl-num text-xs font-bold", es?.changePct == null ? "text-muted-foreground" : up ? "text-success" : "text-primary")}>
-          {es?.changePct == null ? "—" : `${up ? "▲ +" : "▼ "}${es.changePct.toFixed(2)}%`}
-        </span>
-      </div>
-      <div className="mt-1 grid grid-cols-[1.1fr_1fr] items-center gap-2">
-        <Gauge label="ES Master meter" value={master} display={master === null ? "—" : master.toFixed(1)} tone={tone(master)} size="sm" />
-        <div className="grid gap-1.5">
-          <div className="lp-mini"><small>Gear</small><b className={cn(gear?.tone === "down" ? "text-primary" : gear?.tone === "yellow" ? "text-highlight" : "text-success")}>{gear ? gear.label : "—"}</b></div>
-          <div className="lp-mini"><small>Health</small><b>{n(h.score) ?? "—"}<em> / 100</em></b></div>
-          <div className="lp-mini"><small>Advancing</small><b>{n(hb.buyBreadth) === null ? "—" : `${Math.round(n(hb.buyBreadth) as number)}%`}</b></div>
+      <div ref={tilt} className="lp-stage" data-reveal style={d(7)}>
+        <div className="lp-frame lp-console">
+          <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {VIEWS[cyc.i]?.label}</span><span className="ml-auto flex items-center gap-3"><span className="text-[10px] uppercase tracking-[0.2em]">ES</span><EsPrice /><i className="lp-live-dot" /></span></div>
+          <div className="lp-console-body">
+            {VIEWS.map((v, i) => (
+              <div key={v.id} className={cn("lp-pane", cyc.i === i && "lp-pane-on")} aria-hidden={cyc.i !== i}>
+                <div className="lp-pane-head"><b>{v.title}</b><small>{v.text}</small></div>
+                <div className="lp-pane-body"><View id={v.id} x={x} on={cyc.i === i && cyc.visible} live={v.id === "chart"} /></div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-/** Tabs over a framed real screenshot that tilts back flat as you scroll (template hero + video entrance). */
-function ProductShowcase({ x }: { x: Obj | null }) {
-  const tilt = useScrollProgress<HTMLDivElement>(1, 0.15);
-  const cyc = useCycle<HTMLDivElement>(SCREENS.length, 6000);
+/** Reveals children once on screen; widgets animate in when `on` turns true. */
+function useOnScreen<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) { setOn(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return { ref, on };
+}
+
+function Tile({ v, x, wide, i }: { v: (typeof VIEWS)[number]; x: Obj | null; wide: boolean; i: number }) {
+  const s = useOnScreen<HTMLElement>();
   return (
-    <div ref={cyc.ref} className="relative mt-14">
-      <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Redline screens" data-reveal style={d(6)}>
-        {SCREENS.map((s, i) => (
-          <button key={s.id} role="tab" aria-selected={cyc.i === i} onClick={() => cyc.setI(i)} className={cn("lp-tab", cyc.i === i && "lp-tab-on")}>
-            {s.label}{cyc.i === i && !cyc.reduced && cyc.visible && <i className="lp-tab-bar" key={i} />}
-          </button>
-        ))}
-      </div>
-      <div ref={tilt} className="lp-stage" data-reveal style={d(7)}>
-        <div className="lp-frame">
-          <div className="lp-frame-bar"><i /><i /><i /><span>redline · {SCREENS[cyc.i]?.label}</span></div>
-          <div className="lp-frame-body">
-            {SCREENS.map((s, i) => <img key={s.id} src={s.src} alt={`Redline ${s.label}`} loading={i === 0 ? "eager" : "lazy"} className={cn("lp-shot", cyc.i === i && "lp-shot-on")} />)}
-          </div>
-        </div>
-        <div className="lp-float"><LiveCard x={x} /></div>
-      </div>
-    </div>
+    <article ref={s.ref} className={cn("lp-tile", wide && "lp-tile-wide")} data-reveal style={d(i % 2)}>
+      <div className="relative z-10"><h3 className="text-lg font-bold text-foreground">{v.title}</h3><p className="mt-1.5 max-w-md text-sm text-muted-foreground">{v.text}</p></div>
+      <div className="lp-tile-body"><View id={v.id} x={x} on={s.on} /></div>
+    </article>
   );
 }
 
@@ -230,7 +254,6 @@ function capReading(id: string, x: Obj | null): { text: string; tone?: string } 
 /** Template "explore features" block: the list auto-advances, the real screen swaps beside it. */
 function FeatureExplorer({ x }: { x: Obj | null }) {
   const cyc = useCycle<HTMLDivElement>(CAPABILITIES.length, 5500);
-  const shot = ["strategies", "xray", "xray", "chart", "overview", "strategies"];
   return (
     <div ref={cyc.ref} className="mt-16 grid items-center gap-10 lg:grid-cols-[0.9fr_1.3fr]">
       <ul className="grid gap-1" data-reveal>
@@ -251,8 +274,12 @@ function FeatureExplorer({ x }: { x: Obj | null }) {
         })}
       </ul>
       <div className="lp-frame lp-frame-glow" data-reveal style={d(1)}>
-        <div className="lp-frame-body">
-          {CAPABILITIES.map((c, i) => <img key={c.id} src={`/assets/landing/${shot[i]}.jpg`} alt="" loading="lazy" className={cn("lp-shot", cyc.i === i && "lp-shot-on")} />)}
+        <div className="lp-console-body lp-explore-body">
+          {CAPABILITIES.map((c, i) => {
+            const on = cyc.i === i && cyc.visible;
+            const w = c.id === "e22" ? <WaveWidget on={on} /> : c.id === "e25" ? <XrayWidget x={x} on={on} /> : c.id === "e29" ? <E29Widget x={x} on={on} /> : c.id === "chart" ? <LiveChart emas={EMAS} /> : c.id === "journal" ? <JournalWidget on={on} /> : <AiWidget on={on} />;
+            return <div key={c.id} className={cn("lp-pane", cyc.i === i && "lp-pane-on")} aria-hidden={cyc.i !== i}><div className="lp-pane-body">{w}</div></div>;
+          })}
         </div>
       </div>
     </div>
@@ -353,7 +380,7 @@ function CtaInner() {
         <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
         <Link to={ROUTES.CHART} className="lp-btn">Open the chart</Link>
       </div>
-      <div className="lp-cta-shot" data-reveal style={d(8)}><img src="/assets/landing/chart.jpg" alt="Redline chart terminal" loading="lazy" /></div>
+      <div className="lp-cta-shot" data-reveal style={d(8)}><div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · Chart terminal · ES 10m</span><span className="ml-auto"><EsPrice /></span></div><div className="lp-cta-chart"><LiveChart count={160} emas={EMAS} /></div></div>
     </div>
   );
 }
@@ -385,7 +412,8 @@ export default function LandingPage() {
       <main id="main">
         {/* ------------------------------------------------ hero: centred, glowing arc, product tabs */}
         <section ref={hero} className="lp-hero">
-          <DataRain />
+          <HeroVideo />
+          <div className="lp-hero-shade" aria-hidden="true" />
           <div className="lp-arc" aria-hidden="true"><i /></div>
           <div className="lp-wrap relative pt-36 text-center sm:pt-40">
             <div className="flex justify-center"><Badge>Introducing Redline · built on the Frye engines</Badge></div>
@@ -397,7 +425,7 @@ export default function LandingPage() {
               <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
               <a href="#engines" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> How it works</a>
             </div>
-            <ProductShowcase x={x} />
+            <Console x={x} />
           </div>
         </section>
 
@@ -419,12 +447,7 @@ export default function LandingPage() {
         <Section id="platform">
           <Head badge="One platform" title="Our powerful cockpit," dim="every engine in one place." lead="Market structure, market health, market character, your chart, your journal and your strategy work — designed to work together, not in twelve tabs." />
           <div className="lp-bento mt-16">
-            {SCREENS.map((s, i) => (
-              <article key={s.id} className={cn("lp-tile", (i === 0 || i === 3) && "lp-tile-wide")} data-reveal style={d(i % 2)}>
-                <div className="relative z-10"><h3 className="text-lg font-bold text-foreground">{s.title}</h3><p className="mt-1.5 max-w-md text-sm text-muted-foreground">{s.text}</p></div>
-                <div className="lp-tile-shot"><img src={s.src} alt={`Redline ${s.label}`} loading="lazy" /></div>
-              </article>
-            ))}
+            {VIEWS.map((v, i) => <Tile key={v.id} v={v} x={x} i={i} wide={i === 1 || i === 2} />)}
           </div>
         </Section>
 
@@ -562,6 +585,7 @@ export default function LandingPage() {
 
         {/* ------------------------------------------------ CTA on the arc */}
         <section className="lp-cta">
+          <DataRain />
           <div className="lp-arc lp-arc-cta" aria-hidden="true"><i /></div>
           <div className="lp-wrap relative text-center"><CtaInner /></div>
         </section>

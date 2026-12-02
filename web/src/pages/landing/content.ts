@@ -45,12 +45,12 @@ export const LOOP: [string, string][] = [["Analyze", "Market structure"], ["Plan
 export const DISCLOSURE =
   "Trading futures and other financial products involves substantial risk of loss. Redline is an analysis and decision-support platform: it does not place orders, and no performance or profit is guaranteed. Some capabilities shown are planned and require launch verification; automated execution is planned as a later release.";
 
-/* Real Redline screens, captured from the running app (web/public/assets/landing). */
-export const SCREENS: { id: string; label: string; src: string; title: string; text: string }[] = [
-  { id: "overview", label: "Command center", src: "/assets/landing/overview.jpg", title: "A cockpit for the whole market", text: "ES Master meter, gear, permission score and the full X-Ray on one screen." },
-  { id: "chart", label: "Chart terminal", src: "/assets/landing/chart.jpg", title: "A professional chart with the engines on it", text: "Zones, shelves, Engine 18 liquidity, EMAs, 12 timeframes and 48 drawing tools." },
-  { id: "xray", label: "Market X-Ray", src: "/assets/landing/xray.jpg", title: "What thousands of stocks are doing", text: "Breadth, buying volume, distribution, sectors and Engine 29 market character." },
-  { id: "strategies", label: "Strategy section", src: "/assets/landing/strategies.jpg", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels, invalidation and the decision chain." },
+/* Product views shown as live animated widgets (no screenshots). */
+export const VIEWS: { id: "cockpit" | "chart" | "xray" | "wave"; label: string; title: string; text: string }[] = [
+  { id: "cockpit", label: "Command center", title: "A cockpit for the whole market", text: "ES Master meter, gear, breadth, buying volume, health and distribution at a glance." },
+  { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "Live ES candles with zones, shelves, Engine 18 liquidity, EMAs, 12 timeframes and 48 drawing tools." },
+  { id: "xray", label: "Market X-Ray", title: "What thousands of stocks are doing", text: "Advancing vs declining and all 11 sectors, measured every hour." },
+  { id: "wave", label: "Strategy section", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels and invalidation from Engine 22." },
 ];
 
 /* Order of authority, as the backend defines it: evidence never grants permission, ready is not authorized. */
