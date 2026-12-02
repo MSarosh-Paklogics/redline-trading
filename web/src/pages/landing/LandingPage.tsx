@@ -7,6 +7,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
 import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, LOOP, PIPELINE, PRINCIPLES, VIEWS } from "./content";
 import { AiWidget, CockpitWidget, E29Widget, EsPrice, JournalWidget, LiveChart, WaveWidget, XrayWidget } from "./widgets";
+import HeroCluster from "./HeroCluster";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
 import "./landing.css";
 
@@ -29,13 +30,13 @@ function Badge({ children }: { children: ReactNode }) {
 }
 
 /** Two-tone headline whose words sharpen in one after another (reference video). */
-function Words({ text, dim, as: Tag = "h2", className }: { text: string; dim?: string; as?: "h1" | "h2"; className?: string }) {
+function Words({ text, dim, as: Tag = "h2", className, accent }: { text: string; dim?: string; as?: "h1" | "h2"; className?: string; accent?: boolean }) {
   const words = text.split(" "), rest = dim ? dim.split(" ") : [];
   return (
     <Tag className={cn("lp-words", Tag === "h2" && "lp-h2", className)} data-reveal>
       {words.map((w, i) => <span key={`a${i}`} style={d(i)}>{w}&nbsp;</span>)}
       {rest.length > 0 && <br className="hidden sm:block" />}
-      {rest.map((w, i) => <span key={`b${i}`} className="lp-dim" style={d(words.length + i)}>{w}&nbsp;</span>)}
+      {rest.map((w, i) => <span key={`b${i}`} className={accent ? "lp-red-word" : "lp-dim"} style={d(words.length + i)}>{w}&nbsp;</span>)}
     </Tag>
   );
 }
@@ -417,7 +418,7 @@ export default function LandingPage() {
           <div className="lp-arc" aria-hidden="true"><i /></div>
           <div className="lp-wrap relative pt-36 text-center sm:pt-40">
             <div className="flex justify-center"><Badge>Introducing Redline · built on the Frye engines</Badge></div>
-            <Words as="h1" className="lp-h1 mx-auto mt-6" text="See the market" dim="underneath the price." />
+            <Words as="h1" accent className="lp-h1 mx-auto mt-6" text="See the market" dim="underneath the price." />
             <p className="lp-lead mx-auto" data-reveal style={d(5)}>
               Elliott Wave structure, market health, market character and your own trading process — connected in one signal-only cockpit, so every decision starts with context.
             </p>
@@ -425,7 +426,7 @@ export default function LandingPage() {
               <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
               <a href="#engines" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> How it works</a>
             </div>
-            <Console x={x} />
+            <div data-reveal style={d(7)}><HeroCluster x={x} /></div>
           </div>
         </section>
 
@@ -442,6 +443,12 @@ export default function LandingPage() {
             <Stat value={48} label="Drawing tools" />
           </div>
         </section>
+
+        {/* ------------------------------------------------ inside Redline: live console */}
+        <Section id="inside">
+          <Head badge="Inside Redline" title="Every screen, live." dim="Take the tour." lead="The command center, the chart terminal, the market X-Ray and the strategy section — running on real data, right here." />
+          <Console x={x} />
+        </Section>
 
         {/* ------------------------------------------------ bento of real screens */}
         <Section id="platform">
