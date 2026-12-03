@@ -34,6 +34,8 @@ interface Props {
   emaLengths?: number[];
   /** Backdrop mode (dashboard hero): candles only — no price/time axes, last-price tag, grid or crosshair. */
   bare?: boolean;
+  /** with bare: keep a borderless right price scale and the last-price tag */
+  prices?: boolean;
   ref?: Ref<CandleChartHandle>;
 }
 
@@ -61,7 +63,7 @@ const toDate = (t: Time) => new Date((typeof t === "number" ? t : 0) * 1000);
 const toCandle = (b: Bar) => ({ time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close });
 const toVolume = (b: Bar) => ({ time: b.time as UTCTimestamp, value: b.volume, color: b.close >= b.open ? CHART_THEME.volumeUp : CHART_THEME.volumeDown });
 
-export default function CandleChart({ bars, tf, zones = [], showVolume = true, emaLengths = [10, 20, 50], bare = false, ref }: Props) {
+export default function CandleChart({ bars, tf, zones = [], showVolume = true, emaLengths = [10, 20, 50], bare = false, prices = false, ref }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const candles = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -110,14 +112,14 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
       c.applyOptions({
         layout: { background: { type: ColorType.Solid, color: "transparent" } },
         grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-        rightPriceScale: { visible: false },
+        rightPriceScale: prices ? { visible: true, borderVisible: false, textColor: "#e6e9ee", scaleMargins: { top: 0.14, bottom: 0.16 } } : { visible: false },
         leftPriceScale: { visible: false },
         timeScale: { visible: false },
         crosshair: { vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } },
         handleScroll: false,
         handleScale: false,
       });
-      candles.current.applyOptions({ lastValueVisible: false, priceLineVisible: false });
+      candles.current.applyOptions({ lastValueVisible: prices, priceLineVisible: prices, priceLineStyle: 2 });
     }
     chart.current = c;
     const emas = emaSeries.current;
@@ -151,7 +153,7 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
       emas.clear();
       zoneLines.current = [];
     };
-  }, [daily, bare]);
+  }, [daily, bare, prices]);
 
   useEffect(() => {
     const c = chart.current;

@@ -94,7 +94,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
       <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
       {/* Live ES 10m candles on the right, drawn above the shading so they stay bright; nothing is drawn without real bars. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-95 saturate-150 brightness-125 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
-        {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare />}
+        {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare prices />}
       </div>
 
       {/* Powered by AI (as the previous hero): Redline reads AI-assisted Frye engine output; it never places orders. */}
@@ -108,7 +108,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
         </div>
       </div>
 
-      <div className="relative z-10 grid items-end gap-8 px-8 pb-8 pt-14 md:grid-cols-[1.4fr_1fr] md:px-10">
+      <div className="relative z-10 grid items-end gap-8 px-8 pb-8 pt-14 md:grid-cols-[1.4fr_1fr] md:pl-10 md:pr-24">
         <div>
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em]">
             <span className="h-px w-6 bg-primary" />
