@@ -54,7 +54,8 @@ function HeroVideo() {
       aria-hidden="true"
       onLoadedData={() => setState("ready")}
       onError={() => setState("failed")}
-      className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-1000", state === "ready" ? "opacity-90" : "opacity-0")}
+      className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-1000", state === "ready" ? "opacity-100" : "opacity-0")}
+      style={{ filter: "brightness(1.18) saturate(1.35) contrast(1.08)" }}
     />
   );
 }
@@ -88,14 +89,14 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
   const up = (q?.changePct ?? 0) >= 0;
 
   return (
-    <section className="relative isolate overflow-hidden rounded-xl border border-primary/40 bg-background shadow-[0_0_0_1px_rgb(237_28_36/0.08),0_24px_60px_-30px_rgb(237_28_36/0.45)]">
+    <section className="relative isolate overflow-hidden rounded-xl border border-primary/60 bg-background shadow-[0_0_0_1px_rgb(237_28_36/0.18),0_0_40px_-10px_rgb(237_28_36/0.45),0_30px_70px_-30px_rgb(237_28_36/0.7)]">
       <HeroVideo />
       {/* Live ES 10m candles on the right, faded into the footage; nothing is drawn without real bars. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-30 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
         {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare />}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background/75 via-background/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/80 to-transparent" />
 
       {/* Powered by AI (as the previous hero): Redline reads AI-assisted Frye engine output; it never places orders. */}
       <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2" title="Redline reads AI-assisted Frye engine output. It never places orders.">

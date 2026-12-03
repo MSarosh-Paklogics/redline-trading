@@ -187,7 +187,7 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
   const max = h.yToP(yTop), min = h.yToP(yBot);
   const Y = (p: number) => h.pToY(p);
   const inView = (hi: number, lo: number) => Number.isFinite(min) && Number.isFinite(max) && hi >= Math.min(min, max) && lo <= Math.max(min, max);
-  const band = (key: string, hi: number, lo: number, midPrice: number, cls: string, label: string) => {
+  const band = (key: string, hi: number, lo: number, midPrice: number, cls: string, label: string, at = 0.5) => {
     const a = Math.max(yTop, Y(hi)), b = Math.min(yBot, Y(lo)); if (!(b > a)) return null;
     const mid = (a + b) / 2, ym = Y(midPrice);
     return (
@@ -195,7 +195,7 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
         <rect x={x0.toFixed(1)} y={a.toFixed(1)} width={(x1 - x0).toFixed(1)} height={Math.max(1.5, b - a).toFixed(1)} />
         <line x1={x0.toFixed(1)} x2={x1.toFixed(1)} y1={a.toFixed(1)} y2={a.toFixed(1)} /><line x1={x0.toFixed(1)} x2={x1.toFixed(1)} y1={b.toFixed(1)} y2={b.toFixed(1)} />
         {ym >= a && ym <= b && <line className="ci-mid" x1={x0.toFixed(1)} x2={x1.toFixed(1)} y1={ym.toFixed(1)} y2={ym.toFixed(1)} />}
-        {P.zoneLabels && label ? <text x={((x0 + x1) / 2).toFixed(1)} y={(mid + 4).toFixed(1)}>{label}</text> : null}
+        {P.zoneLabels && label ? <text x={(x0 + (x1 - x0) * at).toFixed(1)} y={(mid + 4).toFixed(1)}>{label}</text> : null}
       </g>
     );
   };
@@ -203,7 +203,14 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
   if (P.shelves && isES) data.shelves.filter((z) => inView(z.hi, z.lo)).forEach((z, i) => out.push(band(`s${i}`, z.hi, z.lo, z.mid, `ci-shelf ${z.type === "distribution" ? "dist" : "acc"}`, `ES ${z.type === "distribution" ? "Distribution" : "Accumulation"}${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}`)));
   if (P.zones && isES) {
     // parents first so the negotiated (NEG) zones sit on top of them
-    data.zones.filter((z) => inView(z.hi, z.lo)).sort((a, b) => Number(a.neg) - Number(b.neg)).forEach((z, i) => out.push(band(`z${i}`, z.hi, z.lo, z.mid, z.neg ? "ci-zone neg" : "ci-zone inst", z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}${z.note ? ` · ${z.note}` : ""}`)));
+    const drawn: { hi: number; lo: number; neg: boolean; c: number }[] = [];
+    data.zones.filter((z) => inView(z.hi, z.lo)).sort((a, b) => Number(a.neg) - Number(b.neg)).forEach((z, i) => {
+      // a zone overlapping one of the same kind already drawn takes the next free colour
+      const used = new Set(drawn.filter((o) => o.neg === z.neg && z.lo < o.hi && z.hi > o.lo).map((o) => o.c));
+      let c = 0; while (used.has(c) && c < 2) c++;
+      drawn.push({ hi: z.hi, lo: z.lo, neg: z.neg, c });
+      out.push(band(`z${i}`, z.hi, z.lo, z.mid, `ci-zone ${z.neg ? "neg" : "inst"}${c ? ` alt${c}` : ""}`, z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}${z.note ? ` · ${z.note}` : ""}`, [0.5, 0.25, 0.75][c]));
+    });
   }
   if (P.ema && v.all.length) {
     const closes = v.all.map((b) => b.c), k0 = Math.max(0, Math.floor(h.xToK(x0)) - 1), k1 = Math.min(v.all.length - 1, Math.ceil(h.xToK(x1)) + 1);

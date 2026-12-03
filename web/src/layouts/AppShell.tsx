@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Cpu,
   Gauge,
+  Home,
   Info,
   LayoutGrid,
   Library,
@@ -35,6 +36,7 @@ interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
+  end?: boolean;
 }
 
 const GROUPS: { label: string; n: string; items: NavItem[] }[] = [
@@ -69,6 +71,7 @@ const GROUPS: { label: string; n: string; items: NavItem[] }[] = [
 ];
 
 const UTILITIES: NavItem[] = [
+  { label: "Landing page", to: ROUTES.ROOT, icon: Home, end: true },
   { label: "Client references", to: ROUTES.REFERENCES, icon: Library },
   { label: "Workspace controls", to: ROUTES.CONTROLS, icon: SlidersHorizontal },
   { label: "Preferences", to: ROUTES.SETTINGS, icon: Settings },
@@ -77,7 +80,7 @@ const UTILITIES: NavItem[] = [
 function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const Icon = item.icon;
   return (
-    <NavLink to={item.to} end={false} title={item.label} aria-label={item.label} className={({ isActive }) => cn("rl-link", isActive && "is-current")}>
+    <NavLink to={item.to} end={item.end ?? false} title={item.label} aria-label={item.label} className={({ isActive }) => cn("rl-link", isActive && "is-current")}>
       {({ isActive }) => (
         <>
           <span className="rl-icon">
@@ -98,7 +101,7 @@ function SidebarPermission() {
   const lane = readLanes(snap.data).find((l) => l.id === "intraday_scalp@10m");
   const v = lane?.permission ?? "";
   return (
-    <NavLink to={ROUTES.SIGNALS} className="rl-card block px-3 pb-2.5 pt-3 transition hover:border-foreground/30" title="Open the signal center">
+    <NavLink to={ROUTES.SIGNALS} className="rl-card rl-pop-card block px-3 pb-2.5 pt-3 transition hover:border-foreground/30" title="Open the signal center">
       <div className="rl-tiny flex justify-between">
         <span>ENGINE 6 · ES 10M</span>
         <span className="rl-mono-xs">{snap.data ? new Date(snap.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "NOT LOADED"}</span>

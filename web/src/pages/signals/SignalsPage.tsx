@@ -66,7 +66,7 @@ export default function SignalsPage() {
         <div className="grid gap-3 md:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div>
       ) : (
         <>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="rl-pop grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Permitted by Engine 6" value={allowed} note={`of ${lanes.length} lanes`} tone={allowed ? "up" : "muted"} />
             <StatCard label="Watching" value={watching} note="watch only / confirmation required" tone={watching ? "warn" : "muted"} />
             <StatCard label="Stand down" value={standDown} note="Engine 6 stand down" tone={standDown ? "down" : "muted"} />

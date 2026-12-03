@@ -211,12 +211,22 @@
 .ci-zone rect{stroke:none}
 .ci-zone line{stroke-width:1.2}
 .ci-zone text{font:800 11px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.06em;text-anchor:middle;paint-order:stroke;stroke:#05070acc;stroke-width:3px}
-.ci-zone.inst rect{fill:rgb(0,200,120);fill-opacity:.12}
-.ci-zone.inst line{stroke:rgb(0,200,120);stroke-opacity:.85}
-.ci-zone.inst text{fill:#5ee8a6}
+/* Zone colours follow Brian's chart (client 2026-12-03): darker green bands, white top / mid / bottom lines.
+   A zone that overlaps another one already drawn gets the next colour (.alt1 teal, .alt2 olive) so stacked zones never read as one doubled band. */
+.ci-zone.inst rect{fill:#0f7a45;fill-opacity:.2}
+.ci-zone.inst line{stroke:#f2f4f7;stroke-opacity:.85}
+.ci-zone.inst text{fill:#4fd08f}
+.ci-zone.inst.alt1 rect{fill:#0e7c86;fill-opacity:.22}
+.ci-zone.inst.alt1 text{fill:#5fd6e0}
+.ci-zone.inst.alt2 rect{fill:#6b7a1a;fill-opacity:.24}
+.ci-zone.inst.alt2 text{fill:#c6d65a}
 .ci-zone.neg rect{fill:#9aa3ad;fill-opacity:.12}
-.ci-zone.neg line{stroke:rgb(0,200,120);stroke-opacity:.9}
-.ci-zone.neg text{fill:#7ee2b0}
+.ci-zone.neg line{stroke:#f2f4f7;stroke-opacity:.9}
+.ci-zone.neg text{fill:#d5dae1}
+.ci-zone.neg.alt1 rect{fill:#0e7c86;fill-opacity:.24}
+.ci-zone.neg.alt1 text{fill:#5fd6e0}
+.ci-zone.neg.alt2 rect{fill:#6b7a1a;fill-opacity:.26}
+.ci-zone.neg.alt2 text{fill:#c6d65a}
 .ci-shelf rect{stroke:none}
 .ci-shelf line{stroke-width:1;stroke-dasharray:3 4}
 .ci-shelf text{font:800 11px Bahnschrift,'Arial Narrow',sans-serif;text-anchor:middle;paint-order:stroke;stroke:#05070acc;stroke-width:3px}
@@ -228,8 +238,7 @@
 .ci-shelf.dist text{fill:#fca5a5}
 /* Dashed midline in every zone and shelf (client 2026-12-02, like Brian's TradingView zones) */
 .ci-zone line.ci-mid,.ci-shelf line.ci-mid{stroke-width:1;stroke-dasharray:5 4;stroke-opacity:.7}
-.ci-zone.neg line.ci-mid{stroke:#c9ced6;stroke-opacity:.6}
-.ci-zone.inst line.ci-mid{stroke:rgb(0,200,120);stroke-opacity:.65}
+.ci-zone line.ci-mid{stroke:#f2f4f7;stroke-opacity:.6}
 .ci-ema{fill:none;stroke-width:1.6;stroke-linejoin:round;opacity:.95}
 .ci-pills{position:absolute;top:8px;right:calc(70 / 900 * 100% + 8px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:60%}
 .ci-pills[hidden]{display:none}
