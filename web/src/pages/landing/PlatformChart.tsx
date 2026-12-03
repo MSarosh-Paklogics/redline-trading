@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import CandleChart, { CHART_DRAWN_EVENT, type CandleChartHandle } from "@/components/chart/CandleChart";
-import { useZoneData, type Shelf, type Zone } from "@/components/chart/indicators/state";
+import { useZoneData, type Zone } from "@/components/chart/indicators/state";
 import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
 import type { Bar } from "@/shared/types/market";
-import "@/styles/chart-tools.css";
 
 /*
  * Landing-page look at the chart terminal: the same chart component and the same indicator drawing as the platform
- * (Brian's institutional zones in gold, negotiated zones in turquoise with their midlines, acc/dist shelves, EMA
- * 20 / 50 / 200, volume, price and time axes). It is a SNAPSHOT, not a live chart: real ES 4h candles and zones are
+ * (Brian's institutional zones in gold and negotiated zones in turquoise — near price only, like his Zone Watcher —
+ * EMA 20 / 50, volume, price and time axes). It is a SNAPSHOT, not a live chart: real ES 4h candles and zones are
  * read once and then frozen — no stream, no refresh, no pan / zoom — and the frame says when the snapshot was taken.
  */
 const TFS = ["1m", "5m", "10m", "15m", "30m", "1h", "4h", "D"];
-const COUNT = 220;
+const COUNT = 160;
 
 /** Keep the first good reading and ignore later refetches, so the chart never moves. */
 function useFrozen<T>(value: T, ready: boolean): T | null {
@@ -21,7 +20,7 @@ function useFrozen<T>(value: T, ready: boolean): T | null {
   return v;
 }
 
-function ZoneLayer({ chart, zones, shelves, last }: { chart: React.RefObject<CandleChartHandle | null>; zones: Zone[]; shelves: Shelf[]; last: number | null }) {
+function ZoneLayer({ chart, zones, last }: { chart: React.RefObject<CandleChartHandle | null>; zones: Zone[]; last: number | null }) {
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
     let raf = 0;
@@ -37,25 +36,36 @@ function ZoneLayer({ chart, zones, shelves, last }: { chart: React.RefObject<Can
   const W = el.clientWidth, H = el.clientHeight;
   const x0 = 0, x1 = Math.max(0, W - a.chart.priceScale("right").width()), yBot = Math.max(0, H - a.chart.timeScale().height());
   const Y = (p: number) => a.series.priceToCoordinate(p) ?? NaN;
-  const band = (key: string, hi: number, lo: number, mid: number, cls: string, label: string, at: number): ReactNode => {
-    const ya = Math.max(0, Y(hi)), yb = Math.min(yBot, Y(lo));
+  const pick = (list: Zone[], p: number) => {
+    const inside = list.find((z) => z.lo <= p && p <= z.hi);
+    const above = list.filter((z) => z.lo > p && z !== inside).sort((m, q) => m.lo - q.lo)[0];
+    const below = list.filter((z) => z.hi < p && z !== inside).sort((m, q) => q.hi - m.hi)[0];
+    return [inside, above, below].filter((z): z is Zone => !!z);
+  };
+  const p = last ?? NaN;
+  const shown = Number.isFinite(p) ? [...pick(zones.filter((z) => !z.neg), p), ...pick(zones.filter((z) => z.neg), p)] : [];
+  const tags: { y: number; text: string; cls: string }[] = [];
+  const out: ReactNode[] = shown.map((z, i) => {
+    const ya = Math.max(0, Y(z.hi)), yb = Math.min(yBot, Y(z.lo));
     if (!Number.isFinite(ya) || !Number.isFinite(yb) || !(yb > ya)) return null;
-    const ym = Y(mid);
+    const cls = z.neg ? "neg" : "inst", ym = Y(z.mid);
+    tags.push({ y: (ya + yb) / 2, cls, text: `${z.neg ? "NEG" : "INSTITUTIONAL"} ${z.lo.toFixed(0)}–${z.hi.toFixed(0)}` });
     return (
-      <g key={key} className={cls}>
-        <rect x={x0} y={ya} width={x1 - x0} height={Math.max(1.5, yb - ya)} />
+      <g key={i} className={`lp-z ${cls}`}>
+        <rect x={x0} y={ya} width={x1 - x0} height={yb - ya} />
         <line x1={x0} x2={x1} y1={ya} y2={ya} /><line x1={x0} x2={x1} y1={yb} y2={yb} />
-        {ym >= ya && ym <= yb ? <line className="ci-mid" x1={x0} x2={x1} y1={ym} y2={ym} /> : null}
-        <text x={x0 + (x1 - x0) * at} y={(ya + yb) / 2 + 4}>{label}</text>
+        {z.neg && ym > ya && ym < yb ? <line className="mid" x1={x0} x2={x1} y1={ym} y2={ym} /> : null}
       </g>
     );
-  };
-  const near = last === null ? null : zones.filter((z) => !z.neg).reduce<Zone | null>((b, z) => (!b || Math.abs(z.mid - last) < Math.abs(b.mid - last) ? z : b), null);
-  const out: ReactNode[] = [];
-  shelves.forEach((s, i) => out.push(band(`s${i}`, s.hi, s.lo, s.mid, `ci-shelf ${s.type === "distribution" ? "dist" : "acc"}`, `ES ${s.type === "distribution" ? "Distribution" : "Accumulation"}${s.strength !== null ? ` ${Math.round(s.strength)}` : ""}`, 0.3)));
-  [...zones].sort((p, q) => Number(p.neg) - Number(q.neg)).forEach((z, i) =>
-    out.push(band(`z${i}`, z.hi, z.lo, z.mid, `ci-zone ${z.neg ? "neg" : "inst"}${z === near ? " near" : ""}`, z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}`, z.neg ? 0.62 : 0.45)),
-  );
+  });
+  // tags on the right edge, pushed apart so they never overlap
+  let prev = -Infinity;
+  for (const tg of tags.sort((m, q) => m.y - q.y)) {
+    const y = Math.max(tg.y, prev + 22);
+    prev = y;
+    const w = tg.text.length * 6.4 + 16;
+    out.push(<g key={`t${tg.text}`} className={`lp-ztag ${tg.cls}`}><rect x={x1 - w - 10} y={y - 9} width={w} height={18} rx={4} /><text x={x1 - w / 2 - 10} y={y + 4}>{tg.text}</text></g>);
+  }
   return (
     <svg className="lp-pc-svg" width={W} height={H} aria-hidden="true">
       <defs><clipPath id="lpPcClip"><rect x={x0} y={0} width={x1 - x0} height={yBot} /></clipPath></defs>
@@ -97,8 +107,8 @@ export default function PlatformChart() {
       <div className="lp-pc-area">
         {bars && bars.length > 1 ? (
           <>
-            <CandleChart ref={ref} bars={bars} tf="4h" showVolume emaLengths={[20, 50, 200]} />
-            {zones ? <ZoneLayer chart={ref} zones={zones.zones} shelves={zones.shelves} last={last?.close ?? null} /> : null}
+            <CandleChart ref={ref} bars={bars} tf="4h" showVolume emaLengths={[20, 50]} />
+            {zones ? <ZoneLayer chart={ref} zones={zones.zones} last={last?.close ?? null} /> : null}
           </>
         ) : <p className="lp-w-empty">{ohlc.isError ? "UNAVAILABLE" : "LOADING"}</p>}
       </div>

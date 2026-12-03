@@ -23,41 +23,50 @@ function arc(r: number, from: number, to: number) {
 }
 const TICKS = Array.from({ length: 21 }, (_, i) => i * 5);
 
-/** Classic Ferrari-style instrument: yellow face, black numerals, red zone below 45, red needle, chrome bezel. */
-function Meter({ id, value, display, label, sub, face, on }: { id: string; value: number | null; display: string; label: string; sub?: string; face: string; on: boolean }) {
-  const t = toneOf(value);
+type Skin = "yellow" | "black" | "red";
+const SKIN: Record<Skin, { face: [string, string, string]; ink: string; dim: string; needle: string }> = {
+  yellow: { face: ["#ffe14d", "#f5c400", "#c99a00"], ink: "#0a0a0a", dim: "#3f3f46", needle: "#e00000" },
+  black: { face: ["#2a2a2e", "#151517", "#050506"], ink: "#f4f4f5", dim: "#a1a1aa", needle: "#ff2a1a" },
+  red: { face: ["#ff3b30", "#d40000", "#8a0000"], ink: "#fff", dim: "#fecaca", needle: "#f4f4f5" },
+};
+
+/** Ferrari cluster instrument (430-style): yellow tach with the red stripe under the hub, black and red side dials. */
+function Meter({ id, skin, value, display, label, sub, face, on }: { id: string; skin: Skin; value: number | null; display: string; label: string; sub?: string; face: string; on: boolean }) {
+  const s = SKIN[skin];
   const deg = on && value !== null ? angle(value) : angle(0);
   return (
-    <figure className={cn("lp-meter", `lp-t-${t}`)}>
+    <figure className={cn("lp-meter", `lp-meter-${skin}`, `lp-t-${toneOf(value)}`)}>
       <div className="lp-meter-dial">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <defs>
-            <linearGradient id={`${id}-bz`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f4f5" /><stop offset=".45" stopColor="#71717a" /><stop offset=".55" stopColor="#3f3f46" /><stop offset="1" stopColor="#d4d4d8" /></linearGradient>
-            <radialGradient id={`${id}-fc`} cx=".5" cy=".42" r=".62"><stop offset="0" stopColor="#ffe14d" /><stop offset=".7" stopColor="#f5c400" /><stop offset="1" stopColor="#c99a00" /></radialGradient>
-            <radialGradient id={`${id}-gl`} cx=".35" cy=".2" r=".6"><stop offset="0" stopColor="#fff" stopOpacity=".38" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+            <linearGradient id={`${id}-bz`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f4f5" /><stop offset=".45" stopColor="#71717a" /><stop offset=".55" stopColor="#27272a" /><stop offset="1" stopColor="#d4d4d8" /></linearGradient>
+            <radialGradient id={`${id}-fc`} cx=".5" cy=".42" r=".62"><stop offset="0" stopColor={s.face[0]} /><stop offset=".7" stopColor={s.face[1]} /><stop offset="1" stopColor={s.face[2]} /></radialGradient>
+            <radialGradient id={`${id}-gl`} cx=".35" cy=".15" r=".65"><stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+            <clipPath id={`${id}-cl`}><circle cx="60" cy="60" r="52" /></clipPath>
           </defs>
-          <circle cx="60" cy="60" r="58" fill={`url(#${id}-bz)`} />
+          <circle cx="60" cy="60" r="59" fill="#000" />
+          <circle cx="60" cy="60" r="57" fill={`url(#${id}-bz)`} />
           <circle cx="60" cy="60" r="54" fill="#0a0a0a" />
           <circle cx="60" cy="60" r="52" fill={`url(#${id}-fc)`} />
-          <path d={arc(44, 0, 45)} className="lp-meter-red" />
+          {skin === "yellow" ? <rect x="55" y="60" width="10" height="60" fill="#d40000" clipPath={`url(#${id}-cl)`} /> : null}
+          {skin !== "red" ? <path d={arc(46, 0, 45)} className="lp-meter-zone" /> : null}
           {TICKS.map((v) => {
-            const major = v % 10 === 0, [x1, y1] = pt(50, angle(v)), [x2, y2] = pt(major ? 42 : 46, angle(v));
-            return <line key={v} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} className={major ? "lp-meter-maj" : "lp-meter-min"} />;
+            const major = v % 10 === 0, [x1, y1] = pt(51, angle(v)), [x2, y2] = pt(major ? 43 : 47, angle(v));
+            return <line key={v} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={s.ink} strokeWidth={major ? 2 : 0.9} />;
           })}
           {TICKS.filter((v) => v % 10 === 0).map((v) => {
-            const [x, y] = pt(34.5, angle(v));
-            return <text key={v} x={f(x)} y={f(y + 3)} className={cn("lp-meter-num", v < 45 && "red")}>{v / 10}</text>;
+            const [x, y] = pt(35, angle(v));
+            return <text key={v} x={f(x)} y={f(y + 3.4)} className="lp-meter-num" fill={skin === "yellow" && v < 45 ? "#b00000" : s.ink}>{v / 10}</text>;
           })}
-          <text x="60" y="44" className="lp-meter-face">{face}</text>
-          <text x="60" y="51" className="lp-meter-unit">×10</text>
-          <rect x="41" y="80" width="38" height="14" rx="2" className="lp-meter-lcd" />
-          <text x="60" y="90.6" className="lp-meter-lcdt">{display}</text>
+          <text x="60" y="40" className="lp-meter-face" fill={s.ink}>{face}</text>
+          <text x="60" y="47" className="lp-meter-unit" fill={s.dim}>×10</text>
+          <rect x="70" y="72" width="26" height="12" rx="2" className="lp-meter-lcd" />
+          <text x="83" y="81" className="lp-meter-lcdt">{display}</text>
           <g className="lp-meter-needle" style={{ transform: `rotate(${deg}deg)` }}>
-            <path d="M54 60 L104 59.2 L104 60.8 Z" />
-            <path d="M60 60 L48 58.6 L48 61.4 Z" />
+            <path d="M52 60 L106 59.1 L106 60.9 Z" fill={s.needle} />
           </g>
-          <circle cx="60" cy="60" r="6" className="lp-meter-cap" />
-          <circle cx="60" cy="60" r="2" fill="#52525b" />
+          <circle cx="60" cy="60" r="7" className="lp-meter-cap" />
+          <circle cx="60" cy="60" r="2.2" fill="#71717a" />
           <circle cx="60" cy="60" r="52" fill={`url(#${id}-gl)`} />
         </svg>
       </div>
@@ -92,9 +101,9 @@ export default function HeroCluster({ x }: { x: Obj | null }) {
         <span className={cn("rl-num lp-chg", es?.changePct == null ? "" : up ? "lp-chg-up" : "lp-chg-down")}>{es?.changePct == null ? "—" : `${up ? "+" : ""}${es.changePct.toFixed(2)}%`}</span>
       </div>
       <div className="lp-panel-meters">
-        <Meter id="m-health" face="HEALTH" value={health} display={health === null ? "—" : String(Math.round(health))} label="Market health" sub="Engine 25" on={on} />
-        <Meter id="m-master" face="ES MASTER" value={master} display={master === null ? "—" : master.toFixed(1)} label="ES Master" sub={gear ? gear.label : "Meter"} on={on} />
-        <Meter id="m-perm" face="PERMIT" value={permScore} display={permScore === null ? "—" : String(Math.round(permScore))} label="Permission read" sub="65 / 20 / 15" on={on} />
+        <Meter id="m-health" skin="black" face="HEALTH" value={health} display={health === null ? "—" : String(Math.round(health))} label="Market health" sub="Engine 25" on={on} />
+        <Meter id="m-master" skin="yellow" face="ES MASTER" value={master} display={master === null ? "—" : master.toFixed(1)} label="ES Master" sub={gear ? gear.label : "Meter"} on={on} />
+        <Meter id="m-perm" skin="red" face="PERMIT" value={permScore} display={permScore === null ? "—" : String(Math.round(permScore))} label="Permission read" sub="65 / 20 / 15" on={on} />
       </div>
       <p className="lp-panel-note">{permScore === null ? "Evidence, not a trade." : `${String(perm.label ?? "").replace(/_/g, " ")} · evidence, not a trade. Engine 6 keeps the final word.`}</p>
     </div>

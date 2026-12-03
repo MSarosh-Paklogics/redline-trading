@@ -246,7 +246,7 @@
 .lp-chg { padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--muted-foreground); background: color-mix(in srgb, #fff 5%, transparent); }
 .lp-chg-up { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
 .lp-chg-down { color: #ff5a60; background: color-mix(in srgb, var(--lp-red) 16%, transparent); }
-.lp-panel-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 18px 0 6px; }
+.lp-panel-meters { display: grid; grid-template-columns: 1fr 1.45fr 1fr; align-items: center; gap: 0; margin: 14px -4px 4px; padding: 16px 6px 12px; border-radius: 60px 60px 18px 18px; background: radial-gradient(120% 90% at 50% 0%, #26262b 0%, #0c0c0e 60%, #050506 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.06), inset 0 -10px 24px rgba(0,0,0,.8), 0 12px 30px rgba(0,0,0,.5); }
 .lp-panel-note { margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); font-size: 11px; color: var(--muted-foreground); }
 
 /* hero stats row */
@@ -380,27 +380,6 @@
   .lp-hero-video, .lp-hero-video.lp-ready { transform: scale(1.2); transition: opacity 1s; }
 }
 
-/* Ferrari-style hero meters: yellow face, black numerals, red zone, red needle, chrome bezel */
-.lp-meter { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-.lp-meter-dial { width: 100%; max-width: 132px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
-.lp-meter-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
-.lp-meter-red { fill: none; stroke: #d40000; stroke-width: 7; }
-.lp-meter-maj { stroke: #0a0a0a; stroke-width: 2; }
-.lp-meter-min { stroke: #0a0a0a; stroke-width: 1; }
-.lp-meter-num { fill: #0a0a0a; font: 700 9.5px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-meter-num.red { fill: #b00000; }
-.lp-meter-face { fill: #0a0a0a; font: 800 5.6px Bahnschrift, "Arial Narrow", sans-serif; letter-spacing: .12em; text-anchor: middle; }
-.lp-meter-unit { fill: #3f3f46; font: 600 4.6px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-meter-lcd { fill: #111; stroke: #3f3f46; stroke-width: .6; }
-.lp-meter-lcdt { fill: #ffd21f; font: 700 9px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-meter-needle { transform-origin: 60px 60px; transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); }
-.lp-meter-needle path { fill: #e00000; stroke: #7f0000; stroke-width: .4; }
-.lp-meter-cap { fill: #18181b; stroke: #a1a1aa; stroke-width: 1; }
-.lp-meter figcaption { display: grid; gap: 2px; }
-.lp-meter figcaption span { font-size: 12px; font-weight: 600; color: var(--foreground); }
-.lp-meter figcaption small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
-@media (prefers-reduced-motion: reduce) { .lp-meter-needle { transition: none; } }
-@media (max-width: 480px) { .lp-meter figcaption span { font-size: 11px; } }
 
 /* Showcase chart: the platform chart terminal look, as a frozen snapshot */
 .lp-pc { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: #0b0d10; border: 1px solid rgba(255,255,255,.06); }
@@ -416,3 +395,37 @@
 .lp-pc-area > div:first-child { height: 100%; }
 .lp-pc-svg { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 @media (max-width: 640px) { .lp-pc-tools span:nth-child(n+6):not(.lp-pc-snap) { display: none; } }
+
+.lp-z rect { stroke: none; }
+.lp-z line { stroke-width: 1; }
+.lp-z.inst rect { fill: rgb(255,215,0); fill-opacity: .07; }
+.lp-z.inst line { stroke: rgb(255,215,0); stroke-opacity: .7; }
+.lp-z.neg rect { fill: rgb(0,220,200); fill-opacity: .09; }
+.lp-z.neg line { stroke: rgb(0,220,200); stroke-opacity: .55; }
+.lp-z.neg line.mid { stroke-dasharray: 6 6; stroke-opacity: .4; }
+.lp-ztag rect { fill: rgba(8,11,16,.9); stroke-width: 1; }
+.lp-ztag text { font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .04em; text-anchor: middle; }
+.lp-ztag.inst rect { stroke: rgba(255,215,0,.7); } .lp-ztag.inst text { fill: rgb(255,215,0); }
+.lp-ztag.neg rect { stroke: rgba(0,220,200,.6); } .lp-ztag.neg text { fill: rgb(0,220,200); }
+
+/* Ferrari cluster meters (430-style): yellow centre tach with the red stripe, black and red side dials */
+.lp-meter { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; position: relative; }
+.lp-meter-dial { width: 100%; filter: drop-shadow(0 8px 14px rgba(0,0,0,.7)); }
+.lp-meter-yellow { z-index: 2; }
+.lp-meter-yellow .lp-meter-dial { max-width: 170px; }
+.lp-meter-black .lp-meter-dial, .lp-meter-red .lp-meter-dial { max-width: 116px; }
+.lp-meter-black { margin-right: -14px; } .lp-meter-red { margin-left: -14px; }
+.lp-meter-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lp-meter-zone { fill: none; stroke: #d40000; stroke-width: 6; }
+.lp-meter-num { font: 700 10px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-meter-face { font: 800 5.4px Bahnschrift, "Arial Narrow", sans-serif; letter-spacing: .12em; text-anchor: middle; }
+.lp-meter-unit { font: 600 4.6px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-meter-lcd { fill: #0b0b0c; stroke: #52525b; stroke-width: .5; }
+.lp-meter-lcdt { fill: #ffd21f; font: 700 8px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-meter-needle { transform-origin: 60px 60px; transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.lp-meter-cap { fill: #111; stroke: #a1a1aa; stroke-width: 1; }
+.lp-meter figcaption { display: grid; gap: 2px; }
+.lp-meter figcaption span { font-size: 12px; font-weight: 600; color: var(--foreground); }
+.lp-meter figcaption small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+@media (prefers-reduced-motion: reduce) { .lp-meter-needle { transition: none; } }
+@media (max-width: 480px) { .lp-meter figcaption span { font-size: 11px; } .lp-meter-black { margin-right: -8px; } .lp-meter-red { margin-left: -8px; } }
