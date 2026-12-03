@@ -373,11 +373,11 @@
 #modal input[type=checkbox]{width:auto;margin-right:6px}
 
 /* cockpit cluster docked top-right on the chart (client 2026-12-03); sits beside .chart-frame, never inside it */
-.chart-cockpit{position:absolute;top:8px;right:72px;z-index:6;display:flex;flex-direction:column;align-items:stretch;border:1px solid #ffffff1f;border-radius:12px;background:#08090bd9;backdrop-filter:blur(6px);box-shadow:0 14px 34px #000a;overflow:hidden;max-width:calc(100% - 88px)}
+.chart-cockpit{position:absolute;top:8px;right:72px;z-index:6;display:flex;flex-direction:column;align-items:stretch;border:1px solid #ffffff1f;border-radius:12px;background:#08090bd9;backdrop-filter:blur(6px);box-shadow:0 14px 34px #000a;overflow:hidden;max-width:calc(100% - 16px)}
 .chart-cockpit-bar{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 6px;border-bottom:1px solid #ffffff14;font:600 11px system-ui,sans-serif;color:#cfd5de}
 .chart-cockpit.is-min .chart-cockpit-bar{border-bottom:0}
-.chart-cockpit-bar>button:first-child{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:7px;color:inherit;cursor:pointer}
-.chart-cockpit-bar>button:first-child:hover,.chart-cockpit-x:hover{background:#ffffff12}
+.chart-cockpit-bar>button:first-of-type{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:7px;color:inherit;cursor:pointer}
+.chart-cockpit-bar>button:first-of-type:hover,.chart-cockpit-x:hover{background:#ffffff12}
 .chart-cockpit-bar b{font-weight:700;letter-spacing:.04em}
 .chart-cockpit-bar small{margin-left:auto;font-size:10px;color:#8b95a5}
 .chart-cockpit-x{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;color:#8b95a5;cursor:pointer}
@@ -389,4 +389,15 @@
 .chart-cockpit-inner .cc-dash{margin:0}
 .chart-cockpit-wait{padding:40px;font-size:24px;color:#8b95a5}
 .chart-cockpit-inner .cc-note{display:none}
+.chart-cockpit-bar{cursor:grab;touch-action:none;user-select:none}
+.chart-cockpit-bar:active{cursor:grabbing}
+.chart-cockpit-grip{flex:none;color:#6b7482}
+.chart-cockpit-size{display:flex;gap:2px;margin-left:4px}
+.chart-cockpit.is-min .chart-cockpit-size{display:none}
+.chart-cockpit-size button{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:#aab3c0;cursor:pointer}
+.chart-cockpit-size button:hover:not(:disabled){background:#ffffff14;color:#fff}
+.chart-cockpit-size button:disabled{opacity:.35;cursor:default}
+.chart-cockpit-resize{position:absolute;bottom:0;width:16px;height:16px;z-index:2;touch-action:none}
+.chart-cockpit-resize.bl{left:0;cursor:nesw-resize;background:linear-gradient(225deg,transparent 50%,#ffffff40 50%,#ffffff40 58%,transparent 58%,transparent 70%,#ffffff40 70%,#ffffff40 78%,transparent 78%)}
+.chart-cockpit-resize.br{right:0;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#ffffff40 50%,#ffffff40 58%,transparent 58%,transparent 70%,#ffffff40 70%,#ffffff40 78%,transparent 78%)}
 @media (max-width:767px){.chart-cockpit{right:6px;max-width:calc(100% - 12px)}.chart-cockpit-bar b{display:none}}
