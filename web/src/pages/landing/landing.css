@@ -246,8 +246,9 @@
 .lp-chg { padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--muted-foreground); background: color-mix(in srgb, #fff 5%, transparent); }
 .lp-chg-up { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
 .lp-chg-down { color: #ff5a60; background: color-mix(in srgb, var(--lp-red) 16%, transparent); }
-.lp-panel-meters { margin: 14px -6px 4px; }
-.lp-panel-note { margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); font-size: 11px; color: var(--muted-foreground); }
+.lp-panel-meters { display: grid; grid-template-columns: 1fr 1.18fr 1fr; align-items: end; gap: 12px; margin: 18px 0 4px; }
+.lp-panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); }
+.lp-panel-note { margin: 0; font-size: 11px; color: var(--muted-foreground); }
 
 /* hero stats row */
 .lp-hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid color-mix(in srgb, #fff 9%, transparent); border-bottom: 1px solid color-mix(in srgb, #fff 9%, transparent); background: color-mix(in srgb, var(--lp-ink) 40%, transparent); backdrop-filter: blur(6px); }
@@ -411,14 +412,32 @@
 .lp-pc-e18 { color: #c084fc; font-weight: 600; }
 .lp-pc-svg .e18-lab, .lp-pc-svg .e18-bin { pointer-events: none; }
 
-/* Ferrari 430-style meter cluster (one SVG) */
-.lp-cluster { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 26px rgba(0,0,0,.55)); }
-.lp-dial-num { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 700; text-anchor: middle; }
-.lp-dial-face { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 800; letter-spacing: .14em; text-anchor: middle; }
-.lp-dial-unit { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 600; text-anchor: middle; }
-.lp-dial-lcd { fill: #0a0a0b; stroke: #3f3f46; stroke-width: .8; }
-.lp-dial-lcdt { fill: #ffd21f; font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 700; text-anchor: middle; }
-.lp-dial-needle { transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
-.lp-dial-label { fill: #f4f4f5; font: 600 12.5px Inter, system-ui, sans-serif; text-anchor: middle; }
-.lp-dial-sub { fill: #8b8b93; font: 600 9.5px Inter, system-ui, sans-serif; letter-spacing: .1em; text-anchor: middle; }
-@media (prefers-reduced-motion: reduce) { .lp-dial-needle { transition: none; } }
+
+/* Hero gauges on lit backplates: the plate and the beam take the reading's tone */
+.lp-gt { --tone: #71717a; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.lp-gt-up { --tone: #22e07a; } .lp-gt-warn { --tone: #ffb020; } .lp-gt-down { --tone: #ff3b30; }
+.lp-gt-stage { position: relative; width: 100%; aspect-ratio: 1 / 1.22; display: grid; place-items: center; }
+.lp-gt-beam { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); border-radius: 3px;
+  background: linear-gradient(180deg, transparent, var(--tone) 18%, var(--tone) 82%, transparent);
+  box-shadow: 0 0 10px var(--tone), 0 0 22px color-mix(in srgb, var(--tone) 60%, transparent); opacity: .9; }
+.lp-gt-plate { position: absolute; inset: 17% 0; border-radius: 12px;
+  background: radial-gradient(90% 80% at 50% 45%, color-mix(in srgb, var(--tone) 34%, #0b0b0d) 0%, color-mix(in srgb, var(--tone) 12%, #070708) 62%, #050506 100%);
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  box-shadow: 0 0 28px -4px color-mix(in srgb, var(--tone) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 26px rgba(0,0,0,.6); }
+.lp-gt-plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px); }
+.lp-gauge-svg { position: relative; width: 90%; max-width: 168px; height: auto; filter: drop-shadow(0 10px 16px rgba(0,0,0,.7)); }
+.lp-gt-big .lp-gauge-svg { max-width: 190px; }
+.lp-gauge-num { font: 700 9px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-gauge-lcd { fill: #0a0a0b; stroke: #4b4b52; stroke-width: .6; }
+.lp-gauge-lcdt { fill: #ffd21f; font: 700 8.6px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-gauge-needle { transform-origin: 60px 60px; transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.6)); }
+.lp-gt figcaption { display: grid; gap: 2px; }
+.lp-gt figcaption b { font: 700 12px Inter, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #f4f4f5; }
+.lp-gt figcaption small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.lp-chip { padding: 4px 10px; border-radius: 999px; font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; border: 1px solid; }
+.lp-chip-up { color: #4ade80; border-color: rgba(74,222,128,.5); background: rgba(34,197,94,.1); }
+.lp-chip-warn { color: #fbbf24; border-color: rgba(251,191,36,.5); background: rgba(245,158,11,.1); }
+.lp-chip-down { color: #f87171; border-color: rgba(248,113,113,.5); background: rgba(239,68,68,.1); }
+.lp-chip-idle { color: #d4d4d8; border-color: rgba(212,212,216,.3); }
+@media (prefers-reduced-motion: reduce) { .lp-gauge-needle { transition: none; } }
+@media (max-width: 480px) { .lp-panel-meters { gap: 6px; } .lp-gt figcaption b { font-size: 10px; } }
