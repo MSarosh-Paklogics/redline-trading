@@ -1230,3 +1230,27 @@
 .rl-legacy .x29-card.x29-primary>p{color:#dbe2ea}
 .rl-legacy .x29-auth{margin:10px 0 0;font:800 9.5px/1.3 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.16em;color:currentColor!important;opacity:.85}
 .rl-legacy .x29-card.x29-primary.grey>b{color:#e8edf3}
+
+/* Journal · PAPER TRADING (mirrors Brian's Full Trade Journal paper view, 2026-12-03) */
+.rl-legacy .pj-stats8{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.rl-legacy .pj-stats4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rl-legacy .pj-stats8 .stat-value{font-size:20px}
+.rl-legacy .notice.pj-gold{background:#1d1a0c;border-color:#4a4212;color:#e6d36a;font-size:11px;font-weight:600}
+.rl-legacy .pj-toggle{all:unset;cursor:pointer;color:#00c878;font:700 12px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.6px;text-transform:uppercase}
+.rl-legacy .pj-detail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 16px 16px}
+.rl-legacy .pj-card{display:grid;gap:4px;padding:12px 14px;border:1px solid #2a2b26;border-radius:6px;background:#121313}
+.rl-legacy .pj-card small{font:700 9px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#8a8b80}
+.rl-legacy .pj-card b{font:700 22px Bahnschrift,'Arial Narrow',sans-serif;color:#e8e4e4}
+.rl-legacy .pj-card b.up{color:#00c878}.rl-legacy .pj-card b.down{color:#ff3b3b}
+.rl-legacy .pj-card span{font-size:10px;color:#8a8b80}
+.rl-legacy .pj-table td{vertical-align:top}
+.rl-legacy .pj-legs div{white-space:nowrap;font-family:Consolas,monospace;font-size:10px}
+.rl-legacy .pj-legs .up,.rl-legacy .pj-table .up{color:#00c878}.rl-legacy .pj-legs .down,.rl-legacy .pj-table .down{color:#ff3b3b}
+.rl-legacy .pj-goldtext{color:#e6c84a}
+.rl-legacy .pj-sub>td{background:#0f1011;padding:12px 14px!important;white-space:normal}
+.rl-legacy .pj-subhead{display:flex;flex-wrap:wrap;gap:22px;margin-bottom:8px;font-size:11px;color:#8a8b80}
+.rl-legacy .pj-subhead b{color:#e8e4e4}
+.rl-legacy .pj-notes{margin-top:8px;font-size:11px}
+.rl-legacy .pj-id{font-family:Consolas,monospace;font-size:9px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1280px){.rl-legacy .pj-stats8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:900px){.rl-legacy .pj-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.rl-legacy .pj-stats4,.rl-legacy .pj-stats8{grid-template-columns:repeat(2,minmax(0,1fr))}}
