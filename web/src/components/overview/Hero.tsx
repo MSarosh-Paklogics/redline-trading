@@ -54,8 +54,7 @@ function HeroVideo() {
       aria-hidden="true"
       onLoadedData={() => setState("ready")}
       onError={() => setState("failed")}
-      className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-1000", state === "ready" ? "opacity-100" : "opacity-0")}
-      style={{ filter: "brightness(1.18) saturate(1.35) contrast(1.08)" }}
+      className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-1000", state === "ready" ? "opacity-90" : "opacity-0")}
     />
   );
 }
@@ -89,14 +88,14 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
   const up = (q?.changePct ?? 0) >= 0;
 
   return (
-    <section className="relative isolate overflow-hidden rounded-xl border border-primary/60 bg-background shadow-[0_0_0_1px_rgb(237_28_36/0.18),0_0_40px_-10px_rgb(237_28_36/0.45),0_30px_70px_-30px_rgb(237_28_36/0.7)]">
+    <section className="relative isolate overflow-hidden rounded-xl border border-primary/40 bg-background">
       <HeroVideo />
-      {/* Live ES 10m candles on the right, faded into the footage; nothing is drawn without real bars. */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-30 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
+      <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
+      {/* Live ES 10m candles on the right, drawn above the shading so they stay bright; nothing is drawn without real bars. */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-95 saturate-150 brightness-125 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
         {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare />}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-r from-background/75 via-background/20 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/80 to-transparent" />
 
       {/* Powered by AI (as the previous hero): Redline reads AI-assisted Frye engine output; it never places orders. */}
       <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2" title="Redline reads AI-assisted Frye engine output. It never places orders.">
@@ -118,7 +117,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
             <span className="text-muted-foreground">with attitude</span>
           </div>
           <div className="mt-4 flex items-center gap-5">
-            <img src={LOGO_SRC} alt="" width={84} height={84} className="h-20 w-20 shrink-0 drop-shadow-[0_0_18px_rgb(237_28_36/0.35)]" onError={(e) => (e.currentTarget.style.display = "none")} />
+            <img src={LOGO_SRC} alt="" width={84} height={84} className="h-20 w-20 shrink-0" onError={(e) => (e.currentTarget.style.display = "none")} />
             <span className="h-16 w-px bg-gradient-to-b from-transparent via-primary/70 to-transparent" aria-hidden="true" />
             <h1 className="leading-none">
               <span className="block text-5xl font-black italic tracking-tight md:text-6xl">
@@ -129,7 +128,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
           </div>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-foreground/80">Own the market. Read the structure. Strike with confidence.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to={ROUTES.CHART} className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_8px_24px_-8px_rgb(237_28_36/0.7)] transition hover:bg-primary/90">
+            <Link to={ROUTES.CHART} className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90">
               <CandlestickChart className="h-4 w-4" /> Open chart cockpit
             </Link>
             <Link to={ROUTES.XRAY} className="inline-flex items-center gap-2 rounded-md border border-border bg-background/40 px-5 py-2.5 text-sm font-bold backdrop-blur transition hover:border-foreground/30 hover:bg-muted">
