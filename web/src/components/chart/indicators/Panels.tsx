@@ -100,7 +100,12 @@ export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObjec
           <Row k="e18" label="Liquidity Map (Rithmic · live)" dot={E18C.BUY} />
           <Row k="e18Profile" label="Session volume profile (POC / VAH / VAL)" sub parent="e18" />
           <Row k="e18Watched" label="Engine 22 / owner watched levels" sub parent="e18" dot={E18C.WATCHED} />
-          <p className="ci-note">Brian&apos;s Engine 18 live worker: max 2 BUY + 2 SELL liquidity lines from trades + best bid/ask, with sweep and defense counts.{P.e18 ? ` Status: ${e18.status === "OFF" ? "connecting" : e18.status.replace("_", " ").toLowerCase()}.` : ""} ES charts only · confirmation, never a buy/sell instruction.</p>
+          <Row k="e18Zones" label="Zone cards (Zone Watcher)" sub parent="e18" dot={E18C.ZONE} />
+          <Row k="e18ZonesAll" label="All zones (off = near price only)" sub parent="e18Zones" />
+          <Row k="e2Finder" label="Zone Finder (AI proposals · shadow)" sub parent="e18" dot={E18C.FINDER} />
+          <Row k="e2FinderAll" label="All proposals (off = near price only)" sub parent="e2Finder" />
+          <p className="ci-note">Engine 2 Zone Finder: AI-proposed zones (amber), learned from your zones + volume profile. Not your zones, not trade signals.</p>
+          <p className="ci-note">Brian&apos;s Engine 18 live worker: max 2 BUY + 2 SELL liquidity lines from trades + best bid/ask, with sweep and defense counts. Click a line&apos;s label for its card.{P.e18 ? ` Status: ${e18.status === "OFF" ? "connecting" : e18.status.replace("_", " ").toLowerCase()}.` : ""} ES charts only · confirmation, never a buy/sell instruction.</p>
         </section>
         <section><h4>EMA</h4><Row k="ema" label="Enable EMA" />{[10, 20, 50, 200].map((l) => <Row key={l} k={`ema${l}` as PrefKey} label={`EMA ${l}`} sub parent="ema" dot={EMA_COL[l]} />)}</section>
         <section><h4>Volume</h4><label className="ci-row"><input type="checkbox" checked={volume} onChange={(e) => setVolume(e.target.checked)} /><span>Show Volume Histogram</span></label></section>
