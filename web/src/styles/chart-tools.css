@@ -484,3 +484,20 @@
 .e29-overall strong{color:#f8fafc}
 .e29-overall b{font-weight:900}
 .e29-missing{color:#fbbf24;font-size:10px;line-height:1.3;font-weight:700}
+
+/* Engine 22 wave nodes / Fib extensions (menu + chart) */
+.ci-wdeg{margin:6px 0 2px;padding:6px 8px;border:1px solid #ffffff12;border-radius:8px}
+.ci-wdeg.off{opacity:.45}
+.ci-wdeg-head{display:flex;align-items:center;gap:7px;font-size:12px}
+.ci-wdeg-head i{width:9px;height:9px;border-radius:50%}
+.ci-wdet{margin:2px 0 0 22px;font-size:11px;color:#9aa3ad}
+.ci-wdet summary{cursor:pointer;list-style:none;padding:2px 0}
+.ci-wdet summary::-webkit-details-marker{display:none}
+.ci-wdet[open] summary{color:#e5e7eb}
+.ci-wcol{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
+.ci-wcol input[type=color]{width:34px;height:20px;padding:0;border:1px solid #ffffff26;border-radius:4px;background:none;cursor:pointer}
+.ci-wcol select{background:#0d0f13;border:1px solid #ffffff26;border-radius:4px;color:#e5e7eb;font-size:11px;padding:2px 4px}
+.ci-wstat{margin-top:8px;display:grid;gap:3px;font-size:10.5px;color:#9aa3ad;line-height:1.35}
+.ci-wstat b{color:#cfd5de}
+.ci-waves text,.ci-fib text{font:600 12.5px system-ui,"Segoe UI",sans-serif}
+.ci-wave-label{text-anchor:middle;paint-order:stroke;stroke:#05070ae6;stroke-width:3px;stroke-linejoin:round}

@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { E18C, useE18Status } from "./Overlay";
 import { EMA_COL, useIndicators, useTraderView, useZoneData, type PrefKey } from "./state";
+import { DEGREES, DEGREE_LABEL, tfKey, type Degree } from "./engine22Waves";
+import { useWaveSource, useWaves, waveStatus } from "./WaveLayer";
 
 /* Indicators pull-down and Trader View panel (React port of chart-indicators.js menuHtml / tvHtml). Same classes
    and wording; laid out like Brian's Full Chart "Indicators" menu. Items whose feed is not wired yet stay NEXT. */
-const DEGREES = ["Primary", "Intermediate", "Minor", "Minute", "Subminute", "Micro", "Submicro"];
 
 function Row({ k, label, sub, parent, dot }: { k: PrefKey; label: string; sub?: boolean; parent?: PrefKey; dot?: string }) {
   const P = useIndicators((s) => s.prefs), set = useIndicators((s) => s.set);
@@ -17,6 +18,48 @@ function Row({ k, label, sub, parent, dot }: { k: PrefKey; label: string; sub?: 
   );
 }
 const Next = ({ label }: { label: string }) => <label className="ci-row off"><input type="checkbox" disabled /><span>{label}</span><em>NEXT</em></label>;
+
+/** Brian's "Engine 2 — Elliott Wave Nodes" block: nodes and Engine 22 Fib extensions per degree, with appearance and status. */
+function WaveMenu() {
+  const p = useWaves((s) => s.p), set = useWaves((s) => s.set);
+  const src = useWaveSource(true);
+  const h = window.redlineDrawHost, tf = h?.tf() ?? "10m", bars = h?.view()?.all ?? [];
+  const flip = (k: "nodes" | "fib" | "lines", d: Degree, v: boolean) => set((x) => ({ ...x, [k]: { ...x[k], [d]: v } }));
+  const colour = (k: "color" | "fibColor", d: Degree, v: string) => set((x) => ({ ...x, [k]: { ...x[k], [d]: v } }));
+  const st = DEGREES.map((d) => [d, waveStatus(src.packet, d, tf, bars)] as const);
+  return (
+    <section>
+      <h4>Engine 22 — Elliott Wave Nodes</h4>
+      <p className="ci-note">Turn wave nodes and Engine 22 Fibonacci extensions on/off independently for each degree.</p>
+      <label className="ci-row"><input type="checkbox" checked={!p.all} onChange={(e) => set((x) => ({ ...x, all: !e.target.checked }))} /><span>Off — hide all wave nodes</span></label>
+      {DEGREES.map((d) => {
+        const s = st.find(([k]) => k === d)?.[1];
+        const fibOk = src.fib?.[d]?.available ?? false;
+        return (
+          <div key={d} className={`ci-wdeg${p.all ? "" : " off"}`}>
+            <div className="ci-wdeg-head"><i style={{ background: p.color[d] }} /><b>{DEGREE_LABEL[d]}{s?.published ? ` (${s.total})` : ""}</b></div>
+            <label className="ci-row sub"><input type="checkbox" checked={p.nodes[d]} onChange={(e) => flip("nodes", d, e.target.checked)} /><span>On</span></label>
+            <label className={`ci-row sub${fibOk ? "" : " off"}`} title={fibOk ? undefined : "Engine 22 publishes no Fib levels for this degree right now"}><input type="checkbox" checked={p.fib[d]} onChange={(e) => flip("fib", d, e.target.checked)} /><span>Fib extensions (Engine 22){fibOk ? "" : " · none published"}</span></label>
+            <details className="ci-wdet"><summary>⚙ Fib appearance</summary>
+              <label className="ci-wcol"><span>Colour</span><input type="color" value={p.fibColor[d]} onChange={(e) => colour("fibColor", d, e.target.value)} /></label>
+              {d === "submicro" ? <label className="ci-wcol"><span>Scenario</span><select value={p.submicro} onChange={(e) => set((x) => ({ ...x, submicro: e.target.value === "option2" || e.target.value === "both" ? e.target.value : "option1" }))}><option value="option1">Option 1</option><option value="option2">Option 2</option><option value="both">Both</option></select></label> : null}
+            </details>
+            <details className="ci-wdet"><summary>⚙ Node &amp; line appearance</summary>
+              <label className="ci-wcol"><span>Colour</span><input type="color" value={p.color[d]} onChange={(e) => colour("color", d, e.target.value)} /></label>
+              <label className="ci-row sub"><input type="checkbox" checked={p.lines[d]} onChange={(e) => flip("lines", d, e.target.checked)} /><span>Connect nodes with lines</span></label>
+            </details>
+          </div>
+        );
+      })}
+      <div className="ci-wstat">
+        {src.failed ? <p>Engine 22 feed UNAVAILABLE right now.</p> : src.loading ? <p>Loading the Engine 22 feed…</p> : st.map(([d, s]) => (
+          <p key={d}><b>{DEGREE_LABEL[d]}:</b> {s.published ? `${s.mapped}/${s.total} source nodes match loaded ${tfKey(tf)} candles · price/candle: ${s.within} within · ${s.outside} outside · ${s.unavailable} OHLC unavailable${s.total > s.mapped ? ` · ${s.total - s.mapped} not on loaded candles` : ""}` : "not published"}</p>
+        ))}
+      </div>
+      <p className="ci-note">Degree counts come from the current Engine 22 Strategies feed. Zero-node degrees remain empty; old spreadsheet anchors are never substituted. Research display only · Engine 22 is the wave authority.</p>
+    </section>
+  );
+}
 
 export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObject<HTMLElement | null>; volume: boolean; setVolume: (on: boolean) => void }) {
   const open = useIndicators((s) => s.menuOpen), setMenu = useIndicators((s) => s.setMenu), reset = useIndicators((s) => s.reset);
@@ -51,10 +94,7 @@ export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObjec
       <div className="ci-body">
         <section><h4>Trader View</h4><Row k="traderView" label="Trader View panel (ES · Strategy 1)" /><p className="ci-note">Brian&apos;s plain-English read of Engine 26 → 3 → 4 → 6 plus Engine 22 and market context. Display only · refreshes every 15 s.</p></section>
         <section><h4>Cockpit</h4><Row k="cockpit" label="Cockpit cluster (top-right corner)" /><Row k="cockpitMin" label="Minimized" sub parent="cockpit" /><p className="ci-note">The Command Center cluster on the chart: ES Master meter, gear, permission read, breadth and the X-Ray readouts. Live · display only.</p></section>
-        <section>
-          <h4>Engine 22 — Elliott Wave Nodes</h4><p className="ci-note">Wave nodes and Engine 22 Fibonacci extensions, on/off per degree. Waiting for the node feed — coming next.</p>
-          {DEGREES.map((d) => <div key={d} className="ci-deg off"><span>{d}</span><em>NEXT</em><small>Fib extensions (Engine 22)</small></div>)}
-        </section>
+        <WaveMenu />
         <section>
           <h4>Engine 18 — Liquidity Map</h4>
           <Row k="e18" label="Liquidity Map (Rithmic · live)" dot={E18C.BUY} />

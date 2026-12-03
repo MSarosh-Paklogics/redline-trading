@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useReducer, type ReactNode } from "react";
 import { CHART_DRAWN_EVENT } from "@/components/chart/CandleChart";
+import { WaveLayer } from "./WaveLayer";
 import { EMA_COL, useEngine18, useIndicators, useZoneData } from "./state";
 
 /*
@@ -230,6 +231,7 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
         <defs><clipPath id="ciClip"><rect x={x0.toFixed(1)} y="0" width={(x1 - x0).toFixed(1)} height={yBot.toFixed(1)} /></clipPath></defs>
         <g clipPath="url(#ciClip)">
           {out}
+          {isES && <WaveLayer x0={x0} x1={x1} yBot={yBot} Y={Y} kToX={h.kToX} tf={h.tf()} bars={v.all} />}
           {P.e18 && isES && e18.status === "LIVE" && e18.snap && <E18Layer s={e18.snap} Y={Y} x0={x0} x1={x1} yTop={yTop} yBot={yBot} profile={P.e18Profile} watched={P.e18Watched} />}
         </g>
       </svg>
