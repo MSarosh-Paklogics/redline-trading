@@ -429,3 +429,5 @@
 .lp-meter figcaption small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
 @media (prefers-reduced-motion: reduce) { .lp-meter-needle { transition: none; } }
 @media (max-width: 480px) { .lp-meter figcaption span { font-size: 11px; } .lp-meter-black { margin-right: -8px; } .lp-meter-red { margin-left: -8px; } }
+.lp-pc-e18 { color: #c084fc; font-weight: 600; }
+.lp-pc-svg .e18-lab, .lp-pc-svg .e18-bin { pointer-events: none; }

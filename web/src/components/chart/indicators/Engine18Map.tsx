@@ -183,7 +183,7 @@ function airPockets(s: Obj) {
 interface Sel { kind: Kind; id: string; level: Obj }
 export const useE18Sel = create<{ sel: Sel | null; pick: (s: Sel | null) => void }>((set) => ({ sel: null, pick: (sel) => set({ sel }) }));
 
-export interface E18Opts { profile: boolean; watched: boolean; zones: boolean; zonesAll: boolean; finder: boolean; finderAll: boolean }
+export interface E18Opts { profile: boolean; watched: boolean; zones: boolean; zonesAll: boolean; finder: boolean; finderAll: boolean; /** short labels (side + price), no sweep markers — landing page */ compact?: boolean }
 
 const LABEL_H = 20;
 let measureCtx: CanvasRenderingContext2D | null | undefined;
@@ -246,15 +246,15 @@ export function E18Layer({ s, Y, x0, x1, yBot, opts }: { s: Obj; Y: (p: number) 
     let top = it.y - LABEL_H - 2;
     if (top < prevBottom + 2) top = prevBottom + 2;
     prevBottom = top + LABEL_H;
-    const { sp } = it, width = tw(sp.label), lx = Math.max(x0 + 4, x1 - width - 8);
+    const { sp } = it, text = opts.compact ? `${sp.label.split(" · ")[0]}${sp.kind === "WATCHED" ? " · E22 watched" : ""}` : sp.label, width = tw(text), lx = Math.max(x0 + 4, x1 - width - 8);
     out.push(
       <g key={`t-${sp.id}`} className="e18-lab" opacity={Math.max(0.75, sp.alpha)} onClick={() => pick({ kind: sp.kind, id: sp.id, level: sp.level })}>
         <rect x={lx} y={top} width={width} height={LABEL_H} rx={5} stroke={sp.color} />
-        <text x={lx + 7} y={top + 14} fill={sp.color}>{sp.label}</text>
+        <text x={lx + 7} y={top + 14} fill={sp.color}>{text}</text>
       </g>,
     );
   }
-  for (const m of w.markers) {
+  for (const m of opts.compact ? [] : w.markers) {
     const y = Y(m.price);
     if (!inY(y)) continue;
     out.push(
