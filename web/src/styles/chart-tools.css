@@ -451,3 +451,14 @@
 .e25-drivers>div{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:3px;color:#dbeafe}
 .e25-wait{padding:14px 4px;color:#cbd5e1;font-weight:700}
 .e25-foot{margin-top:8px;font-size:10.5px;color:#64748b}
+
+/* Engine 25 composite read-out (Brian's card, bottom-left of the chart) */
+.e25c-card{position:absolute;left:14px;bottom:34px;z-index:5;min-width:260px;max-width:400px;padding:7px 9px;border:1px solid rgba(148,163,184,.35);border-radius:10px;background:rgba(7,10,18,.82);backdrop-filter:blur(6px);box-shadow:0 8px 20px rgba(0,0,0,.35);color:#e5e7eb;pointer-events:none;font:500 10.5px Arial,Helvetica,sans-serif;display:grid;gap:3px}
+.e25c-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.e25c-top b{font-size:11px;font-weight:900;letter-spacing:.4px}
+.e25c-top strong{font-size:20px;line-height:1;font-weight:900}
+.e25c-card p{color:#cbd5e1}
+.e25c-card p span{font-weight:800}
+.e25c-card em{font-style:normal;color:#64748b}
+.e25c-perm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.e25c-card small{font-size:9.5px;color:#94a3b8}

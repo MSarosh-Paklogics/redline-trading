@@ -36,7 +36,22 @@ interface Props {
   bare?: boolean;
   /** with bare: keep a borderless right price scale and the last-price tag */
   prices?: boolean;
+  /** A 0–100 score drawn as a line in the lower band on its own hidden scale (Engine 25 composite), stepped onto the candles. */
+  scoreLine?: ScoreLine | null;
   ref?: Ref<CandleChartHandle>;
+}
+
+export interface ScoreLine { points: { time: number; value: number }[]; color: string; threshold: number | null }
+const SCORE_SCALE = "score-line";
+/** Each candle takes the newest score at or before its time, so the line lines up with every timeframe. */
+function stepOnto(bars: Bar[], pts: ScoreLine["points"]) {
+  const out: { time: UTCTimestamp; value: number }[] = [];
+  let j = -1;
+  for (const b of bars) {
+    while (j + 1 < pts.length && pts[j + 1]!.time <= b.time) j++;
+    if (j >= 0) out.push({ time: b.time as UTCTimestamp, value: pts[j]!.value });
+  }
+  return out;
 }
 
 const ZONE_LABEL: Record<PriceZone["kind"], string> = {
@@ -63,13 +78,16 @@ const toDate = (t: Time) => new Date((typeof t === "number" ? t : 0) * 1000);
 const toCandle = (b: Bar) => ({ time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close });
 const toVolume = (b: Bar) => ({ time: b.time as UTCTimestamp, value: b.volume, color: b.close >= b.open ? CHART_THEME.volumeUp : CHART_THEME.volumeDown });
 
-export default function CandleChart({ bars, tf, zones = [], showVolume = true, emaLengths = [10, 20, 50], bare = false, prices = false, ref }: Props) {
+export default function CandleChart({ bars, tf, zones = [], showVolume = true, emaLengths = [10, 20, 50], bare = false, prices = false, scoreLine = null, ref }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const candles = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const volume = useRef<ISeriesApi<"Histogram"> | null>(null);
   const emaSeries = useRef(new Map<number, ISeriesApi<"Line">>());
   const zoneLines = useRef<IPriceLine[]>([]);
+  const score = useRef<{ line: ISeriesApi<"Line">; gate: ISeriesApi<"Line"> | null } | null>(null);
+  const scoreRef = useRef<ScoreLine | null>(scoreLine);
+  scoreRef.current = scoreLine;
   const data = useRef<Bar[]>([]);
   const daily = isDailyOrLonger(tf);
 
@@ -152,6 +170,7 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
       volume.current = null;
       emas.clear();
       zoneLines.current = [];
+      score.current = null;
     };
   }, [daily, bare, prices]);
 
@@ -188,13 +207,40 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
     }
   };
 
+  const drawScore = () => {
+    const c = chart.current, s = scoreRef.current;
+    if (!c) return;
+    if (!s || !s.points.length) {
+      if (score.current) {
+        c.removeSeries(score.current.line);
+        if (score.current.gate) c.removeSeries(score.current.gate);
+        score.current = null;
+      }
+      return;
+    }
+    if (!score.current) {
+      const line = c.addLineSeries({ priceScaleId: SCORE_SCALE, color: s.color, lineWidth: 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: true, crosshairMarkerRadius: 4, title: "Engine 25 Market Health" });
+      const gate = s.threshold === null ? null : c.addLineSeries({ priceScaleId: SCORE_SCALE, color: "rgba(245,158,11,0.55)", lineWidth: 1, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: "Engine 25 A+ Threshold" });
+      c.priceScale(SCORE_SCALE).applyOptions({ visible: false, borderVisible: false, scaleMargins: { top: 0.68, bottom: 0.05 } });
+      score.current = { line, gate };
+    }
+    score.current.line.applyOptions({ color: s.color });
+    const stepped = stepOnto(data.current, s.points);
+    score.current.line.setData(stepped);
+    if (score.current.gate && s.threshold !== null) score.current.gate.setData(stepped.map((p) => ({ time: p.time, value: s.threshold as number })));
+  };
+
   useEffect(() => {
     data.current = bars;
     candles.current?.setData(bars.map(toCandle));
     volume.current?.setData(bars.map(toVolume));
     drawEmas();
+    drawScore();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bars, daily]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(drawScore, [scoreLine, daily]);
 
   const emaKey = emaLengths.join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,6 +277,14 @@ export default function CandleChart({ bars, tf, zones = [], showVolume = true, e
       candles.current.update(toCandle(cur));
       volume.current?.update(toVolume(cur));
       window.dispatchEvent(new Event(CHART_DRAWN_EVENT));
+      const sl = scoreRef.current;
+      if (score.current && sl) {
+        const p = stepOnto([cur], sl.points)[0];
+        if (p) {
+          score.current.line.update(p);
+          if (score.current.gate && sl.threshold !== null) score.current.gate.update({ time: p.time, value: sl.threshold });
+        }
+      }
       for (const [len, s] of emaSeries.current) {
         const pts = ema(arr, len);
         const p = pts[pts.length - 1];

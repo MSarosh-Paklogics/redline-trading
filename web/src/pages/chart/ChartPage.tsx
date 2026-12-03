@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import CandleChart, { CHART_DRAWN_EVENT, type CandleChartHandle } from "@/components/chart/CandleChart";
 import ChartCockpit from "@/components/chart/ChartCockpit";
 import Engine25Panel from "@/components/chart/indicators/Engine25Panel";
+import { Engine25CompositeCard, useEngine25Composite } from "@/components/chart/indicators/Engine25Composite";
 import EnginePanel from "@/components/chart/EnginePanel";
 import IndicatorOverlay from "@/components/chart/indicators/Overlay";
 import { IndicatorsMenu, TraderView } from "@/components/chart/indicators/Panels";
@@ -63,6 +64,7 @@ export default function ChartPage() {
   const indBtn = useRef<HTMLButtonElement>(null);
   const menuOpen = useIndicators((s) => s.menuOpen), setMenu = useIndicators((s) => s.setMenu);
   const { symbol, tf } = prefs;
+  const e25c = useEngine25Composite(symbol);
   const es = isFutures(symbol);
   const live = useRef(prefs);
   live.current = prefs;
@@ -228,11 +230,12 @@ export default function ChartPage() {
           {ohlc.isError && !bars.length && (
             <div className="absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground">Candles UNAVAILABLE right now. Retrying every minute.</div>
           )}
-          <CandleChart ref={chartRef} bars={bars} tf={tf} showVolume={prefs.volume} emaLengths={NO_EMAS} />
+          <CandleChart ref={chartRef} bars={bars} tf={tf} showVolume={prefs.volume} emaLengths={NO_EMAS} scoreLine={e25c.line} />
           <IndicatorOverlay symbol={symbol} />
           {drawReady && <DrawingLayer />}
           <ChartCockpit live={symbol === "ES" && last ? last.close : null} />
           <Engine25Panel symbol={symbol} />
+          <Engine25CompositeCard state={e25c} />
         </div>
         {prefs.engines && <EnginePanel />}
         <IndicatorsMenu anchor={indBtn} volume={prefs.volume} setVolume={(on) => setPrefs((p) => ({ ...p, volume: on }))} />
