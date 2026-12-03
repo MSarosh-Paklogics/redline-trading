@@ -1,80 +1,82 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gearFor } from "@/components/cockpit/model";
+import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { cn } from "@/shared/lib/cn";
 
 /*
- * Hero market panel: live ES price and three gauges on lit backplates (tone follows the reading) fed by the live X-Ray model —
- * Engine 25 market health, the ES Master meter (with its gear) and the 65/20/15 permission read (Frye's mirrored
- * display read; Engine 6 keeps the final word). Needles sweep in once on view, then follow the live value.
+ * Hero "Market intelligence" panel: live ES price over a faint backdrop of real ES 10m candles, three dark instrument
+ * gauges with a coloured value ring fed by the live X-Ray model — Engine 25 market health, the ES Master meter (with
+ * its gear) and the 65/20/15 permission read (Frye's mirrored display read; Engine 6 keeps the final word) — then
+ * what each engine group answers, and the permission label as chips. Needles sweep in once on view.
  */
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
 const n = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 const f = (v: number) => v.toFixed(2);
-/** 0–100 on a 270° sweep starting bottom-left, like a car tach. */
-const angle = (v: number) => 135 + 2.7 * clamp(v);
+/** 0–100 on a 240° sweep (gap at the bottom for the value). */
+const angle = (v: number) => 150 + 2.4 * clamp(v);
 const TICKS = Array.from({ length: 21 }, (_, i) => i * 5);
 
-type Skin = "yellow" | "black" | "red";
-const SKIN: Record<Skin, { face: [string, string, string]; ink: string; needle: string }> = {
-  yellow: { face: ["#ffe766", "#f7c600", "#d39d00"], ink: "#0b0b0b", needle: "#e10600" },
-  black: { face: ["#2b2b30", "#131316", "#050506"], ink: "#f5f5f5", needle: "#ff2a12" },
-  red: { face: ["#d4231c", "#9e0b0b", "#4f0303"], ink: "#ffffff", needle: "#f5f5f5" },
-};
-type Tone = "up" | "warn" | "down" | "idle";
-const toneOf = (v: number | null): Tone => (v === null ? "idle" : v >= 55 ? "up" : v < 45 ? "down" : "warn");
-
-/** One gauge: chrome bezel, 0–100 scale (numerals every 20), tapered needle, readout under the hub. */
-function Gauge({ id, skin, value, display, on }: { id: string; skin: Skin; value: number | null; display: string; on: boolean }) {
-  const s = SKIN[skin], cx = 60, cy = 60, r = 46;
+function Gauge({ id, value, display, badge, ring, on }: { id: string; value: number | null; display: string; badge: string; ring: [string, string]; on: boolean }) {
+  const cx = 60, cy = 60, r = 46;
   const P = (rr: number, deg: number) => { const a = (deg * Math.PI) / 180; return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)] as const; };
-  const deg = on && value !== null ? angle(value) : angle(0);
+  const [ax, ay] = P(51, angle(0)), [bx, by] = P(51, angle(100));
+  const track = `M${f(ax)} ${f(ay)} A51 51 0 1 1 ${f(bx)} ${f(by)}`;
+  const v = on && value !== null ? clamp(value) : 0;
+  const bw = Math.max(30, badge.length * 3.6 + 10);
   return (
-    <svg viewBox="0 0 120 120" className="lp-gauge-svg" aria-hidden="true">
+    <svg viewBox="0 0 120 120" className="lp-mi-gauge" aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}-ch`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset=".3" stopColor="#9a9aa2" /><stop offset=".5" stopColor="#2a2a2e" /><stop offset=".7" stopColor="#c4c4cb" /><stop offset="1" stopColor="#f4f4f5" /></linearGradient>
-        <radialGradient id={`${id}-fc`} cx="50%" cy="38%" r="65%"><stop offset="0" stopColor={s.face[0]} /><stop offset=".7" stopColor={s.face[1]} /><stop offset="1" stopColor={s.face[2]} /></radialGradient>
-        <radialGradient id={`${id}-gl`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#fff" stopOpacity=".32" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-        <clipPath id={`${id}-cl`}><circle cx={cx} cy={cy} r={r} /></clipPath>
+        <linearGradient id={`${id}-ring`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={ring[0]} /><stop offset="1" stopColor={ring[1]} /></linearGradient>
+        <radialGradient id={`${id}-face`} cx="50%" cy="38%" r="62%"><stop offset="0" stopColor="#202127" /><stop offset=".75" stopColor="#0d0e11" /><stop offset="1" stopColor="#060607" /></radialGradient>
+        <linearGradient id={`${id}-bz`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6b6d76" /><stop offset=".5" stopColor="#141519" /><stop offset="1" stopColor="#474951" /></linearGradient>
       </defs>
-      <circle cx={cx} cy={cy} r={r + 11} fill="#000" />
-      <circle cx={cx} cy={cy} r={r + 6} fill="none" stroke={`url(#${id}-ch)`} strokeWidth={7} />
-      <circle cx={cx} cy={cy} r={r + 1.5} fill="#000" />
-      <circle cx={cx} cy={cy} r={r} fill={`url(#${id}-fc)`} />
-      {TICKS.map((v) => {
-        const major = v % 20 === 0, mid = v % 10 === 0;
-        const [x1, y1] = P(r * 0.96, angle(v)), [x2, y2] = P(r * (major ? 0.8 : mid ? 0.87 : 0.91), angle(v));
-        return <line key={v} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={s.ink} strokeWidth={major ? 1.6 : 0.7} />;
+      <circle cx={cx} cy={cy} r={59} fill={`url(#${id}-bz)`} />
+      <circle cx={cx} cy={cy} r={56.5} fill={`url(#${id}-face)`} />
+      <path d={track} fill="none" stroke="#ffffff" strokeOpacity={0.09} strokeWidth={4} strokeLinecap="round" />
+      <path d={track} pathLength={100} fill="none" stroke={`url(#${id}-ring)`} strokeWidth={4} strokeLinecap="round"
+        className="lp-mi-ring" style={{ strokeDasharray: "100 200", strokeDashoffset: 100 - v, filter: `drop-shadow(0 0 3px ${ring[1]})`, opacity: v > 0 ? 1 : 0 }} />
+      {TICKS.map((t) => {
+        const major = t % 20 === 0, [x1, y1] = P(r - 1, angle(t)), [x2, y2] = P(r - (major ? 7 : 4), angle(t));
+        return <line key={t} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke="#e5e7eb" strokeOpacity={major ? 0.9 : 0.38} strokeWidth={major ? 1.3 : 0.7} />;
       })}
-      {TICKS.filter((v) => v % 20 === 0).map((v) => {
-        const [x, y] = P(r * 0.62, angle(v));
-        return <text key={v} x={f(x)} y={f(y + 3)} className="lp-gauge-num" fill={s.ink}>{v}</text>;
+      {TICKS.filter((t) => t % 20 === 0).map((t) => {
+        const [x, y] = P(r - 15, angle(t));
+        return <text key={t} x={f(x)} y={f(y + 2.6)} className="lp-mi-num">{t}</text>;
       })}
-      <rect x={cx - 13} y={cy + 17} width={26} height={11} rx={2} className="lp-gauge-lcd" />
-      <text x={cx} y={cy + 25.4} className="lp-gauge-lcdt">{display}</text>
-      <g className="lp-gauge-needle" style={{ transform: `rotate(${deg}deg)` }}>
-        <path d={`M${cx - 9} ${cy - 2} L${cx + r * 0.9} ${cy - 0.4} L${cx + r * 0.9} ${cy + 0.4} L${cx - 9} ${cy + 2} Z`} fill={s.needle} />
+      <g className="lp-mi-needle" style={{ transform: `rotate(${angle(v)}deg)` }}>
+        <path d={`M${cx - 7} ${cy - 1.6} L${cx + r - 6} ${cy - 0.35} L${cx + r - 6} ${cy + 0.35} L${cx - 7} ${cy + 1.6} Z`} fill="#f4f4f5" />
+        <path d={`M${cx + r - 18} ${cy - 0.75} L${cx + r - 6} ${cy - 0.35} L${cx + r - 6} ${cy + 0.35} L${cx + r - 18} ${cy + 0.75} Z`} fill="#ff2a12" />
       </g>
-      <circle cx={cx} cy={cy} r={6} fill="#111" stroke={`url(#${id}-ch)`} strokeWidth={2} />
-      <circle cx={cx} cy={cy} r={2} fill="#71717a" />
-      <ellipse cx={cx - 10} cy={cy - 22} rx={34} ry={17} fill={`url(#${id}-gl)`} transform={`rotate(-24 ${cx} ${cy})`} clipPath={`url(#${id}-cl)`} />
+      <circle cx={cx} cy={cy} r={5} fill="#0b0b0d" stroke="#71717a" strokeWidth={1.4} />
+      <text x={cx} y={cy + 27} className="lp-mi-val">{display}</text>
+      <rect x={cx - bw / 2} y={cy + 33} width={bw} height={9} rx={4.5} className="lp-mi-badge" style={{ stroke: ring[1] }} />
+      <text x={cx} y={cy + 39.4} className="lp-mi-badget" style={{ fill: ring[1] }}>{badge}</text>
     </svg>
   );
 }
 
-/** A gauge on its backplate: a dark tile lit in the reading's tone, with a light beam running through it. */
-function GaugeTile({ id, skin, value, display, label, sub, on, big }: { id: string; skin: Skin; value: number | null; display: string; label: string; sub: string; on: boolean; big?: boolean }) {
+/** Faint real ES 10m candles behind the panel (decoration; nothing is drawn without real bars). */
+function Backdrop() {
+  const q = useOhlcQuery("ES", "10m");
+  const bars = useMemo(() => (q.data ?? []).slice(-80), [q.data]);
+  if (bars.length < 2) return null;
+  const hi = Math.max(...bars.map((b) => b.high)), lo = Math.min(...bars.map((b) => b.low)), W = 800, H = 300, step = W / bars.length;
+  const Y = (p: number) => 30 + ((hi - p) / (hi - lo || 1)) * (H - 60);
   return (
-    <figure className={cn("lp-gt", `lp-gt-${toneOf(value)}`, big && "lp-gt-big")}>
-      <div className="lp-gt-stage">
-        <i className="lp-gt-beam" />
-        <div className="lp-gt-plate" />
-        <Gauge id={id} skin={skin} value={value} display={display} on={on} />
-      </div>
-      <figcaption><b>{label}</b><small>{sub}</small></figcaption>
-    </figure>
+    <svg className="lp-mi-bg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      {bars.map((b) => {
+        const i = bars.indexOf(b), x = i * step + step / 2;
+        return (
+          <g key={b.time} className={b.close >= b.open ? "up" : "down"}>
+            <line x1={x} x2={x} y1={Y(b.high)} y2={Y(b.low)} />
+            <rect x={x - step * 0.3} width={step * 0.6} y={Math.min(Y(b.open), Y(b.close))} height={Math.max(1, Math.abs(Y(b.open) - Y(b.close)))} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -83,6 +85,12 @@ function chips(label: unknown) {
   const parts = String(label ?? "").replace(/_/g, " ").split(/\s+[—–-]\s+|\s*·\s*/).map((p) => p.trim()).filter(Boolean);
   return parts.map((p) => ({ text: p, tone: /BLOCK|NO |NOT|STAND|AVOID|DENIED|WAIT/i.test(p) ? "down" : /REDUC|CAUTION|SMALL|HALF|WATCH/i.test(p) ? "warn" : /ALLOW|FULL|GO\b|OK/i.test(p) ? "up" : "idle" }));
 }
+
+const CARDS = [
+  { title: "Structure", sub: "Elliott Wave context" },
+  { title: "Health", sub: "Breadth & participation" },
+  { title: "Authority", sub: "Engine 6 final permission" },
+] as const;
 
 export default function HeroCluster({ x }: { x: Obj | null }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -95,28 +103,35 @@ export default function HeroCluster({ x }: { x: Obj | null }) {
     return () => io.disconnect();
   }, []);
   const es = useQuotesQuery(["ES"]).data?.[0];
-  const h = o(x?.headline), perm = o(x?.permission);
-  const health = n(h.score), master = n(o(x?.meter).master), permScore = n(perm.score), gear = gearFor(x);
+  const perm = o(x?.permission);
+  const health = n(o(x?.headline).score), master = n(o(x?.meter).master), permScore = n(perm.score), gear = gearFor(x);
   const up = (es?.changePct ?? 0) >= 0;
   const at = x?.generatedAt ? new Date(String(x.generatedAt)) : null;
   return (
-    <div ref={ref} className="lp-panel">
-      <div className="lp-panel-top">
-        <span>Market read</span>
-        <span>{at && !Number.isNaN(at.getTime()) ? `Updated ${at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}` : "—"}</span>
+    <div ref={ref} className="lp-panel lp-mi">
+      <Backdrop />
+      <div className="lp-mi-top">
+        <span><i />Market intelligence</span>
+        <span className="rl-num">{at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }) : "—"}</span>
       </div>
-      <div className="lp-panel-price">
-        <div><small>E-mini S&amp;P 500 · ES</small><b className="rl-num">{es?.last != null ? es.last.toFixed(2) : "—"}</b></div>
-        <span className={cn("rl-num lp-chg", es?.changePct == null ? "" : up ? "lp-chg-up" : "lp-chg-down")}>{es?.changePct == null ? "—" : `${up ? "+" : ""}${es.changePct.toFixed(2)}%`}</span>
+      <div className="lp-mi-price">
+        <div className="lp-mi-sym"><b>ES</b><span>/ E-mini S&amp;P 500</span></div>
+        <div className="lp-mi-last">
+          <b className="rl-num">{es?.last != null ? es.last.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}</b>
+          <span className={cn("rl-num lp-chg", es?.changePct == null ? "" : up ? "lp-chg-up" : "lp-chg-down")}>{es?.changePct == null ? "—" : `${up ? "+" : ""}${es.changePct.toFixed(2)}%`}</span>
+        </div>
       </div>
-      <div className="lp-panel-meters">
-        <GaugeTile id="g-health" skin="black" value={health} display={health === null ? "—" : String(Math.round(health))} label="Market health" sub="Engine 25" on={on} />
-        <GaugeTile id="g-master" skin="yellow" big value={master} display={master === null ? "—" : master.toFixed(1)} label="ES Master" sub={gear ? gear.label : "Meter"} on={on} />
-        <GaugeTile id="g-perm" skin="red" value={permScore} display={permScore === null ? "—" : String(Math.round(permScore))} label="Permission read" sub="65 / 20 / 15" on={on} />
+      <div className="lp-mi-gauges">
+        <figure><Gauge id="mi-h" value={health} display={health === null ? "—" : String(Math.round(health))} badge="ENGINE 25" ring={["#15803d", "#4ade80"]} on={on} /><figcaption>Market health</figcaption></figure>
+        <figure className="lp-mi-centre"><Gauge id="mi-m" value={master} display={master === null ? "—" : master.toFixed(1)} badge={gear ? gear.label.toUpperCase() : "METER"} ring={["#d97706", "#fcd34d"]} on={on} /><figcaption><em />ES Master<em /></figcaption></figure>
+        <figure><Gauge id="mi-p" value={permScore} display={permScore === null ? "—" : String(Math.round(permScore))} badge="ENGINE 6" ring={["#1d4ed8", "#7cc4ff"]} on={on} /><figcaption>Permission read</figcaption></figure>
+      </div>
+      <div className="lp-mi-cards">
+        {CARDS.map((c) => <div key={c.title}><b><i />{c.title}</b><small>{c.sub}</small></div>)}
       </div>
       <div className="lp-panel-foot">
         {chips(perm.label).map((c) => <span key={c.text} className={cn("lp-chip", `lp-chip-${c.tone}`)}>{c.text}</span>)}
-        <p className="lp-panel-note">Evidence, not a trade. Engine 6 keeps the final word.</p>
+        <p className="lp-panel-note">Evidence, not a trade.</p>
       </div>
     </div>
   );

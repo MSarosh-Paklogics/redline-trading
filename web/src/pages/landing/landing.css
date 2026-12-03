@@ -246,7 +246,6 @@
 .lp-chg { padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--muted-foreground); background: color-mix(in srgb, #fff 5%, transparent); }
 .lp-chg-up { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
 .lp-chg-down { color: #ff5a60; background: color-mix(in srgb, var(--lp-red) 16%, transparent); }
-.lp-panel-meters { display: grid; grid-template-columns: 1fr 1.18fr 1fr; align-items: end; gap: 12px; margin: 18px 0 4px; }
 .lp-panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); }
 .lp-panel-note { margin: 0; font-size: 11px; color: var(--muted-foreground); }
 
@@ -413,35 +412,6 @@
 .lp-pc-svg .e18-lab, .lp-pc-svg .e18-bin { pointer-events: none; }
 
 
-/* Hero gauges on lit backplates: the plate and the beam take the reading's tone */
-.lp-gt { --tone: #71717a; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.lp-gt-up { --tone: #22e07a; } .lp-gt-warn { --tone: #ffb020; } .lp-gt-down { --tone: #ff3b30; }
-.lp-gt-stage { position: relative; width: 100%; aspect-ratio: 1 / 1.22; display: grid; place-items: center; }
-.lp-gt-beam { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); border-radius: 3px;
-  background: linear-gradient(180deg, transparent, var(--tone) 18%, var(--tone) 82%, transparent);
-  box-shadow: 0 0 10px var(--tone), 0 0 22px color-mix(in srgb, var(--tone) 60%, transparent); opacity: .9; }
-.lp-gt-plate { position: absolute; inset: 17% 0; border-radius: 12px;
-  background: radial-gradient(90% 80% at 50% 45%, color-mix(in srgb, var(--tone) 34%, #0b0b0d) 0%, color-mix(in srgb, var(--tone) 12%, #070708) 62%, #050506 100%);
-  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
-  box-shadow: 0 0 28px -4px color-mix(in srgb, var(--tone) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 26px rgba(0,0,0,.6); }
-.lp-gt-plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px); }
-.lp-gauge-svg { position: relative; width: 90%; max-width: 168px; height: auto; filter: drop-shadow(0 10px 16px rgba(0,0,0,.7)); }
-.lp-gt-big .lp-gauge-svg { max-width: 190px; }
-.lp-gauge-num { font: 700 9px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-gauge-lcd { fill: #0a0a0b; stroke: #4b4b52; stroke-width: .6; }
-.lp-gauge-lcdt { fill: #ffd21f; font: 700 8.6px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-gauge-needle { transform-origin: 60px 60px; transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.6)); }
-.lp-gt figcaption { display: grid; gap: 2px; }
-.lp-gt figcaption b { font: 700 12px Inter, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #f4f4f5; }
-.lp-gt figcaption small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
-.lp-chip { padding: 4px 10px; border-radius: 999px; font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; border: 1px solid; }
-.lp-chip-up { color: #4ade80; border-color: rgba(74,222,128,.5); background: rgba(34,197,94,.1); }
-.lp-chip-warn { color: #fbbf24; border-color: rgba(251,191,36,.5); background: rgba(245,158,11,.1); }
-.lp-chip-down { color: #f87171; border-color: rgba(248,113,113,.5); background: rgba(239,68,68,.1); }
-.lp-chip-idle { color: #d4d4d8; border-color: rgba(212,212,216,.3); }
-@media (prefers-reduced-motion: reduce) { .lp-gauge-needle { transition: none; } }
-@media (max-width: 480px) { .lp-panel-meters { gap: 6px; } .lp-gt figcaption b { font-size: 10px; } }
-
 /* Professional display face for headings (system fonts, nothing downloaded) */
 .lp { --lp-display: "Segoe UI Variable Display", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
 .lp-badge { font-family: var(--lp-display); letter-spacing: .02em; }
@@ -457,3 +427,43 @@
 .lp-step b { display: block; font: 650 19px/1.25 var(--lp-display); letter-spacing: -.015em; color: #fff; }
 .lp-step p { margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted-foreground); }
 @media (max-width: 768px) { .lp-steps { grid-template-columns: 1fr; } .lp-step:not(:last-child)::after { display: none; } }
+/* Hero "Market intelligence" panel */
+.lp-mi { overflow: hidden; padding: 20px 22px 18px; }
+.lp-mi > * { position: relative; z-index: 1; }
+.lp-mi > .lp-mi-bg { position: absolute; inset: 70px 0 auto 0; z-index: 0; width: 100%; height: 58%; opacity: .16; -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 60%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 60%, transparent); pointer-events: none; }
+.lp-mi-bg line { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lp-mi-bg .up line { stroke: #22c55e; } .lp-mi-bg .up rect { fill: #22c55e; }
+.lp-mi-bg .down line { stroke: #ef4444; } .lp-mi-bg .down rect { fill: #ef4444; }
+.lp-mi-top { display: flex; justify-content: space-between; align-items: center; font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #a1a1aa; }
+.lp-mi-top > span:first-child { display: inline-flex; align-items: center; gap: 10px; color: #e4e4e7; }
+.lp-mi-top i, .lp-mi-cards i { display: inline-block; width: 4px; height: 14px; border-radius: 1px; background: var(--lp-red); transform: skewX(-18deg); box-shadow: 0 0 10px color-mix(in srgb, var(--lp-red) 70%, transparent); }
+.lp-mi-price { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 18px; }
+.lp-mi-sym { display: flex; align-items: baseline; gap: 8px; }
+.lp-mi-sym b { font: 700 30px var(--lp-display); color: #fff; letter-spacing: -.01em; }
+.lp-mi-sym span { font-size: 13px; color: #a1a1aa; }
+.lp-mi-last { display: flex; align-items: center; gap: 12px; }
+.lp-mi-last b { font: 600 34px Bahnschrift, "Arial Narrow", sans-serif; line-height: 1; color: #fff; }
+.lp-mi-gauges { display: grid; grid-template-columns: 1fr 1.22fr 1fr; align-items: end; gap: 10px; margin: 18px 0 6px; }
+.lp-mi-gauges figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lp-mi-gauge { width: 100%; max-width: 170px; height: auto; filter: drop-shadow(0 12px 18px rgba(0,0,0,.75)); }
+.lp-mi-centre .lp-mi-gauge { max-width: 210px; }
+.lp-mi-num { fill: #d4d4d8; font: 600 8px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-mi-val { fill: #fff; font: 600 15px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
+.lp-mi-badge { fill: rgba(0,0,0,.55); stroke-width: .6; stroke-opacity: .6; }
+.lp-mi-badget { font: 700 4.8px Inter, system-ui, sans-serif; letter-spacing: .08em; text-anchor: middle; }
+.lp-mi-ring { transition: stroke-dashoffset 1.8s cubic-bezier(.2,.8,.2,1.05), opacity .3s; }
+.lp-mi-needle { transform-origin: 60px 60px; transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.6)); }
+.lp-mi-gauges figcaption { display: flex; align-items: center; gap: 8px; font: 700 11px Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #e4e4e7; text-align: center; }
+.lp-mi-gauges figcaption em { width: 18px; height: 2px; border-radius: 2px; background: var(--lp-red); }
+.lp-mi-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.lp-mi-cards > div { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.08); }
+.lp-mi-cards b { display: flex; align-items: center; gap: 8px; font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #fff; }
+.lp-mi-cards i { height: 11px; width: 3px; }
+.lp-mi-cards small { font-size: 12px; color: #a1a1aa; }
+.lp-chip { padding: 4px 10px; border-radius: 999px; font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; border: 1px solid; }
+.lp-chip-up { color: #4ade80; border-color: rgba(74,222,128,.5); background: rgba(34,197,94,.1); }
+.lp-chip-warn { color: #fbbf24; border-color: rgba(251,191,36,.5); background: rgba(245,158,11,.1); }
+.lp-chip-down { color: #f87171; border-color: rgba(248,113,113,.5); background: rgba(239,68,68,.1); }
+.lp-chip-idle { color: #d4d4d8; border-color: rgba(212,212,216,.3); }
+@media (prefers-reduced-motion: reduce) { .lp-mi-needle, .lp-mi-ring { transition: none; } }
+@media (max-width: 560px) { .lp-mi-gauges { gap: 4px; } .lp-mi-gauges figcaption { font-size: 9px; letter-spacing: .08em; } .lp-mi-cards { grid-template-columns: 1fr; } .lp-mi-last b { font-size: 28px; } }
