@@ -246,7 +246,7 @@
 .lp-chg { padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--muted-foreground); background: color-mix(in srgb, #fff 5%, transparent); }
 .lp-chg-up { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
 .lp-chg-down { color: #ff5a60; background: color-mix(in srgb, var(--lp-red) 16%, transparent); }
-.lp-panel-meters { display: grid; grid-template-columns: 1fr 1.45fr 1fr; align-items: center; gap: 0; margin: 14px -4px 4px; padding: 16px 6px 12px; border-radius: 60px 60px 18px 18px; background: radial-gradient(120% 90% at 50% 0%, #26262b 0%, #0c0c0e 60%, #050506 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.06), inset 0 -10px 24px rgba(0,0,0,.8), 0 12px 30px rgba(0,0,0,.5); }
+.lp-panel-meters { margin: 14px -6px 4px; }
 .lp-panel-note { margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #fff 7%, transparent); font-size: 11px; color: var(--muted-foreground); }
 
 /* hero stats row */
@@ -408,26 +408,17 @@
 .lp-ztag.inst rect { stroke: rgba(255,215,0,.7); } .lp-ztag.inst text { fill: rgb(255,215,0); }
 .lp-ztag.neg rect { stroke: rgba(0,220,200,.6); } .lp-ztag.neg text { fill: rgb(0,220,200); }
 
-/* Ferrari cluster meters (430-style): yellow centre tach with the red stripe, black and red side dials */
-.lp-meter { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; position: relative; }
-.lp-meter-dial { width: 100%; filter: drop-shadow(0 8px 14px rgba(0,0,0,.7)); }
-.lp-meter-yellow { z-index: 2; }
-.lp-meter-yellow .lp-meter-dial { max-width: 170px; }
-.lp-meter-black .lp-meter-dial, .lp-meter-red .lp-meter-dial { max-width: 116px; }
-.lp-meter-black { margin-right: -14px; } .lp-meter-red { margin-left: -14px; }
-.lp-meter-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
-.lp-meter-zone { fill: none; stroke: #d40000; stroke-width: 6; }
-.lp-meter-num { font: 700 10px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-meter-face { font: 800 5.4px Bahnschrift, "Arial Narrow", sans-serif; letter-spacing: .12em; text-anchor: middle; }
-.lp-meter-unit { font: 600 4.6px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-meter-lcd { fill: #0b0b0c; stroke: #52525b; stroke-width: .5; }
-.lp-meter-lcdt { fill: #ffd21f; font: 700 8px Bahnschrift, "Arial Narrow", sans-serif; text-anchor: middle; }
-.lp-meter-needle { transform-origin: 60px 60px; transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
-.lp-meter-cap { fill: #111; stroke: #a1a1aa; stroke-width: 1; }
-.lp-meter figcaption { display: grid; gap: 2px; }
-.lp-meter figcaption span { font-size: 12px; font-weight: 600; color: var(--foreground); }
-.lp-meter figcaption small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
-@media (prefers-reduced-motion: reduce) { .lp-meter-needle { transition: none; } }
-@media (max-width: 480px) { .lp-meter figcaption span { font-size: 11px; } .lp-meter-black { margin-right: -8px; } .lp-meter-red { margin-left: -8px; } }
 .lp-pc-e18 { color: #c084fc; font-weight: 600; }
 .lp-pc-svg .e18-lab, .lp-pc-svg .e18-bin { pointer-events: none; }
+
+/* Ferrari 430-style meter cluster (one SVG) */
+.lp-cluster { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 26px rgba(0,0,0,.55)); }
+.lp-dial-num { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 700; text-anchor: middle; }
+.lp-dial-face { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 800; letter-spacing: .14em; text-anchor: middle; }
+.lp-dial-unit { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 600; text-anchor: middle; }
+.lp-dial-lcd { fill: #0a0a0b; stroke: #3f3f46; stroke-width: .8; }
+.lp-dial-lcdt { fill: #ffd21f; font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 700; text-anchor: middle; }
+.lp-dial-needle { transform-box: view-box; transition: transform 1.8s cubic-bezier(.2,.8,.2,1.05); filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
+.lp-dial-label { fill: #f4f4f5; font: 600 12.5px Inter, system-ui, sans-serif; text-anchor: middle; }
+.lp-dial-sub { fill: #8b8b93; font: 600 9.5px Inter, system-ui, sans-serif; letter-spacing: .1em; text-anchor: middle; }
+@media (prefers-reduced-motion: reduce) { .lp-dial-needle { transition: none; } }
