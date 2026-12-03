@@ -453,7 +453,7 @@ export default function LandingPage() {
 
         {/* how it works: hub + chain of authority (reference video's orb + steps) */}
         <Section id="engines" className="lp-dots-bg">
-          <Head badge="How it works" title="Many engines." dim="One clear chain of authority." lead="Evidence never grants permission, and ready is never the same as authorized — Redline keeps every field separate and every contradiction visible." />
+          <Head badge="How it works" title="12 trading engines." dim="One chain of authority." lead="Elliott Wave structure, market breadth, liquidity and trade location for ES futures — every trading signal passes one chain of authority. Point at a cylinder to see what each engine does." />
           <HowItWorks />
         </Section>
 
