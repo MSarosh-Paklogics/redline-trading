@@ -530,3 +530,13 @@
 .e26-lab{fill:#fff;font:900 11px system-ui,"Segoe UI",sans-serif;text-anchor:middle}
 .e26-tag{fill:rgba(3,7,18,.82);stroke:rgba(251,191,36,.45)}
 .e26-tagt{fill:#fef3c7;font:900 12px system-ui,"Segoe UI",sans-serif}
+
+/* Premarket Fibs (raw Engine 16) */
+.pmf-pri{fill:rgba(59,130,246,.08);stroke:rgba(59,130,246,.65);stroke-width:1;stroke-dasharray:8 6}
+.pmf-sec{fill:rgba(245,158,11,.08);stroke:rgba(245,158,11,.7);stroke-width:1;stroke-dasharray:8 6}
+.pmf-box{fill:rgba(0,0,0,.76);stroke:rgba(255,255,255,.15)}
+.pmf-anchor{fill:rgba(0,0,0,.82);stroke:#f8fafc;stroke-width:1.5}
+.pmf-bt{fill:#e5e7eb;font:600 13px system-ui,"Segoe UI",sans-serif}
+.pmf-lt,.pmf-at{font:600 13.5px system-ui,"Segoe UI",sans-serif}
+.pmf-at{fill:#f8fafc}
+.pmf-note{position:absolute;left:14px;bottom:62px;max-width:min(560px,70%);padding:5px 10px;border-radius:6px;background:#0b0d10e6;border:1px solid #60a5fa66;color:#bfdbfe;font:700 11px Inter,sans-serif}

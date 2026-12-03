@@ -2,6 +2,7 @@ import { Fragment, useEffect, useReducer, type ReactNode } from "react";
 import { CHART_DRAWN_EVENT } from "@/components/chart/CandleChart";
 import { WaveLayer } from "./WaveLayer";
 import { E26Layer } from "./Engine26Tool";
+import { PremarketFibLayer, PremarketFibNote, usePremarketFib } from "./PremarketFib";
 import { EMA_COL, useEngine18, useIndicators, useZoneData } from "./state";
 
 /*
@@ -171,6 +172,7 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
   const isES = /^(ES|MES)/.test(symbol.toUpperCase());
   const data = useZoneData(true);
   const e18 = useE18Status();
+  const pmf = usePremarketFib(symbol, window.redlineDrawHost?.tf() ?? "10m");
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   // Pan / zoom / live ticks: redraw in the same frame as the candles.
   useEffect(() => {
@@ -233,11 +235,13 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
         <g clipPath="url(#ciClip)">
           {out}
           {isES && <WaveLayer x0={x0} x1={x1} yBot={yBot} Y={Y} kToX={h.kToX} tf={h.tf()} bars={v.all} />}
+          {P.pmFib && <PremarketFibLayer data={pmf.data} x0={x0} x1={x1} yBot={yBot} Y={Y} lo={min} hi={max} />}
           <E26Layer x0={x0} x1={x1} yBot={yBot} Y={Y} />
           {P.e18 && isES && e18.status === "LIVE" && e18.snap && <E18Layer s={e18.snap} Y={Y} x0={x0} x1={x1} yTop={yTop} yBot={yBot} profile={P.e18Profile} watched={P.e18Watched} />}
         </g>
       </svg>
       {P.e18 && <E18Box status={e18.status} s={e18.snap} isES={isES} />}
+      {P.pmFib && <PremarketFibNote data={pmf.data} failed={pmf.isError && !pmf.data} symbol={symbol} lo={min} hi={max} />}
       {P.zones && !isES && <div className="ci-zone-note">Institutional zones are ES prices — open ES to see them</div>}
     </div>
   );
