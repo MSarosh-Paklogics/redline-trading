@@ -70,7 +70,7 @@ export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObjec
           <p className="ci-note">{data.zones.length ? `${inst} institutional + ${neg} negotiated zones from the ES manual zone file${data.zonesAt ? ` · ${new Date(data.zonesAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Phoenix" })} AZ` : ""}` : data.err ? "Zones unavailable right now." : "Loading zones…"} · ES charts only.</p>
         </section>
         <section><h4>Engine 26 — Trade Geometry</h4><Next label="Trade Geometry Tool" /></section>
-        <section><h4>Engine 25 — Market Health</h4><Next label="Composite Overlay" /><Next label="Market Health Timeline" /></section>
+        <section><h4>Engine 25 — Market Health</h4><Next label="Composite Overlay" /><Row k="e25Timeline" label="Market Health Timeline" /><p className="ci-note">Brian&apos;s Engine 25 panel: live read, interpretation, internals, intraday macro, credit, sector breadth, zone context, jump alert. Drag it, resize it, minimise it. ES charts only · evidence, never permission.</p></section>
         <section><h4>Engine 29 — Cross-Market Stress</h4><Next label="Cross-Market Stress Window" /></section>
         <div className="ci-foot"><button type="button" className="btn small" onClick={reset}>Reset to defaults</button></div>
       </div>

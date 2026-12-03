@@ -7,7 +7,7 @@ import { apiClient } from "@/services/http/apiClient";
  * Chart Indicators state (React port of chart-indicators.js): prefs in the same localStorage key and format as the
  * vanilla chart (redline-indicators-v1), so existing choices carry over; read-only GET data for the overlays.
  */
-export const DEF = { traderView: false, cockpit: true, cockpitMin: false, zones: true, zoneLabels: true, shelves: true, ema: true, ema10: false, ema20: true, ema50: true, ema200: false, e18: false, e18Profile: true, e18Watched: true };
+export const DEF = { traderView: false, cockpit: true, cockpitMin: false, zones: true, zoneLabels: true, shelves: true, ema: true, ema10: false, ema20: true, ema50: true, ema200: false, e18: false, e18Profile: true, e18Watched: true, e25Timeline: false, e25Composite: false, e29Panel: false };
 export type Prefs = typeof DEF;
 export type PrefKey = keyof Prefs;
 const KEY = "redline-indicators-v1";
