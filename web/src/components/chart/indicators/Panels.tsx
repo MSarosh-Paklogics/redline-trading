@@ -66,7 +66,7 @@ export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObjec
         <section><h4>Volume</h4><label className="ci-row"><input type="checkbox" checked={volume} onChange={(e) => setVolume(e.target.checked)} /><span>Show Volume Histogram</span></label></section>
         <section>
           <h4>SMZ Overlays</h4>
-          <Row k="zones" label="Institutional + Negotiated Zones (auto)" dot="#0f7a45" /><Row k="zoneLabels" label="Zone labels" sub parent="zones" /><Row k="shelves" label="Acc/Dist Shelves (auto)" dot="#3b82f6" />
+          <Row k="zones" label="Institutional + Negotiated Zones (auto)" dot="rgb(255,215,0)" /><Row k="zoneLabels" label="Zone labels" sub parent="zones" /><Row k="shelves" label="Acc/Dist Shelves (auto)" dot="#3b82f6" />
           <p className="ci-note">{data.zones.length ? `${inst} institutional + ${neg} negotiated zones from the ES manual zone file${data.zonesAt ? ` · ${new Date(data.zonesAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Phoenix" })} AZ` : ""}` : data.err ? "Zones unavailable right now." : "Loading zones…"} · ES charts only.</p>
         </section>
         <section><h4>Engine 26 — Trade Geometry</h4><Next label="Trade Geometry Tool" /></section>

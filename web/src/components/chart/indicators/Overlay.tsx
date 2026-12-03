@@ -204,12 +204,15 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
   if (P.zones && isES) {
     // parents first so the negotiated (NEG) zones sit on top of them
     const drawn: { hi: number; lo: number; neg: boolean; c: number }[] = [];
+    // Brian fills only the institutional zone nearest the current price
+    const lastClose = v.all[v.all.length - 1]?.c;
+    const near = Number.isFinite(lastClose) ? data.zones.filter((z) => !z.neg).reduce<(typeof data.zones)[number] | null>((best, z) => (!best || Math.abs((z.hi + z.lo) / 2 - lastClose!) < Math.abs((best.hi + best.lo) / 2 - lastClose!) ? z : best), null) : null;
     data.zones.filter((z) => inView(z.hi, z.lo)).sort((a, b) => Number(a.neg) - Number(b.neg)).forEach((z, i) => {
-      // a zone overlapping one of the same kind already drawn takes the next free colour
+      // an overlapping zone of the same kind moves its label aside so the two names don't sit on top of each other
       const used = new Set(drawn.filter((o) => o.neg === z.neg && z.lo < o.hi && z.hi > o.lo).map((o) => o.c));
       let c = 0; while (used.has(c) && c < 2) c++;
       drawn.push({ hi: z.hi, lo: z.lo, neg: z.neg, c });
-      out.push(band(`z${i}`, z.hi, z.lo, z.mid, `ci-zone ${z.neg ? "neg" : "inst"}${c ? ` alt${c}` : ""}`, z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}${z.note ? ` · ${z.note}` : ""}`, [0.5, 0.25, 0.75][c]));
+      out.push(band(`z${i}`, z.hi, z.lo, z.mid, `ci-zone ${z.neg ? "neg" : "inst"}${z === near ? " near" : ""}`, z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}${z.note ? ` · ${z.note}` : ""}`, [0.5, 0.25, 0.75][c]));
     });
   }
   if (P.ema && v.all.length) {
