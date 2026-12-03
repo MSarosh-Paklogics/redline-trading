@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Bot, Check, Eye, KeyRound, Lock, MessageSquare, Play, Server, ShieldCheck, X as XIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, Check, Crosshair, Eye, KeyRound, Lock, MessageSquare, NotebookPen, Play, Radar, Server, ShieldCheck, X as XIcon } from "lucide-react";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { useXrayQuery } from "@/services/market/xray.service";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
-import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, PIPELINE, SECURITY, VIEWS } from "./content";
+import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, CYLINDERS, DISCLOSURE, HUB, PIPELINE, SECURITY, VIEWS } from "./content";
+import EngineV12 from "./EngineV12";
 import HeroCluster from "./HeroCluster";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
 import { E29Widget, JournalWidget, WaveWidget, XrayWidget } from "./widgets";
@@ -201,19 +202,24 @@ function TickerRow({ symbols, reverse }: { symbols: readonly string[]; reverse?:
 
 /* ------------------------------------------------------------------ one powerful interface */
 const STEPS = [
-  { n: "01", title: "Get the signal", text: "Redline's engines read breadth, market health and wave structure, and show you when conditions line up." },
-  { n: "02", title: "Plan the trade", text: "Entry, stop and targets with the risk / reward laid out — then practise it on paper first." },
-  { n: "03", title: "Trade it your way", text: "Place the trade with your own broker and review every result in your journal. Redline never places orders." },
+  { n: "01", icon: Radar, tag: "Read", title: "Get the signal", text: "Redline's engines read breadth, market health and wave structure, and show you when conditions line up." },
+  { n: "02", icon: Crosshair, tag: "Plan", title: "Plan the trade", text: "Entry, stop and targets with the risk / reward laid out — then practise it on paper first." },
+  { n: "03", icon: NotebookPen, tag: "Review", title: "Trade it your way", text: "Place the trade with your own broker and review every result in your journal. Redline never places orders." },
 ] as const;
 
 function Steps() {
   return (
     <ol className="lp-steps">
       {STEPS.map((s, i) => (
-        <li key={s.n} className="lp-step" data-reveal style={d(3 + i)}>
-          <span className="lp-step-n">{s.n}</span>
+        <li key={s.n} className="lp-step" data-reveal style={d(3 + i)} onPointerMove={spot}>
+          <span className="lp-step-big" aria-hidden="true">{s.n}</span>
+          <div className="lp-step-head">
+            <span className="lp-step-ic"><s.icon size={18} strokeWidth={2} /></span>
+            <span className="lp-step-tag">Step {s.n} · {s.tag}</span>
+          </div>
           <b>{s.title}</b>
           <p>{s.text}</p>
+          {i < STEPS.length - 1 ? <ArrowRight className="lp-step-arrow" size={16} aria-hidden="true" /> : null}
         </li>
       ))}
     </ol>
@@ -298,42 +304,34 @@ function FeatureCard({ tag, title, text, foot, children, i }: { tag: string; tit
 }
 
 /* ------------------------------------------------------------------ how it works */
-function EngineHub() {
-  const R = 150, nodes = HUB.map((e, i) => { const a = (i / HUB.length) * Math.PI * 2 - Math.PI / 2; return { e, x: 200 + R * Math.cos(a), y: 200 + R * Math.sin(a) }; });
-  const cyc = useCycle<HTMLDivElement>(HUB.length, 900);
-  return (
-    <div ref={cyc.ref} className="lp-hub" data-reveal>
-      <svg viewBox="0 0 400 400" className="h-full w-full" aria-hidden="true">
-        <defs><radialGradient id="lp-core"><stop offset="0" stopColor="#ed1c24" stopOpacity=".55" /><stop offset="1" stopColor="#ed1c24" stopOpacity="0" /></radialGradient></defs>
-        <circle cx="200" cy="200" r="190" fill="none" stroke="currentColor" strokeOpacity=".07" />
-        <circle cx="200" cy="200" r={R} fill="none" stroke="currentColor" strokeOpacity=".12" strokeDasharray="2 6" className="lp-spin" />
-        <circle cx="200" cy="200" r="110" fill="url(#lp-core)" className="lp-breathe" />
-        {nodes.map((p, i) => (
-          <g key={p.e}>
-            <line x1={p.x} y1={p.y} x2="200" y2="200" stroke="currentColor" strokeOpacity=".12" />
-            <line x1={p.x} y1={p.y} x2="200" y2="200" className="lp-pulse-line" style={{ animationDelay: `${i * 0.35}s` }} />
-            <circle cx={p.x} cy={p.y} r="22" className={cn("lp-node", cyc.i === i && "lp-node-on")} />
-            <text x={p.x} y={p.y + 4} textAnchor="middle" className="lp-node-t">{p.e}</text>
-          </g>
-        ))}
-      </svg>
-      <div className="lp-hub-core"><img src="/assets/redline-logo-clear.png?v=2" alt="" /></div>
-    </div>
-  );
-}
-
-function Pipeline() {
+function Pipeline({ active, onPick }: { active: number; onPick: (i: number) => void }) {
   const ref = useScrollProgress<HTMLOListElement>(0.85, 0.35);
   return (
     <ol ref={ref} className="lp-pipe">
       <li className="lp-pipe-rail" aria-hidden="true"><i /></li>
       {PIPELINE.map(([k, eng, text], i) => (
-        <li key={k} className="lp-pipe-step" data-reveal style={d(i)}>
+        <li key={k} className={cn("lp-pipe-step", active === i && "lp-pipe-on")} data-reveal style={d(i)}
+          tabIndex={0} onMouseEnter={() => onPick(i)} onFocus={() => onPick(i)} onClick={() => onPick(i)}>
           <span className="lp-pipe-dot">{String(i + 1).padStart(2, "0")}</span>
           <div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{eng}</p><b className="mt-1 block text-lg text-foreground">{k}</b><p className="mt-1 text-sm text-muted-foreground">{text}</p></div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** V12 + chain of authority, one shared state: the chain steps through on its own until the visitor points at a step or a cylinder. */
+function HowItWorks() {
+  const [hold, setHold] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const cyc = useCycle<HTMLDivElement>(hold ? 1 : PIPELINE.length, 2600);
+  const selStage = CYLINDERS.find((c) => c.id === sel)?.stage;
+  const stage = selStage ?? cyc.i;
+  return (
+    <div ref={cyc.ref} className="mt-16 grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]" onMouseEnter={() => setHold(true)} onMouseLeave={() => { setHold(false); setSel(null); }}>
+      <EngineV12 stage={stage} sel={sel} onPick={(id) => { setSel(id); const st = CYLINDERS.find((c) => c.id === id)?.stage; if (st !== null && st !== undefined) cyc.setI(st); }} />
+      <Pipeline active={stage} onPick={(i) => { setSel(null); cyc.setI(i); }} />
+    </div>
   );
 }
 
@@ -456,7 +454,7 @@ export default function LandingPage() {
         {/* how it works: hub + chain of authority (reference video's orb + steps) */}
         <Section id="engines" className="lp-dots-bg">
           <Head badge="How it works" title="Many engines." dim="One clear chain of authority." lead="Evidence never grants permission, and ready is never the same as authorized — Redline keeps every field separate and every contradiction visible." />
-          <div className="mt-16 grid items-center gap-12 lg:grid-cols-2"><EngineHub /><Pipeline /></div>
+          <HowItWorks />
         </Section>
 
         {/* why Redline: ten challenges, compact */}

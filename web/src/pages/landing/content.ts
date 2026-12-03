@@ -57,7 +57,24 @@ export const PIPELINE: [string, string, string][] = [
   ["Permission", "Engine 6", "The final word on whether a trade is permitted. Ready is never the same as authorized."],
 ];
 
-export const HUB: string[] = ["E22", "E27", "E25", "E29", "E3", "E4", "E18", "E26", "E6"];
+/* The V12 in "How it works": twelve engines Redline reads. Bank A is the decision chain in order, bank B the
+ * evidence and tools around it. `stage` is the PIPELINE step the engine belongs to (null = outside the chain). */
+export interface Cylinder { id: string; name: string; text: string; stage: number | null }
+export const CYLINDERS: Cylinder[] = [
+  { id: "E22", name: "Structure", text: "The sole Elliott Wave authority — seven degrees, fib levels and invalidation.", stage: 0 },
+  { id: "E27", name: "Interpretation", text: "Reads Engine 22 in plain language. Read-only; it never overrides it.", stage: 1 },
+  { id: "E25", name: "Market health", text: "X-Ray breadth and participation across the whole market.", stage: 2 },
+  { id: "E29", name: "Market character", text: "The tactical state of each index — evidence, never permission.", stage: 2 },
+  { id: "E26", name: "Location", text: "Proposes where a setup sits and its geometry — a location, not a trade.", stage: 3 },
+  { id: "E6", name: "Permission", text: "The final word on whether a trade is permitted.", stage: 4 },
+  { id: "E3", name: "Confirmation", text: "Independent market evidence that never grants permission.", stage: 2 },
+  { id: "E4", name: "Confirmation", text: "A second independent read that never grants permission.", stage: 2 },
+  { id: "E16", name: "Premarket fibs", text: "Morning pullback bands and fib levels — a reference layer on the chart.", stage: null },
+  { id: "E17", name: "Bias pills", text: "The live ES bias across timeframes, pinned to the chart.", stage: null },
+  { id: "E18", name: "Liquidity map", text: "Where buy and sell liquidity sits, with its volume profile.", stage: null },
+  { id: "E8", name: "Paper journal", text: "Paper fills and results — never a real account.", stage: null },
+];
+export const HUB: string[] = CYLINDERS.map((c) => c.id);
 
 /* Secure data card: each line is a rule this app actually keeps (see CLAUDE.md rules 1, 4, 5, 6). */
 export const SECURITY: [string, string][] = [
