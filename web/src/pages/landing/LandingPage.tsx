@@ -8,7 +8,8 @@ import { cn } from "@/shared/lib/cn";
 import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, PIPELINE, SECURITY, VIEWS } from "./content";
 import HeroCluster from "./HeroCluster";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
-import { E29Widget, EsPrice, JournalWidget, LiveChart, WaveWidget, XrayWidget } from "./widgets";
+import { E29Widget, JournalWidget, WaveWidget, XrayWidget } from "./widgets";
+import PlatformChart from "./PlatformChart";
 import "./landing.css";
 
 /*
@@ -20,7 +21,6 @@ type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
 const n = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const d = (i: number) => ({ "--d": i } as CSSProperties);
-const EMAS = [20, 50];
 
 /* ------------------------------------------------------------------ shared parts */
 function Badge({ children }: { children: ReactNode }) {
@@ -204,7 +204,7 @@ function Frame({ id, className, children, i }: { id: (typeof VIEWS)[number]["id"
   const v = VIEWS.find((w) => w.id === id);
   return (
     <div className={cn("lp-frame lp-show", className)} data-reveal={id === "chart" ? undefined : ""} style={d(4 + i)}>
-      <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {v?.label}</span>{id === "chart" && <span className="ml-auto flex items-center gap-3"><span className="text-[10px] uppercase tracking-[0.2em]">ES</span><EsPrice /></span>}</div>
+      <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {v?.label}</span></div>
       <div className="lp-show-body">
         <div className="lp-pane-head"><b>{v?.title}</b><small>{v?.text}</small></div>
         <div className="lp-show-vis">{children}</div>
@@ -218,7 +218,7 @@ function Showcase({ x }: { x: Obj | null }) {
   const xr = useOnScreen<HTMLDivElement>(), wv = useOnScreen<HTMLDivElement>();
   return (
     <div className="lp-showcase mt-14 grid gap-5">
-      <div ref={tilt} className="lp-stage" data-reveal style={d(4)}><Frame id="chart" i={0} className="lp-show-chart"><LiveChart live emas={EMAS} count={140} /></Frame></div>
+      <div ref={tilt} className="lp-stage" data-reveal style={d(4)}><Frame id="chart" i={0} className="lp-show-chart"><PlatformChart /></Frame></div>
       <div ref={xr.ref}><Frame id="xray" i={1}><XrayWidget x={x} on={xr.on} /></Frame></div>
       <div ref={wv.ref}><Frame id="wave" i={2} className="lp-show-wave"><WaveWidget on={wv.on} /></Frame></div>
     </div>

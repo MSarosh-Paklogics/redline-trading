@@ -43,7 +43,7 @@ export const DISCLOSURE =
 
 /* Product views shown as live animated widgets (no screenshots). */
 export const VIEWS: { id: "chart" | "xray" | "wave"; label: string; title: string; text: string }[] = [
-  { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "Live ES candles with zones, shelves, Engine 18 liquidity, EMAs and 12 timeframes." },
+  { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "A snapshot of the chart terminal: ES candles with institutional and negotiated zones, acc/dist shelves, EMAs and volume." },
   { id: "xray", label: "Market X-Ray", title: "What thousands of stocks are doing", text: "Breadth, buying volume, distribution and all 11 sectors ranked — measured every hour." },
   { id: "wave", label: "Elliott Wave", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels and invalidation from Engine 22." },
 ];

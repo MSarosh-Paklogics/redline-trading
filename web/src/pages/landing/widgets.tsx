@@ -1,15 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import CandleChart, { type CandleChartHandle } from "@/components/chart/CandleChart";
-import { useLiveBars } from "@/hooks/useLiveBars";
-import { useOhlcQuery } from "@/queries/market/useOhlcQuery";
-import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
-import { upsertLive } from "@/shared/lib/aggregateBars";
 import { cn } from "@/shared/lib/cn";
-import type { Bar } from "@/shared/types/market";
-import { useReducedMotion } from "./motion";
 
 /*
- * Animated product widgets for the landing page, built from Redline's own components and live reads. Two are
+ * Animated product widgets for the landing page, built from Redline's own reads. Two are
  * labelled illustrations (the wave diagram and the journal timeline); everything else is the real backend reading.
  */
 type Obj = Record<string, unknown>;
@@ -17,46 +9,6 @@ const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.is
 const n = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const L = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v).replace(/_/g, " ").toUpperCase());
 const dir = (s: string) => (/BEAR|DOWN|SELL|WEAK|RISK.?OFF|DISTRIB|DETERIOR|PRESSURE/i.test(s) ? "down" : /BULL|UP|BUY|STRONG|RISK.?ON|ACCUM|IMPROV|RECOVER|HEALTHY/i.test(s) ? "up" : "warn");
-const NO_EMAS: number[] = [];
-
-/** Real ES 10m candles; `live` adds the Backend 2 stream so the newest candle moves in place. */
-export function LiveChart({ live = false, count = 110, emas = NO_EMAS }: { live?: boolean; count?: number; emas?: number[] }) {
-  const ohlc = useOhlcQuery("ES", "10m");
-  const ref = useRef<CandleChartHandle>(null);
-  const bars = useMemo(() => (ohlc.data ?? []).slice(-count), [ohlc.data, count]);
-  const series = useRef<Bar[]>([]);
-  series.current = bars;
-  useEffect(() => {
-    const id = requestAnimationFrame(() => ref.current?.showRange("all"));
-    return () => cancelAnimationFrame(id);
-  }, [bars]);
-  return (
-    <div className="lp-w-chart">
-      {bars.length > 1 ? <CandleChart ref={ref} bars={bars} tf="10m" showVolume={false} emaLengths={emas} bare /> : <p className="lp-w-empty">{ohlc.isError ? "UNAVAILABLE" : "LOADING"}</p>}
-      {live && <LiveFeed series={series} chart={ref} />}
-    </div>
-  );
-}
-
-function LiveFeed({ series, chart }: { series: React.RefObject<Bar[]>; chart: React.RefObject<CandleChartHandle | null> }) {
-  const onBar = useCallback((b: Bar) => {
-    series.current = upsertLive(series.current, b);
-    chart.current?.pushBar(series.current.find((x) => x.time === b.time) ?? b);
-  }, [series, chart]);
-  useLiveBars("ES", "10m", onBar);
-  return null;
-}
-
-export function EsPrice({ big = false }: { big?: boolean }) {
-  const q = useQuotesQuery(["ES"]).data?.[0];
-  const up = (q?.changePct ?? 0) >= 0;
-  return (
-    <span className="inline-flex items-baseline gap-2">
-      <b className={cn("rl-num text-foreground", big ? "text-2xl" : "text-sm")}>{q?.last != null ? q.last.toFixed(2) : "—"}</b>
-      <span className={cn("rl-num text-xs font-bold", q?.changePct == null ? "text-muted-foreground" : up ? "text-success" : "text-primary")}>{q?.changePct == null ? "—" : `${up ? "▲ +" : "▼ "}${q.changePct.toFixed(2)}%`}</span>
-    </span>
-  );
-}
 
 /** Market X-Ray in miniature: breadth and volume splits, health / distribution / sector tiles, and the 11 sectors
  *  ranked by hourly breadth. Every number is the live model's; missing values show "—". */
