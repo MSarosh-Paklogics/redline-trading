@@ -409,8 +409,8 @@ export default function LandingPage() {
           <div className="lp-hero-shade" aria-hidden="true" />
           <div className="lp-wrap relative grid items-center gap-12 pb-10 pt-36 lg:grid-cols-[1.15fr_1fr] lg:pt-44">
             <div>
-              <Words as="h1" accent className="lp-h1" text="See the market" dim="underneath the price." />
-              <p className="lp-lead" data-reveal style={d(5)}>Elliott Wave structure, market health, market character and your own trading process — connected in one signal-only cockpit, so every decision starts with context.</p>
+              <Words as="h1" accent className="lp-h1" text="Elliott Wave trading signals" dim="for ES futures." />
+              <p className="lp-lead" data-reveal style={d(5)}>Redline is a signal-only trading platform for ES and S&amp;P 500 traders. Elliott Wave structure, market breadth, market health and institutional zones on one live trading dashboard — so every trade idea starts with context.</p>
               <div className="mt-9 flex flex-wrap gap-3" data-reveal style={d(6)}>
                 <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
                 <a href="#engines" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> How it works</a>
