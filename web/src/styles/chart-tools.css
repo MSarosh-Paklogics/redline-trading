@@ -400,15 +400,15 @@
 /* Floating chart panels (Brian's Full Chart panels): drag by the bar, resize from the corner, minimise, close. */
 .cfp{position:absolute;z-index:7;display:flex;flex-direction:column;min-width:200px;border:1px solid #ffffff24;border-radius:12px;background:#060a14f2;backdrop-filter:blur(4px);box-shadow:0 14px 34px #000a;color:#e5e7eb;font:500 12px Arial,Helvetica,sans-serif;overflow:hidden}
 .cfp-blue{border-color:rgba(96,165,250,.45)}
-.cfp-yellow{border-color:rgba(250,204,21,.6)}
+.cfp-yellow{border-color:#fbbf24}
+.cfp-red{border-color:#ef4444}
+.cfp-green{border-color:#22c55e}
 .cfp-bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 4px;border-bottom:1px solid #ffffff14;cursor:grab;touch-action:none;user-select:none;background:rgba(30,64,175,.13)}
-.cfp-yellow .cfp-bar{background:rgba(113,63,18,.18)}
 .cfp.is-min .cfp-bar{border-bottom:0}
 .cfp-bar:active{cursor:grabbing}
 .cfp-grip{flex:none;color:#6b7482}
 .cfp-title{display:flex;flex-direction:column;min-width:0;flex:1}
 .cfp-title b{font-size:12.5px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;color:#60a5fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cfp-yellow .cfp-title b{color:#facc15}
 .cfp-title small{font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cfp-btn{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:7px;color:#8b95a5;cursor:pointer}
 .cfp-btn:hover{background:#ffffff14;color:#fff}
@@ -462,3 +462,25 @@
 .e25c-card em{font-style:normal;color:#64748b}
 .e25c-perm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .e25c-card small{font-size:9.5px;color:#94a3b8}
+
+/* Engine 29 Cross-Market Stress window (Brian's layout) */
+.e29{display:grid;gap:8px}
+.e29-tinies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+@container cfp (max-width:460px){.e29-tinies{grid-template-columns:repeat(2,minmax(0,1fr))}.e29-grid{grid-template-columns:1fr!important}}
+.e29-tiny{border:1px solid rgba(148,163,184,.22);border-radius:8px;padding:7px 8px;background:rgba(2,6,23,.48);min-width:0}
+.e29-tiny span{display:block;color:#94a3b8;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.04em}
+.e29-tiny b{display:block;margin-top:3px;font-size:12.5px;line-height:1.15;font-weight:900;text-transform:uppercase}
+.e29-box{border:1px solid rgba(148,163,184,.24);border-radius:9px;padding:8px 9px;background:rgba(2,6,23,.44);display:grid;gap:5px}
+.e29-box.blue{border-color:rgba(96,165,250,.3);background:rgba(30,64,175,.08)}
+.e29-box h5{color:#93c5fd;font-size:11px;font-weight:900;text-transform:uppercase}
+.e29-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.e29-kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.28}
+.e29-kv span{color:#94a3b8}
+.e29-kv b{font-weight:900;text-align:right;text-transform:uppercase}
+.e29-press{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.e29-press b{font-size:12px;font-weight:900}
+.e29-sub{color:#cbd5e1;font-size:11px;line-height:1.35}
+.e29-overall{border-top:1px solid rgba(148,163,184,.18);padding-top:7px;color:#cbd5e1;font-size:11px;line-height:1.35}
+.e29-overall strong{color:#f8fafc}
+.e29-overall b{font-weight:900}
+.e29-missing{color:#fbbf24;font-size:10px;line-height:1.3;font-weight:700}

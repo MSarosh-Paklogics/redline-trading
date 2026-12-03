@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import CandleChart, { CHART_DRAWN_EVENT, type CandleChartHandle } from "@/components/chart/CandleChart";
 import ChartCockpit from "@/components/chart/ChartCockpit";
 import Engine25Panel from "@/components/chart/indicators/Engine25Panel";
+import Engine29Panel from "@/components/chart/indicators/Engine29Panel";
 import { Engine25CompositeCard, useEngine25Composite } from "@/components/chart/indicators/Engine25Composite";
 import EnginePanel from "@/components/chart/EnginePanel";
 import IndicatorOverlay from "@/components/chart/indicators/Overlay";
@@ -235,6 +236,7 @@ export default function ChartPage() {
           {drawReady && <DrawingLayer />}
           <ChartCockpit live={symbol === "ES" && last ? last.close : null} />
           <Engine25Panel symbol={symbol} />
+          <Engine29Panel symbol={symbol} />
           <Engine25CompositeCard state={e25c} />
         </div>
         {prefs.engines && <EnginePanel />}
