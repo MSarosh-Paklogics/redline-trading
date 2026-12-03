@@ -200,6 +200,26 @@ function TickerRow({ symbols, reverse }: { symbols: readonly string[]; reverse?:
 }
 
 /* ------------------------------------------------------------------ one powerful interface */
+const STEPS = [
+  { n: "01", title: "Get the signal", text: "Redline's engines read breadth, market health and wave structure, and show you when conditions line up." },
+  { n: "02", title: "Plan the trade", text: "Entry, stop and targets with the risk / reward laid out — then practise it on paper first." },
+  { n: "03", title: "Trade it your way", text: "Place the trade with your own broker and review every result in your journal. Redline never places orders." },
+] as const;
+
+function Steps() {
+  return (
+    <ol className="lp-steps">
+      {STEPS.map((s, i) => (
+        <li key={s.n} className="lp-step" data-reveal style={d(3 + i)}>
+          <span className="lp-step-n">{s.n}</span>
+          <b>{s.title}</b>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Frame({ id, className, children, i }: { id: (typeof VIEWS)[number]["id"]; className?: string; children: ReactNode; i: number }) {
   const v = VIEWS.find((w) => w.id === id);
   return (
@@ -419,6 +439,7 @@ export default function LandingPage() {
         {/* all in one powerful interface */}
         <Section id="platform">
           <Head badge="One platform" title="All in one" dim="powerful interface." lead="The chart terminal, the market X-Ray and Elliott Wave structure — side by side, on real market data." />
+          <Steps />
           <Showcase x={x} />
         </Section>
 
