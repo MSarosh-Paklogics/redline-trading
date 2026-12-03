@@ -2,24 +2,20 @@
  * Landing page copy (client brief, refined from the earlier landing prototype). Every "planned" or "requires
  * verification" note is kept on purpose: the page must not promise results or present planned features as shipped.
  */
-export const CHALLENGES: { tag: string; title: string; question: string; how: string; text: string; note: string }[] = [
-  { tag: "Your edge", title: "Stop guessing. Trade a plan.", question: "Do you have a strategy with a measurable edge — or are you hoping the next trade works?", how: "Engine 22 + your strategy", text: "Track Elliott Wave structure, Fibonacci scenarios and the setups your strategy defines.", note: "Strategy workflows require validation." },
-  { tag: "The risk", title: "Protect your capital. Always.", question: "One oversized loss can erase weeks of progress. Do you know your risk before every trade?", how: "Invalidation context", text: "Structure-based invalidation and market warnings help inform a risk plan.", note: "Position-sizing tooling requires verification." },
-  { tag: "Emotions", title: "Don’t let emotion trade for you.", question: "Fear exits winners early. Greed holds losers too long. Who is making your decisions?", how: "Cockpit + market states", text: "Consistent market evidence and readiness states instead of impulse.", note: "Guidance supports — never replaces — discipline." },
-  { tag: "Structure", title: "Understand the structure first.", question: "Are you trading with the larger wave — or fighting a move you don’t understand?", how: "Engine 22 on your chart", text: "Seven wave degrees, Fibonacci levels and invalidations in chart context.", note: "Wave interpretations remain probabilistic." },
-  { tag: "The market", title: "See what price alone can’t tell you.", question: "Is the index strong — or are thousands of stocks quietly flashing warnings?", how: "Engine 25 + Engine 29", text: "Breadth, buying volume, distribution, sector strength and market character.", note: "Coverage and data freshness vary." },
-  { tag: "The journal", title: "Every trade has a story.", question: "If you aren’t recording decisions and results, how do you know what works?", how: "Trade journal", text: "Trades, outcomes and decisions recorded next to the strategy that produced them.", note: "Paper trading today; account reconciliation requires launch verification." },
-  { tag: "Learning", title: "Stop repeating the same mistakes.", question: "Your history holds valuable lessons. Are you actually using them?", how: "Your Strategy AI", text: "A private AI designed to study your methods and suggest testable improvements.", note: "Planned capability." },
-  { tag: "The entry", title: "Know when to strike — and when to wait.", question: "Is your setup confirmed, or are you entering because you’re afraid to miss out?", how: "Zones + confirmation", text: "Align entries with waves, negotiated zones and broad-market confirmation.", note: "Advisory guidance; no automated trading at launch." },
-  { tag: "The exit", title: "Don’t give back a winning trade.", question: "Do you have a clear exit plan — or do fear and hope decide?", how: "Targets + market pressure", text: "Watch targets, invalidation, opposing zones and shifts in market pressure.", note: "Exit guidance requires testing." },
-  { tag: "The size", title: "Survive the wrong trade.", question: "Could one oversized position seriously damage your account?", how: "Risk budget", text: "Relate stops and contract exposure to a defined risk budget.", note: "Sizing tools require verification." },
+export const CHALLENGES: { tag: string; title: string; how: string; text: string; note: string }[] = [
+  { tag: "Your edge", title: "Stop guessing. Trade a plan.", how: "Engine 22 + your strategy", text: "Elliott Wave structure, Fibonacci scenarios and the setups your strategy defines.", note: "Strategy workflows require validation." },
+  { tag: "The market", title: "See what price alone can’t tell you.", how: "Engine 25 + Engine 29", text: "Breadth, buying volume, distribution, sector strength and market character.", note: "Coverage and data freshness vary." },
+  { tag: "The entry", title: "Know when to strike — and when to wait.", how: "Zones + confirmation", text: "Entries aligned with waves, negotiated zones and broad-market confirmation.", note: "Advisory guidance; no automated trading." },
+  { tag: "The risk", title: "Protect your capital.", how: "Invalidation + risk budget", text: "Structure-based invalidation and market warnings inform stops and size.", note: "Sizing tools require verification." },
+  { tag: "Emotions", title: "Don’t let emotion trade for you.", how: "Cockpit + market states", text: "Consistent evidence and readiness states instead of impulse.", note: "Guidance supports — never replaces — discipline." },
+  { tag: "Learning", title: "Stop repeating the same mistakes.", how: "Journal + Strategy AI", text: "Every trade recorded next to its strategy, so the lessons are found and tested.", note: "Strategy AI is a planned capability." },
 ];
 
 export const CAPABILITIES: { id: string; tag: string; title: string; text: string; foot: string }[] = [
   { id: "e22", tag: "Engine 22", title: "Understand market structure.", text: "Multi-degree Elliott Wave analysis with Fibonacci context frames the bigger picture before you consider a setup.", foot: "Know where you are in the structure — not just where price is." },
   { id: "e25", tag: "Engine 25", title: "Measure market health.", text: "Breadth, buying and selling volume, distribution pressure and sector participation show what stands behind a move.", foot: "See whether the broad market supports the move." },
   { id: "e29", tag: "Engine 29", title: "Read market character.", text: "The bigger picture, current pressure, the fast shift and the ES parent move side by side, with plain-language reasons.", foot: "Diagnostic context, not a trade signal." },
-  { id: "chart", tag: "Professional chart", title: "Bring the analysis to price.", text: "A TradingView-grade chart with institutional and negotiated zones, Engine 18 liquidity, EMAs and a full drawing toolkit.", foot: "Visualize the analysis where decisions are made." },
+  { id: "chart", tag: "Professional chart", title: "Bring the analysis to price.", text: "A TradingView-grade chart with institutional and negotiated zones, Engine 18 liquidity, EMAs and twelve timeframes.", foot: "Visualize the analysis where decisions are made." },
   { id: "journal", tag: "Trade journal", title: "Account for every trade.", text: "Engine 8 paper trades and your own practice desk, with outcomes, timelines and review notes in one place.", foot: "Real-account reconciliation requires launch verification." },
   { id: "ai", tag: "Strategy intelligence", title: "A personal AI for each trader.", text: "A private workspace that studies your strategies, links results to market conditions and proposes refinements for your review.", foot: "Planned — never changes live rules on its own." },
 ];
@@ -47,7 +43,7 @@ export const DISCLOSURE =
 
 /* Product views shown as live animated widgets (no screenshots). */
 export const VIEWS: { id: "chart" | "xray" | "wave"; label: string; title: string; text: string }[] = [
-  { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "Live ES candles with zones, shelves, Engine 18 liquidity, EMAs, 12 timeframes and 48 drawing tools." },
+  { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "Live ES candles with zones, shelves, Engine 18 liquidity, EMAs and 12 timeframes." },
   { id: "xray", label: "Market X-Ray", title: "What thousands of stocks are doing", text: "Breadth, buying volume, distribution and all 11 sectors ranked — measured every hour." },
   { id: "wave", label: "Elliott Wave", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels and invalidation from Engine 22." },
 ];
@@ -63,11 +59,11 @@ export const PIPELINE: [string, string, string][] = [
 
 export const HUB: string[] = ["E22", "E27", "E25", "E29", "E3", "E4", "E18", "E26", "E6"];
 
-export const PRINCIPLES: [string, string][] = [
-  ["Signal-only", "Redline reads the market and never places, routes or simulates broker orders."],
-  ["Engines decide on the server", "The cockpit shows canonical engine output. It never recomputes or fills in a result."],
-  ["No fabricated numbers", "A missing reading shows “—” or UNAVAILABLE — never a zero or a guess."],
-  ["Contradictions stay visible", "When engines disagree you see both. Wave developing, ready and permitted are separate."],
-  ["Paper journal first", "Practice and Engine 8 paper trades. Real accounts stay locked until access rules are approved."],
-  ["No keys in the browser", "Broker and data credentials live only in the backend’s secret store."],
+/* Secure data card: each line is a rule this app actually keeps (see CLAUDE.md rules 1, 4, 5, 6). */
+export const SECURITY: [string, string][] = [
+  ["Keys never reach your browser", "Broker and data-provider credentials live only in the backend’s secret store."],
+  ["Nothing touches your account", "Signal-only: Redline never places, routes or simulates a broker order."],
+  ["Real accounts stay locked", "Account and position data stay hidden until sign-in and access rules are approved."],
+  ["Encrypted in transit", "Every market read travels over HTTPS from Redline’s own backend."],
+  ["No invented numbers", "A missing reading shows “—” or UNAVAILABLE — never a zero or a guess."],
 ];

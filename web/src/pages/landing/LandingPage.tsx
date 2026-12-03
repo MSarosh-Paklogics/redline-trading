@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Bot, Check, Eye, KeyRound, MessageSquare, Play, Server, ShieldCheck, Split, BookOpen, X as XIcon } from "lucide-react";
+import { ArrowUpRight, Bot, Check, Eye, KeyRound, Lock, MessageSquare, Play, Server, ShieldCheck, X as XIcon } from "lucide-react";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { useXrayQuery } from "@/services/market/xray.service";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
-import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, PIPELINE, PRINCIPLES, VIEWS } from "./content";
+import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, DISCLOSURE, HUB, PIPELINE, SECURITY, VIEWS } from "./content";
 import HeroCluster from "./HeroCluster";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
 import { E29Widget, EsPrice, JournalWidget, LiveChart, WaveWidget, XrayWidget } from "./widgets";
@@ -317,29 +317,49 @@ function Pipeline() {
   );
 }
 
-/* ------------------------------------------------------------------ trust */
-const PRINCIPLE_ICON = [ShieldCheck, Server, Eye, Split, BookOpen, KeyRound];
-function Trust() {
-  const cyc = useCycle<HTMLDivElement>(PRINCIPLES.length, 1600);
+/* ------------------------------------------------------------------ paper trading + secure data */
+const SECURE_ICON = [KeyRound, ShieldCheck, Lock, Server, Eye];
+function SecureList() {
+  const cyc = useCycle<HTMLUListElement>(SECURITY.length, 1600);
   return (
-    <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.4fr]">
-      <div className="flex flex-col items-start gap-5">
-        <Badge>Built on clear rules</Badge>
-        <Words text="Trust is designed in," dim="not added later." />
-        <div className="lp-emblem" data-reveal style={d(3)}><div className="lp-emblem-shield"><img src="/assets/redline-logo-clear.png?v=2" alt="" /></div></div>
-      </div>
-      <div ref={cyc.ref} className="lp-trust-grid">
-        {PRINCIPLES.map(([t, text], i) => {
-          const Icon = PRINCIPLE_ICON[i] ?? ShieldCheck;
-          return (
-            <div key={t} className={cn("lp-principle", cyc.i === i && "lp-principle-on")} data-reveal style={d(i % 2)}>
-              <span className="lp-p-ic"><Icon className="h-4 w-4" /></span>
-              <b className="mt-4 block text-foreground">{t}</b>
-              <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
-            </div>
-          );
-        })}
-      </div>
+    <ul ref={cyc.ref} className="lp-secure">
+      {SECURITY.map(([t, text], i) => {
+        const Icon = SECURE_ICON[i] ?? ShieldCheck;
+        return (
+          <li key={t} className={cn(cyc.i === i && "lp-secure-on")}>
+            <span className="lp-p-ic"><Icon className="h-4 w-4" /></span>
+            <div><b className="block text-sm text-foreground">{t}</b><p className="mt-0.5 text-[13px] text-muted-foreground">{text}</p></div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PaperSecure() {
+  const paper = useOnScreen<HTMLElement>();
+  return (
+    <div className="mt-14 grid gap-5 lg:grid-cols-2">
+      <article ref={paper.ref} onPointerMove={spot} className="lp-feature" data-reveal>
+        <div className="relative z-10">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Paper trading</p>
+          <h3 className="mt-2 text-xl font-bold text-foreground">Practice before you risk a dollar.</h3>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Take every setup as a paper trade first. Engine 8 records the entry, stop, target and outcome in points, next to the strategy that produced it — no broker, no real money.</p>
+        </div>
+        <div className="lp-feature-vis"><JournalWidget on={paper.on} /></div>
+        <p className="relative z-10 text-[11px] text-muted-foreground">Real-account trading stays locked until access rules are approved.</p>
+      </article>
+      <article onPointerMove={spot} className="lp-feature" data-reveal style={d(1)}>
+        <div className="relative z-10 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Secure data</p>
+            <h3 className="mt-2 text-xl font-bold text-foreground">Your data and accounts stay protected.</h3>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Redline reads the market. It never holds your keys and never touches your brokerage account.</p>
+          </div>
+          <div className="lp-emblem lp-emblem-sm" aria-hidden="true"><div className="lp-emblem-shield"><img src="/assets/redline-logo-clear.png?v=2" alt="" /></div></div>
+        </div>
+        <div className="lp-feature-vis"><SecureList /></div>
+      </article>
     </div>
   );
 }
@@ -371,8 +391,7 @@ export default function LandingPage() {
           <div className="lp-hero-shade" aria-hidden="true" />
           <div className="lp-wrap relative grid items-center gap-12 pb-10 pt-36 lg:grid-cols-[1.15fr_1fr] lg:pt-44">
             <div>
-              <Badge>Introducing Redline · built on the Frye engines</Badge>
-              <Words as="h1" accent className="lp-h1 mt-6" text="See the market" dim="underneath the price." />
+              <Words as="h1" accent className="lp-h1" text="See the market" dim="underneath the price." />
               <p className="lp-lead" data-reveal style={d(5)}>Elliott Wave structure, market health, market character and your own trading process — connected in one signal-only cockpit, so every decision starts with context.</p>
               <div className="mt-9 flex flex-wrap gap-3" data-reveal style={d(6)}>
                 <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
@@ -386,7 +405,7 @@ export default function LandingPage() {
               <Stat value={n(o(x?.hourly).scanned)} label="Stocks scanned each hour" />
               <Stat value={11} label="Sectors measured" />
               <Stat value={7} label="Wave degrees" />
-              <Stat value={48} label="Drawing tools" />
+              <Stat value={HUB.length} label="Engines connected" />
             </div>
           </div>
         </section>
@@ -406,11 +425,10 @@ export default function LandingPage() {
         {/* everything you need (reference video's 2x2 feature cards) */}
         <Section id="features">
           <Head badge="The Redline engines" title="Everything you need" dim="to read the market." center={false} />
-          <div className="mt-14 grid gap-5 md:grid-cols-2">
+          <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             <FeatureCard i={0} tag={cap("e22").tag} title={cap("e22").title} text={cap("e22").text} foot={cap("e22").foot}>{(on) => <DegreeLadder on={on} />}</FeatureCard>
             <FeatureCard i={1} tag={cap("e25").tag} title={cap("e25").title} text={cap("e25").text} foot={cap("e25").foot}>{() => <BreadthField x={x} />}</FeatureCard>
             <FeatureCard i={2} tag={cap("e29").tag} title={cap("e29").title} text={cap("e29").text} foot={cap("e29").foot}>{(on) => <E29Widget x={x} on={on} />}</FeatureCard>
-            <FeatureCard i={3} tag={cap("journal").tag} title={cap("journal").title} text={cap("journal").text} foot={cap("journal").foot}>{(on) => <JournalWidget on={on} />}</FeatureCard>
           </div>
         </Section>
 
@@ -422,7 +440,7 @@ export default function LandingPage() {
 
         {/* why Redline: ten challenges, compact */}
         <Section id="why">
-          <Head badge="The Redline advantage" title="Ten challenges every trader faces." dim="One connected platform." center={false} />
+          <Head badge="The Redline advantage" title="Six challenges every trader faces." dim="One connected platform." center={false} />
           <div className="lp-why-grid mt-12">
             {CHALLENGES.map((c, i) => (
               <article key={c.tag} className="lp-why" data-reveal style={d(i % 2)} onPointerMove={spot}>
@@ -453,7 +471,10 @@ export default function LandingPage() {
         </Section>
 
         {/* trust (reference video's security block) */}
-        <Section><Trust /></Section>
+        <Section id="paper">
+          <Head badge="Paper trading · Secure data" title="Practice safely." dim="Your data stays yours." />
+          <PaperSecure />
+        </Section>
 
         {/* AI */}
         <Section id="ai">
