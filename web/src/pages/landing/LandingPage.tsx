@@ -159,12 +159,12 @@ function HeroVideo() {
   );
 }
 
-function Stat({ value, label, live }: { value: number | null; label: string; live?: boolean }) {
+function Stat({ value, label }: { value: number | null; label: string }) {
   const c = useCountUp(value);
   return (
     <div className="lp-stat">
       <b ref={c.ref} className="lp-stat-num">{c.value === null ? "—" : c.value.toLocaleString("en-US")}</b>
-      <span>{label}{live && <i className="lp-live-dot" />}</span>
+      <span>{label}</span>
     </div>
   );
 }
@@ -200,34 +200,27 @@ function TickerRow({ symbols, reverse }: { symbols: readonly string[]; reverse?:
 }
 
 /* ------------------------------------------------------------------ one powerful interface */
-function Console({ x }: { x: Obj | null }) {
-  const tilt = useScrollProgress<HTMLDivElement>(1, 0.2);
-  const cyc = useCycle<HTMLDivElement>(VIEWS.length, 7000);
+function Frame({ id, className, children, i }: { id: (typeof VIEWS)[number]["id"]; className?: string; children: ReactNode; i: number }) {
+  const v = VIEWS.find((w) => w.id === id);
   return (
-    <div ref={cyc.ref} className="relative mt-14">
-      <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Redline views" data-reveal style={d(4)}>
-        {VIEWS.map((v, i) => (
-          <button key={v.id} role="tab" aria-selected={cyc.i === i} onClick={() => cyc.setI(i)} className={cn("lp-tab", cyc.i === i && "lp-tab-on")}>
-            {v.label}{cyc.i === i && !cyc.reduced && cyc.visible && <i className="lp-tab-bar" key={i} />}
-          </button>
-        ))}
+    <div className={cn("lp-frame lp-show", className)} data-reveal={id === "chart" ? undefined : ""} style={d(4 + i)}>
+      <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {v?.label}</span>{id === "chart" && <span className="ml-auto flex items-center gap-3"><span className="text-[10px] uppercase tracking-[0.2em]">ES</span><EsPrice /></span>}</div>
+      <div className="lp-show-body">
+        <div className="lp-pane-head"><b>{v?.title}</b><small>{v?.text}</small></div>
+        <div className="lp-show-vis">{children}</div>
       </div>
-      <div ref={tilt} className="lp-stage" data-reveal style={d(5)}>
-        <div className="lp-frame lp-console">
-          <div className="lp-frame-bar"><i /><i /><i /><span>REDLINE · {VIEWS[cyc.i]?.label}</span><span className="ml-auto flex items-center gap-3"><span className="text-[10px] uppercase tracking-[0.2em]">ES</span><EsPrice /><i className="lp-live-dot" /></span></div>
-          <div className="lp-console-body">
-            {VIEWS.map((v, i) => {
-              const on = cyc.i === i && cyc.visible;
-              return (
-                <div key={v.id} className={cn("lp-pane", cyc.i === i && "lp-pane-on")} aria-hidden={cyc.i !== i}>
-                  <div className="lp-pane-head"><b>{v.title}</b><small>{v.text}</small></div>
-                  <div className="lp-pane-body">{v.id === "chart" ? <LiveChart live emas={EMAS} count={140} /> : v.id === "xray" ? <XrayWidget x={x} on={on} /> : <WaveWidget on={on} />}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+    </div>
+  );
+}
+
+function Showcase({ x }: { x: Obj | null }) {
+  const tilt = useScrollProgress<HTMLDivElement>(1, 0.2);
+  const xr = useOnScreen<HTMLDivElement>(), wv = useOnScreen<HTMLDivElement>();
+  return (
+    <div className="lp-showcase mt-14 grid gap-5">
+      <div ref={tilt} className="lp-stage" data-reveal style={d(4)}><Frame id="chart" i={0} className="lp-show-chart"><LiveChart live emas={EMAS} count={140} /></Frame></div>
+      <div ref={xr.ref}><Frame id="xray" i={1}><XrayWidget x={x} on={xr.on} /></Frame></div>
+      <div ref={wv.ref}><Frame id="wave" i={2} className="lp-show-wave"><WaveWidget on={wv.on} /></Frame></div>
     </div>
   );
 }
@@ -390,7 +383,7 @@ export default function LandingPage() {
           </div>
           <div className="lp-wrap relative pb-16">
             <div className="lp-hero-stats" data-reveal style={d(8)}>
-              <Stat value={n(o(x?.hourly).scanned)} label="Stocks scanned each hour" live />
+              <Stat value={n(o(x?.hourly).scanned)} label="Stocks scanned each hour" />
               <Stat value={11} label="Sectors measured" />
               <Stat value={7} label="Wave degrees" />
               <Stat value={48} label="Drawing tools" />
@@ -400,14 +393,14 @@ export default function LandingPage() {
 
         {/* markets Redline reads (reference video's coin rows) */}
         <section className="lp-ticker">
-          <div className="lp-wrap mb-8 text-center"><p className="lp-h3">Every market Redline reads, <span className="lp-dim">live</span></p></div>
+          <div className="lp-wrap mb-8 text-center"><p className="lp-h3">Every market <span className="lp-dim">Redline reads</span></p></div>
           <TickerRow symbols={ROW_A} /><TickerRow symbols={ROW_B} reverse />
         </section>
 
         {/* all in one powerful interface */}
         <Section id="platform">
-          <Head badge="One platform" title="All in one" dim="powerful interface." lead="The chart terminal, the market X-Ray and the strategy section — running on real data, right here." />
-          <Console x={x} />
+          <Head badge="One platform" title="All in one" dim="powerful interface." lead="The chart terminal, the market X-Ray and Elliott Wave structure — side by side, on real market data." />
+          <Showcase x={x} />
         </Section>
 
         {/* everything you need (reference video's 2x2 feature cards) */}

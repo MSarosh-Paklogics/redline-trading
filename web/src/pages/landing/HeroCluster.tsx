@@ -51,7 +51,7 @@ export default function HeroCluster({ x }: { x: Obj | null }) {
   return (
     <div ref={ref} className="lp-panel">
       <div className="lp-panel-top">
-        <span className="flex items-center gap-2"><i className="lp-live-dot !ml-0" />Live market read</span>
+        <span>Market read</span>
         <span>{at && !Number.isNaN(at.getTime()) ? `Updated ${at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}` : "—"}</span>
       </div>
       <div className="lp-panel-price">

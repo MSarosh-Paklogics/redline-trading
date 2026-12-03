@@ -58,27 +58,51 @@ export function EsPrice({ big = false }: { big?: boolean }) {
   );
 }
 
-/** Market X-Ray in miniature: the 11 sector bars grow when shown. */
+/** Market X-Ray in miniature: breadth and volume splits, health / distribution / sector tiles, and the 11 sectors
+ *  ranked by hourly breadth. Every number is the live model's; missing values show "—". */
 export function XrayWidget({ x, on = true }: { x: Obj | null; on?: boolean }) {
   const cards = (o(x?.sectorCards)["1H"] as { sector: string; breadth: number | null }[] | undefined) ?? [];
   const groups = o(o(x?.sectorGroups)["1H"]);
   const inG = (k: string, s: string) => Array.isArray(groups[k]) && (groups[k] as string[]).includes(s);
-  const hb = o(x?.hourly), adv = n(hb.up), dec = n(hb.down), tot = adv !== null && dec !== null ? adv + dec : null, pct = tot ? ((adv as number) / tot) * 100 : null;
-  const list = cards.length ? cards : Array.from({ length: 11 }, (_, i) => ({ sector: `—${i}`, breadth: null }));
+  const hb = o(x?.hourly), h = o(x?.headline), dist = o(x?.distribution), sec = o(x?.sectors);
+  const adv = n(hb.up), dec = n(hb.down), tot = adv !== null && dec !== null ? adv + dec : null, pct = tot ? ((adv as number) / tot) * 100 : null;
+  const buyV = n(hb.buyVolume), health = n(h.score), dRaw = n(dist.raw), strong = n(sec.strong), weak = n(sec.weak);
+  const rows = [...cards].sort((a, b) => (b.breadth ?? -1) - (a.breadth ?? -1));
+  const fmt = (v: number | null) => (v === null ? "—" : v.toLocaleString("en-US"));
+  const tone = (v: number | null, invert = false) => (v === null ? "" : (invert ? v <= 45 : v >= 55) ? "lp-up" : (invert ? v >= 55 : v <= 45) ? "lp-down" : "lp-warn");
   return (
-    <div className={cn("lp-w-xray", on && "lp-on")}>
-      <div className="flex items-end justify-between">
-        <div><small className="lp-w-k">Stocks advancing · 1H</small><b className="rl-num block text-3xl text-success">{pct === null ? "—" : `${Math.round(pct)}%`}</b></div>
-        <div className="text-right"><small className="lp-w-k">Declining</small><b className="rl-num block text-3xl text-primary">{pct === null ? "—" : `${Math.round(100 - pct)}%`}</b></div>
-      </div>
-      <div className="lp-w-split"><i style={{ width: `${pct ?? 50}%` }} /></div>
-      <div className="lp-w-sectors">
-        {list.map((s, i) => (
-          <div key={s.sector} title={s.sector}>
-            <div className="lp-w-col"><i className={inG("strong", s.sector) ? "bg-success" : inG("weak", s.sector) ? "bg-primary" : "bg-highlight/80"} style={{ height: `${s.breadth === null ? 3 : Math.max(3, Math.min(100, s.breadth))}%`, transitionDelay: `${i * 60}ms` }} /></div>
-            <small>{s.sector.startsWith("—") ? "" : s.sector.replace(/^(Information|Communication|Consumer|Health|Real)\s/, "").slice(0, 4)}</small>
+    <div className={cn("lp-xr", on && "lp-on")}>
+      <div className="lp-xr-left">
+        <div className="lp-xr-split">
+          <div className="flex items-end justify-between gap-3">
+            <div><small className="lp-w-k">Advancing · 1H</small><b className="rl-num text-success">{pct === null ? "—" : `${Math.round(pct)}%`}</b><span>{fmt(adv)} stocks</span></div>
+            <div className="text-right"><small className="lp-w-k">Declining</small><b className="rl-num text-primary">{pct === null ? "—" : `${Math.round(100 - pct)}%`}</b><span>{fmt(dec)} stocks</span></div>
           </div>
-        ))}
+          <div className="lp-w-split"><i style={{ width: `${pct ?? 50}%` }} /></div>
+        </div>
+        <div className="lp-xr-split">
+          <div className="flex items-baseline justify-between gap-3"><small className="lp-w-k">Buying volume · 1H</small><b className="rl-num text-base text-foreground">{buyV === null ? "—" : `${Math.round(buyV)}% buy · ${Math.round(100 - buyV)}% sell`}</b></div>
+          <div className="lp-w-split"><i style={{ width: `${buyV ?? 50}%` }} /></div>
+        </div>
+        <div className="lp-xr-tiles">
+          <div className={tone(health)}><small>Market health</small><b className="rl-num">{health === null ? "—" : Math.round(health)}</b><span>{L(h.label)}</span></div>
+          <div className={tone(dRaw, true)}><small>Distribution</small><b className="rl-num">{dRaw === null ? "—" : `${Math.round(dRaw)}%`}</b><span>4H selling pressure</span></div>
+          <div className={strong === null || weak === null ? "" : strong > weak ? "lp-up" : weak > strong ? "lp-down" : "lp-warn"}><small>Sectors</small><b className="rl-num">{strong === null ? "—" : `${strong} / ${weak ?? "—"}`}</b><span>strong / weak</span></div>
+        </div>
+      </div>
+      <div className="lp-xr-board">
+        <div className="lp-xr-head"><small className="lp-w-k">Sectors by breadth · 1H</small><small className="lp-w-k">% advancing</small></div>
+        {rows.length ? rows.map((s, i) => {
+          const g = inG("strong", s.sector) ? "lp-up" : inG("weak", s.sector) ? "lp-down" : "lp-warn";
+          return (
+            <div key={s.sector} className={cn("lp-xr-row", g)} style={{ transitionDelay: `${i * 50}ms` }}>
+              <span className="lp-xr-name">{s.sector}</span>
+              <span className="lp-xr-track"><i style={{ width: `${s.breadth === null ? 0 : Math.max(2, Math.min(100, s.breadth))}%`, transitionDelay: `${i * 50}ms` }} /><em /></span>
+              <b className="rl-num">{s.breadth === null ? "—" : `${Math.round(s.breadth)}%`}</b>
+            </div>
+          );
+        }) : <p className="text-sm text-muted-foreground">Sector breadth unavailable right now.</p>}
+        <p className="lp-xr-legend"><i className="lp-up" />strong <i className="lp-warn" />mixed <i className="lp-down" />weak <span>· line = 50%</span></p>
       </div>
     </div>
   );

@@ -48,8 +48,8 @@ export const DISCLOSURE =
 /* Product views shown as live animated widgets (no screenshots). */
 export const VIEWS: { id: "chart" | "xray" | "wave"; label: string; title: string; text: string }[] = [
   { id: "chart", label: "Chart terminal", title: "A professional chart with the engines on it", text: "Live ES candles with zones, shelves, Engine 18 liquidity, EMAs, 12 timeframes and 48 drawing tools." },
-  { id: "xray", label: "Market X-Ray", title: "What thousands of stocks are doing", text: "Advancing vs declining and all 11 sectors, measured every hour." },
-  { id: "wave", label: "Strategy section", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels and invalidation from Engine 22." },
+  { id: "xray", label: "Market X-Ray", title: "What thousands of stocks are doing", text: "Breadth, buying volume, distribution and all 11 sectors ranked — measured every hour." },
+  { id: "wave", label: "Elliott Wave", title: "Structure before the setup", text: "Seven Elliott Wave degrees, fib levels and invalidation from Engine 22." },
 ];
 
 /* Order of authority, as the backend defines it: evidence never grants permission, ready is not authorized. */
