@@ -37,3 +37,10 @@ React shell (its own sidebar is hidden there). Every page keeps working while it
 ## Rules carried over (repo CLAUDE.md)
 Signal-only, engine decisions stay on the server, paper journal only, only mounted GET read routes,
 no secrets in the frontend, keep Redline's own look, never label demo data as live.
+
+## Superseding note (2026-12-03)
+
+The 2026-12-01 "No login / user management" decision above is superseded: customer authentication and user
+management is now the owner's priority (RL-013). It does not add an admin UI, billing or any market mutation.
+Implementation is still pending. The page status table above is also historical. Current records:
+[../../docs/DECISIONS.md](../../docs/DECISIONS.md), [../../docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).

@@ -1,54 +1,22 @@
-# React + TypeScript + Vite
+# Redline web (React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Rules: [../CLAUDE.md](../CLAUDE.md), [CLAUDE.md](CLAUDE.md). Design: [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md),
+[../docs/API.md](../docs/API.md). Current work: [../docs/STATUS.md](../docs/STATUS.md).
 
-Currently, two official plugins are available:
+## Setup
+Node (baseline run on 24.13.0) and pnpm 12.25.1, the version Vercel pins.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npx -y pnpm@12.25.1 install --frozen-lockfile   # in web/; never regenerate the lockfile without approval
+npx -y pnpm@12.25.1 run typecheck               # also: lint, build, dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Build config (public values only, see `.env.example`): `VITE_FRYE_API_URL`, `VITE_STREAM_BASE`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+`dev` serves on port 5173 and proxies `/stream` and `/engine18/live` to **live** Frye services; pages also read
+live Frye REST.
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
+## Customer auth integration
+Not implemented. The synthetic workflow (`pnpm synthetic --react-port 5173 --capture-mail` in the backend) needs
+the configuration changes listed in STATUS first: loopback binding, strict port, `VITE_REDLINE_API_URL` and
+blocking of live market calls.
