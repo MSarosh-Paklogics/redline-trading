@@ -20,6 +20,10 @@ import XRayPage from "@/pages/xray/XRayPage";
 import LandingPage from "@/pages/landing/LandingPage";
 import AccountPage from "@/pages/account/AccountPage";
 import LoginPage from "@/pages/auth/LoginPage";
+import InvitePage from "@/pages/auth/InvitePage";
+import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage";
+import ResetPasswordPage from "@/pages/auth/ResetPasswordPage";
+import TwoStepPage from "@/pages/auth/TwoStepPage";
 import ProtectedLayout from "@/layouts/ProtectedLayout";
 import { SYNTHETIC } from "@/app/config/redline";
 
@@ -52,6 +56,12 @@ export const router = createBrowserRouter([
   // Public landing page, outside the app shell (client brief 2026-12-02).
   { path: ROUTES.ROOT, element: <LandingPage /> },
   // Customer auth is wired in synthetic mode only; the deployed route policy stays unchanged until the owner approves it.
-  ...(SYNTHETIC ? [{ path: "/login", element: <LoginPage /> }, { element: <ProtectedLayout />, children: [shell] }] : [shell]),
+  ...(SYNTHETIC ? [
+    { path: "/login", element: <LoginPage /> },
+    { path: "/invite", element: <InvitePage /> },
+    { path: "/forgot-password", element: <ForgotPasswordPage /> },
+    { path: "/reset-password", element: <ResetPasswordPage /> },
+    { path: "/security/two-step", element: <TwoStepPage /> },
+    { element: <ProtectedLayout />, children: [shell] }] : [shell]),
   { path: "*", element: <NotFoundPage /> },
 ]);

@@ -18,7 +18,7 @@ const REFRESH_CAP = 5; // network refreshes per tab per minute: stops loops
 const EXPIRY_MARGIN = 10_000;
 
 export type Status = "loading" | "anonymous" | "authenticated" | "failed" | "unsupported";
-export type Notice = "session-ended" | "outcome-unknown" | "logout-unconfirmed" | null;
+export type Notice = "session-ended" | "outcome-unknown" | "logout-unconfirmed" | "reauthenticate" | null;
 export interface AuthState { status: Status; user: User | null; session: SessionInfo | null; notice: Notice }
 
 interface Meta { gen: string; state: "active" | "none"; pending: boolean }
@@ -176,8 +176,14 @@ export function createSession(deps: Deps) {
     return ensuring;
   }
 
-  /** Returns the generation the read belongs to, so a caller can fence what it does with the result. */
-  async function authed(path: AuthPath): Promise<{ data: unknown; started: string }> {
+  type Write = { method: "POST" | "PATCH" | "DELETE"; body: object };
+
+  /**
+   * Returns the generation the request belongs to, so a caller can fence what it does with the result. A read is
+   * retried once after a coordinated refresh; a write never is: it may have been applied, so a 401 only refreshes
+   * and the caller reports the failure.
+   */
+  async function authed(path: AuthPath, req?: Write): Promise<{ data: unknown; started: string }> {
     sync();
     const started = gen;
     const check = () => {
@@ -189,7 +195,7 @@ export function createSession(deps: Deps) {
       check();
       const used = token!.value;
       try {
-        const data = await call(path, { method: "GET", token: used });
+        const data = await call(path, req ? { ...req, token: used } : { method: "GET", token: used });
         check();
         return { data, started };
       } catch (e) {
@@ -201,11 +207,49 @@ export function createSession(deps: Deps) {
         }
         await ensure(used);
         check();
+        if (req) throw e;
       }
     }
   }
 
   const authedGet = async (path: AuthPath) => (await authed(path)).data;
+  const authedWrite = async (path: AuthPath, method: Write["method"], body: object) => (await authed(path, { method, body })).data;
+
+  /** Operations that need no session and set no cookie (invitation accept, forgot password, restricted enrollment start). */
+  const publicPost = (path: AuthPath, body: object) => call(path, { method: "POST", body });
+
+  /**
+   * An operation the backend answers by revoking every session of the account (password change or reset, MFA
+   * confirm, cancel or recovery). It runs under the cookie lock like logout-all. A confirmed success ends this
+   * browser's session in every tab, because the refresh cookie is no longer valid; a certain refusal keeps it; an
+   * unknown outcome ends it too (fail safe) and is never retried. `bearer` ties the call to the signed-in generation.
+   */
+  function sessionEnding<T>(path: AuthPath, body: object, bearer: boolean): Promise<T> {
+    const intended = gen;
+    return locks.request(LOCK_NAME, async () => {
+      sync();
+      const m = current();
+      if (bearer && (m.gen !== intended || m.state !== "active")) throw new StaleSessionError();
+      if (m.pending) {
+        invalidate("outcome-unknown");
+        throw new StaleSessionError();
+      }
+      const active = m.state === "active";
+      if (bearer && !fresh()) await refreshLocked();
+      if (active) write({ ...m, pending: true });
+      let data: unknown;
+      try {
+        data = await call(path, { method: "POST", body, token: bearer ? token!.value : undefined });
+      } catch (e) {
+        if (bearer && e instanceof RedlineError && e.status === 401) invalidate("session-ended");
+        else if (refused(e)) { if (active) write(m); }
+        else if (active) invalidate("outcome-unknown");
+        throw e;
+      }
+      if (active) invalidate("reauthenticate");
+      return data as T;
+    });
+  }
 
   async function loadMe() {
     const { data, started } = await authed("/api/v1/auth/me");
@@ -352,6 +396,9 @@ export function createSession(deps: Deps) {
     logout,
     logoutAll,
     authedGet,
+    authedWrite,
+    publicPost,
+    sessionEnding,
   };
 }
 

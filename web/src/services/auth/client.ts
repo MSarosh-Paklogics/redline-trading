@@ -8,7 +8,20 @@ export type AuthPath =
   | "/api/v1/auth/refresh"
   | "/api/v1/auth/logout"
   | "/api/v1/auth/logout-all"
-  | "/api/v1/auth/me";
+  | "/api/v1/auth/me"
+  | "/api/v1/auth/sessions"
+  | `/api/v1/auth/sessions/${string}`
+  | "/api/v1/auth/mfa/recover"
+  | "/api/v1/auth/mfa/enroll/start"
+  | "/api/v1/auth/mfa/enroll/confirm"
+  | "/api/v1/auth/mfa/enroll/cancel"
+  | "/api/v1/auth/password/change"
+  | "/api/v1/auth/password/forgot"
+  | "/api/v1/auth/password/reset"
+  | "/api/v1/auth/invitations/accept"
+  | "/api/v1/users/me"
+  | "/api/v1/users/me/profile"
+  | "/api/v1/users/me/preferences";
 
 export class RedlineError extends Error {
   status: number;
@@ -25,7 +38,7 @@ export class RedlineError extends Error {
   }
 }
 
-export interface CallOptions { method: "GET" | "POST"; token?: string | undefined; body?: object }
+export interface CallOptions { method: "GET" | "POST" | "PATCH" | "DELETE"; token?: string | undefined; body?: object }
 export type Call = (path: AuthPath, options: CallOptions) => Promise<unknown>;
 
 export function createCall(origin: string, fetchImpl: typeof fetch = (i, o) => fetch(i, o)): Call {
