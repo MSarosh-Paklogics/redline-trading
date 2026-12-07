@@ -10,11 +10,12 @@ const tabs = [];
 const open = async (name, init, url) => { const t = await Tab.open(b, null, { name, init }); tabs.push(t); if (url) await t.go(url); return t; };
 const wait = async (f, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await f()) return true; await sleep(30); } return false; };
 const fresh = async () => { b.close(); await sleep(2500); b = await launch(port); };
+const ONLY_R13 = process.argv.includes('--r13'); // skip R10/R11 (they use many sign-ins; the backend allows 20 per address per 15 minutes)
 const metaOf = async (t) => JSON.parse((await t.meta()) ?? 'null');
 
 // ---- R10: the sign-out was meant for user X; before it gets the Web Lock another tab signs in as user Y.
 // S is a stale tab (still shows the login form: it never receives broadcasts or storage events). B shows X and follows Y by broadcast.
-for (let i = 0; i < 2; i++) {
+for (let i = 0; i < (ONLY_R13 ? 0 : 2); i++) {
   await fresh();
   const X = U[`u${5 + 2 * i}`], Y = U[`u${6 + 2 * i}`];
   const S = await open(`S${i}`, { bcRecv: 'drop', noStorageEvents: true }, APP + '/login');
@@ -39,7 +40,7 @@ for (let i = 0; i < 2; i++) {
 
 // ---- R11: tab A's session is declared dead (second 401) while tab B's refresh is in flight.
 await fresh();
-{
+if (!ONLY_R13) {
   const u = U.u12;
   const A = await open('A', undefined, APP + '/overview');
   await A.signIn(u); await A.waitText(/Reload identity/);
@@ -68,6 +69,28 @@ await fresh();
   rec('R11', 'no refresh after the invalidation, every refresh answered 200 (no spent cookie replayed)', A.count(/auth\/refresh/) === 1 && B.count(/auth\/refresh/) === 1 && [...A.statuses(/auth\/refresh/), ...B.statuses(/auth\/refresh/)].every((s) => s === 200));
   console.log('\n--- R11 chronology (sanitized; holds are INJECTED) ---');
   for (const l of await chronology([A, B], { only: /^(lock-|net-send|net-resp|net-set|fault)/, since })) console.log(l);
+}
+// ---- R13: retry after a failed identity load, with a missed account switch. A never receives broadcasts or storage events.
+await fresh();
+{
+  const X = U.u9, Y = U.u10;
+  const A = await open('A13', { bcRecv: 'drop', noStorageEvents: true }, APP + '/overview');
+  await A.signIn(X); await A.waitText(/Reload identity/);
+  const f = await A.fault(/auth\/me(\?|$)/, { status: 503, code: 'SERVICE_UNAVAILABLE' }, { times: 1 });
+  await A.send('Page.reload'); // restore: real refresh, identity read answered 503 (INJECTED)
+  rec('R13', 'A: identity load failed (503 INJECTED), retry offered, token still held in memory', (await A.waitText(/Could not confirm your session/, 15000).then(() => true, () => false)) && f.hits === 1);
+  const B = await open('B13', undefined, APP + '/overview');
+  await B.waitText(new RegExp(X.email), 15000);
+  await B.click('Account'); await B.waitText(/Sign out everywhere/); await B.click('Sign out'); await B.waitText(/Sign in to Redline/);
+  await B.signIn(Y); // the replacement account; A is told nothing
+  A.resetCounts();
+  const seen = []; const watch = setInterval(() => A.text().then((t) => seen.push(t), () => {}), 20);
+  await A.click('Try again');
+  const ok = await A.waitText(new RegExp(Y.email), 15000).then(() => true, () => false);
+  await sleep(800); clearInterval(watch);
+  rec('R13', 'explicit retry shows the replacement account (REAL backend)', ok);
+  rec('R13', 'the previous customer was never displayed after the retry', seen.every((t) => !t.includes(X.email)));
+  rec('R13', 'the old token was not reused: the retry took a refresh with the current cookie (1 refresh, 200)', A.count(/auth\/refresh/) === 1 && A.statuses(/auth\/refresh/).every((c) => c === 200));
 }
 rec('isolation', 'no request left the app or the Redline API origin; no WebSocket', strays(tabs).length === 0 && tabs.every((t) => t.sockets.length === 0));
 finish(b);

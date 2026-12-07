@@ -222,12 +222,18 @@ export function createSession(deps: Deps) {
   /** Reload, new tab, or a sign-in made in another tab. */
   async function restore(): Promise<void> {
     const m = current();
+    // A token and an identity belong to exactly one generation: adopting another one never relabels them.
+    const changed = m.gen !== gen;
+    if (changed || (m.state !== "active" && !m.pending)) {
+      token = null;
+      reset();
+    }
     gen = m.gen;
     if (m.state !== "active" && !m.pending) {
       emit({ status: "anonymous", user: null, session: null });
       return;
     }
-    emit({ status: "loading" });
+    emit(changed ? { status: "loading", user: null, session: null } : { status: "loading" });
     const mine = gen;
     try {
       if (!fresh()) await ensure(null);

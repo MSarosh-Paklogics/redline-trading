@@ -409,3 +409,15 @@ PASS [R11] no refresh after the invalidation, every refresh answered 200 (no spe
 PASS [isolation] no request left the app or the Redline API origin; no WebSocket
 RESULTS 0 failed of 15
 ```
+
+## races.mjs --r13 (R13 correction; REAL backend, INJECTED 503 on the identity read, hidden broadcasts and storage events in tab A)
+
+```
+PASS [R13] A: identity load failed (503 INJECTED), retry offered, token still held in memory
+PASS [R13] explicit retry shows the replacement account (REAL backend)
+PASS [R13] the previous customer was never displayed after the retry
+PASS [R13] the old token was not reused: the retry took a refresh with the current cookie (1 refresh, 200)
+PASS [isolation] no request left the app or the Redline API origin; no WebSocket
+RESULTS 0 failed of 5
+```
+Same case against the previous source: the replacement-account step failed (1 of 5). Fake tests: `auth-restore.test.ts` 7/7 (5 fail on the previous source).

@@ -24,7 +24,7 @@ npx vite preview --config vite.harness.config.ts --mode synthetic &
 node harness/e2e/matrix.mjs          # base matrix, real backend, no injection (~2 min)
 node harness/e2e/refresh-trace.mjs   # lock/cookie chronology; --quick injects a clock skew instead of waiting ~11 min
 node harness/e2e/gaps.mjs            # late login vs queued logout, lost logout-all answer, refresh answered for another account
-node harness/e2e/races.mjs           # R10 queued logout vs replacement sign-in, R11 invalidation vs another tab's refresh
+node harness/e2e/races.mjs           # (--r13 runs only the R13 case) # R10 queued logout vs replacement sign-in, R11 invalidation vs another tab's refresh
 node harness/e2e/faults.mjs          # fault, coordination, route, MFA-cancel, replay cases (--only=http,lock,bc,...)
 # 4. origins.mjs rebuilds the harness itself, so stop the preview from step 2 first
 WEB_DIR=$PWD node harness/e2e/origins.mjs
