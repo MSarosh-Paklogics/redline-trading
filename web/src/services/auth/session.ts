@@ -86,6 +86,18 @@ export function createSession(deps: Deps) {
     channel.postMessage({ type: "changed" });
   }
 
+  /**
+   * Ends the shared session if `expected` is still the current generation. Runs under the lock, so it is ordered
+   * with every refresh, sign-in and logout; a stale caller only follows what happened meanwhile. Callers must not
+   * hold the lock.
+   */
+  function endIfCurrent(expected: string, notice: Notice): Promise<void> {
+    return locks.request(LOCK_NAME, async () => {
+      if (current().gen !== expected) return sync();
+      invalidate(notice);
+    });
+  }
+
   /** Follow a sign-in or sign-out made elsewhere. Safe to call at any time. */
   function sync() {
     const m = current();
@@ -115,17 +127,28 @@ export function createSession(deps: Deps) {
     if (refreshes.length >= REFRESH_CAP) throw new RedlineError(429, "LOCAL_REFRESH_CAP");
     refreshes.push(now());
     const m = current();
+    // every shared write happens under the lock, so the generation cannot move while we wait; checked anyway so
+    // an answer that arrives for a superseded generation can never write it back
+    const superseded = () => current().gen !== m.gen;
     write({ ...m, pending: true });
     let data: unknown;
     try {
       data = await call("/api/v1/auth/refresh", { method: "POST" });
     } catch (e) {
+      if (superseded()) {
+        sync();
+        throw new StaleSessionError();
+      }
       if (refused(e) && e.status === 429) {
         write(m);
         throw e;
       }
       invalidate(refused(e) ? "session-ended" : "outcome-unknown");
       throw e;
+    }
+    if (superseded()) {
+      sync();
+      throw new StaleSessionError();
     }
     if (!isGrant(data) || (token && token.userId !== data.user.id)) {
       invalidate("session-ended");
@@ -153,7 +176,8 @@ export function createSession(deps: Deps) {
     return ensuring;
   }
 
-  async function authedGet(path: AuthPath): Promise<unknown> {
+  /** Returns the generation the read belongs to, so a caller can fence what it does with the result. */
+  async function authed(path: AuthPath): Promise<{ data: unknown; started: string }> {
     sync();
     const started = gen;
     const check = () => {
@@ -167,12 +191,12 @@ export function createSession(deps: Deps) {
       try {
         const data = await call(path, { method: "GET", token: used });
         check();
-        return data;
+        return { data, started };
       } catch (e) {
         check();
         if (!(e instanceof RedlineError) || e.status !== 401) throw e;
         if (attempt > 0) {
-          invalidate("session-ended");
+          await endIfCurrent(started, "session-ended");
           throw e;
         }
         await ensure(used);
@@ -181,12 +205,17 @@ export function createSession(deps: Deps) {
     }
   }
 
+  const authedGet = async (path: AuthPath) => (await authed(path)).data;
+
   async function loadMe() {
-    const me = (await authedGet("/api/v1/auth/me")) as Me;
+    const { data, started } = await authed("/api/v1/auth/me");
+    const me = data as Me;
     if (me?.user?.accountKind !== "CUSTOMER" || me.user.id !== token?.userId || !me.session) {
-      invalidate("session-ended");
+      await endIfCurrent(started, "session-ended");
       throw new StaleSessionError();
     }
+    sync();
+    if (gen !== started) throw new StaleSessionError(); // a newer generation owns the state now
     emit({ status: "authenticated", user: me.user, session: me.session, notice: null });
   }
 
@@ -199,10 +228,12 @@ export function createSession(deps: Deps) {
       return;
     }
     emit({ status: "loading" });
+    const mine = gen;
     try {
       if (!fresh()) await ensure(null);
       await loadMe();
     } catch (e) {
+      if (gen !== mine) return; // a newer generation already owns the state
       // invalidated sessions have already emitted "anonymous"; anything else keeps the session for a user retry
       if (current().state !== "active") emit({ status: "anonymous", user: null, session: null });
       else if (!(e instanceof StaleSessionError)) emit({ status: "failed" });
@@ -211,6 +242,7 @@ export function createSession(deps: Deps) {
 
   /** Password login or MFA verify: both may set the refresh cookie. */
   async function signIn(path: "/api/v1/auth/login" | "/api/v1/auth/mfa/verify", body: object): Promise<MfaChallenge | null> {
+    let signedIn = "";
     const challenge = await locks.request(LOCK_NAME, async () => {
       sync();
       let m = current();
@@ -242,39 +274,53 @@ export function createSession(deps: Deps) {
       write({ gen, state: "active", pending: false });
       channel.postMessage({ type: "changed" });
       accept(data);
+      signedIn = gen;
       return null;
     });
     if (!challenge) {
+      sync();
+      if (gen !== signedIn) return null; // signed out or replaced before the identity was shown: nothing to show
       emit({ status: "loading", notice: null });
       await loadMe().catch((e) => {
-        if (current().state === "active") emit({ status: "failed" });
+        if (gen === signedIn && current().state === "active") emit({ status: "failed" });
         throw e;
       });
     }
     return challenge;
   }
 
+  /*
+   * Logout intent is bound to the generation the caller is showing when it asks, before waiting for the lock. If
+   * another tab replaced that generation meanwhile (even if this tab already followed it), the request is stale: it
+   * only follows what happened and never signs out the replacement.
+   */
   function logout() {
+    const intended = gen;
     return locks.request(LOCK_NAME, async () => {
-      if (current().gen !== gen) return sync(); // never sign out an account this tab is not showing
+      const m = current();
+      if (m.gen !== intended) return sync();
+      // an unresolved refresh or sign-in may have spent the cookie: do not present it, end the session locally
+      if (m.pending) return invalidate("logout-unconfirmed");
       const bearer = fresh() ? token!.value : undefined;
       // signed out locally and in every tab before the request, so a lost answer cannot be refreshed back
       gen = newId();
+      const mine = gen;
       write({ gen, state: "none", pending: false });
       drop();
       channel.postMessage({ type: "changed" });
       try {
         await call("/api/v1/auth/logout", { method: "POST", token: bearer });
       } catch {
-        emit({ notice: "logout-unconfirmed" });
+        if (gen === mine) emit({ notice: "logout-unconfirmed" });
       }
     });
   }
 
   function logoutAll() {
+    const intended = gen;
     return locks.request(LOCK_NAME, async () => {
       const m = current();
-      if (m.gen !== gen) return sync();
+      if (m.gen !== intended) return sync();
       if (m.pending) return invalidate("outcome-unknown");
       if (m.state !== "active") return;
       if (!fresh()) await refreshLocked();

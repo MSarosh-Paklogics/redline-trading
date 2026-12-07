@@ -35,10 +35,13 @@ function browser() {
   };
   function tab() {
     let held = 0; // the cookie generation this request was sent with
+    // per-tab controls: deny reads, name another user, and hold the nth call to a path until released
+    const ctl = { denyMe: false, meUser: "", holds: [] as { path: string; nth: number; seen: number; reached: () => void; wait: Promise<void> }[] };
     const call: Call = async (path, { token }) => {
       server.calls.push(path);
       held = server.cookie;
       await settle();
+      for (const h of ctl.holds) if (path.endsWith(h.path) && ++h.seen === h.nth) { h.reached(); await h.wait; }
       if (server.hold && path.endsWith("/me")) await server.hold;
       const failure = server.fail[path];
       if (failure) throw failure;
@@ -56,8 +59,8 @@ function browser() {
         return g;
       }
       if (path.endsWith("/me")) {
-        if (!token || !server.valid.has(token)) throw new RedlineError(401, "UNAUTHENTICATED");
-        return { user: user(), session: { id: "s" } };
+        if (ctl.denyMe || !token || !server.valid.has(token)) throw new RedlineError(401, "UNAUTHENTICATED");
+        return { user: ctl.meUser ? { ...user(), id: ctl.meUser } : user(), session: { id: "s" } };
       }
       server.valid.clear();
       return undefined;
@@ -70,9 +73,22 @@ function browser() {
     };
     channels.push(channel);
     const state = { status: "loading" } as AuthState;
+    const history: string[] = []; // every status and user id this tab ever showed, in order
     let resets = 0;
-    const session = createSession({ call, storage, locks, channel, emit: (p) => Object.assign(state, p), reset: () => resets++ });
-    return { session, state, channel, resets: () => resets };
+    const session = createSession({
+      call, storage, locks, channel,
+      emit: (p) => { Object.assign(state, p); if (p.status) history.push(p.status === "authenticated" ? `authenticated:${state.user?.id}` : p.status); },
+      reset: () => resets++,
+    });
+    /** Hold the nth call to `path`; `reached` resolves when it is in flight, `release` lets it answer. */
+    const hold = (path: string, nth = 1) => {
+      let reached!: () => void, release!: () => void;
+      const r = new Promise<void>((x) => (reached = x));
+      const wait = new Promise<void>((x) => (release = x));
+      ctl.holds.push({ path, nth, seen: 0, reached, wait });
+      return { reached: r, release };
+    };
+    return { session, state, channel, ctl, history, hold, resets: () => resets };
   }
   const count = (suffix: string) => server.calls.filter((c) => c.endsWith(suffix)).length;
   const meta = () => JSON.parse(data.get(META_KEY) ?? "null");
@@ -288,26 +304,142 @@ test("a refresh answer for another account ends the session and is never shown o
   assert.equal(b.count("/me"), 2, "sign-in load plus the one rejected read; nothing was sent with the foreign token");
 });
 
-test("a login in flight and a queued logout are serialized: no logout is sent during the login, and the tabs end consistent", async () => {
+// ---- R10 / R11: ordering without sleeps. `flush` only lets already-queued microtasks and the lock queue run.
+const flush = () => new Promise((r) => setImmediate(r));
+// bounded poll for a state to be reached (the fake backend answers on timers); never used to order two operations
+const until = async (cond: () => boolean) => { for (let i = 0; i < 500 && !cond(); i++) await new Promise((r) => setTimeout(r, 2)); assert.ok(cond(), "condition not reached"); };
+const limit = { timeout: 5000 };
+
+for (const delivery of [true, false]) {
+  const mode = delivery ? "broadcasts on" : "broadcasts dropped";
+  for (const kind of ["logout", "logoutAll"] as const) {
+    test(`R10 a queued ${kind} never ends a replacement session (${mode})`, limit, async () => {
+      const b = browser();
+      b.server.delivery = delivery;
+      const stale = b.tab(); // a tab showing the login form
+      await stale.session.restore();
+      const a = b.tab();
+      await a.session.restore();
+      await a.session.login("u1@redline.test", "pw"); // the session the logout was meant for
+      if (delivery) await until(() => stale.state.status === "authenticated"); // it followed u1; with dropped broadcasts it never learns
+      b.server.user = "u2";
+      const inFlight = stale.hold("/login");
+      const login = stale.session.login("u2@redline.test", "pw"); // holds the lock
+      await inFlight.reached;
+      const queued = a.session[kind](); // intent bound to a's current generation, waits for the lock
+      await flush();
+      inFlight.release();
+      await Promise.all([login, queued]);
+      await until(() => a.state.user?.id === "u2");
+      assert.equal(b.count(kind === "logout" ? "/logout" : "/logout-all"), 0, "no request was sent against the replacement");
+      assert.equal(b.meta().state, "active");
+      assert.equal(stale.state.user?.id, "u2");
+      assert.ok(!a.history.slice(a.history.indexOf("authenticated:u2")).includes("anonymous"), "a never showed signed out after following u2");
+    });
+  }
+}
+
+for (const kind of ["logout", "logoutAll"] as const) {
+  test(`R10 a valid ${kind} queued behind another tab's refresh still ends the session`, limit, async () => {
+    const { b, a } = await signedIn();
+    const other = b.tab();
+    const refresh = other.hold("/refresh");
+    const restoring = other.session.restore(); // refreshes (new tab has no token), holding the lock
+    await refresh.reached;
+    const queued = a.session[kind]();
+    await flush();
+    refresh.release();
+    await Promise.all([restoring, queued]);
+    assert.equal(b.count(kind === "logout" ? "/logout" : "/logout-all"), 1);
+    assert.equal(b.meta().state, "none");
+    assert.equal(a.state.status, "anonymous");
+  });
+}
+
+test("R10 logout does not present a cookie whose refresh outcome is unresolved", limit, async () => {
   const { b, a } = await signedIn();
-  const second = b.tab();
-  await second.session.restore();
-  await a.session.logout(); // everyone signed out
-  await settle();
-  b.server.user = "u2";
-  let release!: () => void;
-  b.server.holdLogin = new Promise((r) => (release = r));
-  const login = second.session.login("u2@redline.test", "pw"); // holds the lock while in flight
-  await settle();
-  const queued = a.session.logout();
-  await settle();
-  assert.equal(b.count("/logout"), 1, "only the earlier logout was sent while the login held the lock");
-  release();
-  await Promise.allSettled([login, queued]);
-  await settle(); await settle();
-  // the logout ran after the login finished (a tab that already followed the new sign-in ends it): consistent, never half signed in
-  assert.equal(b.count("/logout"), 2);
+  b.data.set(META_KEY, JSON.stringify({ ...b.meta(), pending: true })); // a dead owner left it pending
+  await a.session.logout();
+  assert.equal(b.count("/logout"), 0);
   assert.equal(b.meta().state, "none");
   assert.equal(a.state.status, "anonymous");
-  assert.equal(second.state.status, "anonymous");
+  assert.equal(a.state.notice, "logout-unconfirmed");
+});
+
+// R11: an invalidation completed (or queued) while another tab's refresh is in flight can never be undone by it.
+for (const delivery of [true, false]) {
+  const mode = delivery ? "broadcasts on" : "broadcasts dropped";
+  for (const cause of ["terminal 401", "identity mismatch"] as const) {
+    test(`R11 ${cause} during another tab's refresh: the late refresh cannot resurrect the generation (${mode})`, limit, async () => {
+      const { b, a } = await signedIn();
+      b.server.delivery = delivery;
+      let aDone: Promise<unknown>;
+      let releaseA: () => void;
+      if (cause === "terminal 401") {
+        a.ctl.denyMe = true; // every read of this tab is refused, even with a fresh token
+        const second = a.hold("/me", 2);
+        aDone = a.session.authedGet("/api/v1/auth/me").catch((e) => e); // 401, one refresh, 401 again
+        await second.reached;
+        releaseA = second.release;
+      } else {
+        a.ctl.meUser = "someone-else";
+        const read = a.hold("/me", 1);
+        aDone = a.session.restore(); // identity does not match the token
+        await read.reached;
+        releaseA = read.release;
+      }
+      const c = b.tab(); // a new tab: no token, so it refreshes under the lock
+      const refresh = c.hold("/refresh");
+      const restoring = c.session.restore();
+      await refresh.reached; // c holds the lock with its refresh in flight
+      releaseA(); // a now needs to end the session; it must wait for c, not write around it
+      await flush();
+      assert.equal(b.meta().pending, true, "c's refresh is still the operation in flight");
+      refresh.release();
+      await Promise.all([aDone, restoring]);
+      assert.equal(b.meta().state, "none", "the invalidation stands");
+      assert.equal(b.meta().pending, false);
+      assert.equal(a.state.status, "anonymous");
+      assert.equal(c.state.status, "anonymous");
+      assert.ok(!c.history.some((h) => h.startsWith("authenticated")), "c never showed the invalidated session");
+    });
+  }
+}
+
+test("R11 the review reproduction: a refresh that completes after the generation moved is discarded", limit, async () => {
+  // two tabs, one signed out of the shared generation while the other's refresh is in flight (no lock ownership by the first)
+  const { b, a } = await signedIn();
+  const c = b.tab();
+  const refresh = c.hold("/refresh");
+  const restoring = c.session.restore();
+  await refresh.reached;
+  const ending = a.session.logout(); // takes the lock after c's refresh: ordered, not interleaved
+  await flush();
+  refresh.release();
+  await Promise.all([restoring, ending]);
+  assert.equal(b.meta().state, "none");
+  assert.equal(c.state.status, "anonymous");
+  assert.equal(b.count("/refresh"), 1);
+  assert.equal(b.server.reuse, 0);
+});
+
+test("R11 a late identity answer after the generation changed is never shown", limit, async () => {
+  for (const delivery of [true, false]) {
+    const { b, a } = await signedIn();
+    b.server.delivery = delivery;
+    const other = b.tab();
+    await other.session.restore();
+    const read = a.hold("/me", 1);
+    const loading = a.session.restore(); // identity read in flight for the u1 generation
+    await read.reached;
+    await other.session.logout();
+    b.server.user = "u2";
+    await other.session.login("u2@redline.test", "pw");
+    read.release();
+    await loading;
+    await until(() => a.state.user?.id === "u2");
+    const shown = a.history.filter((h) => h.startsWith("authenticated"));
+    assert.ok(shown.lastIndexOf("authenticated:u1") < shown.indexOf("authenticated:u2"), `u1 was never shown after u2 appeared: ${shown}`);
+    assert.equal(b.server.reuse, 0);
+  }
 });

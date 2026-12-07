@@ -24,11 +24,16 @@ npx vite preview --config vite.harness.config.ts --mode synthetic &
 node harness/e2e/matrix.mjs          # base matrix, real backend, no injection (~2 min)
 node harness/e2e/refresh-trace.mjs   # lock/cookie chronology; --quick injects a clock skew instead of waiting ~11 min
 node harness/e2e/gaps.mjs            # late login vs queued logout, lost logout-all answer, refresh answered for another account
+node harness/e2e/races.mjs           # R10 queued logout vs replacement sign-in, R11 invalidation vs another tab's refresh
 node harness/e2e/faults.mjs          # fault, coordination, route, MFA-cancel, replay cases (--only=http,lock,bc,...)
 # 4. origins.mjs rebuilds the harness itself, so stop the preview from step 2 first
 WEB_DIR=$PWD node harness/e2e/origins.mjs
 # 5. clean up: kill the fixtures process (tears down Postgres/Redis), the preview, and `rm "$E2E_STATE"`
 ```
+
+## Typecheck the harness
+`tsc -b` (and the production build) covers only `src/`. To typecheck the harness entry too, with the existing TypeScript and the
+app's compiler options: `npx tsc -p tsconfig.harness.json` (run in `web/`; writes nothing). `harness/e2e/*.mjs` are plain Node scripts, not typechecked.
 
 ## Limits to respect
 - The backend allows 5 sign-ins per email and 20 per address per 15 minutes. One full `matrix` + `faults` pair does
@@ -48,4 +53,5 @@ WEB_DIR=$PWD node harness/e2e/origins.mjs
 | `refresh-trace.mjs` | real | none (`--quick`: clock skew; P3/P4b: dropped broadcasts) |
 | `faults.mjs` | real except where stated | CDP Fetch answers/failures/holds; broadcast drop/delay; no Locks/BroadcastChannel |
 | `gaps.mjs` | real (case 3: fabricated answer) | CDP hold/fail/fulfil; hidden broadcasts (case 1) |
+| `races.mjs` | real | CDP holds/answers; hidden broadcasts |
 | `origins.mjs` | none contacted for refused origins | none (rebuilds with a different configured origin) |

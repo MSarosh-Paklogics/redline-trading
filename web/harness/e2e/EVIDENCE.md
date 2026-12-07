@@ -358,3 +358,54 @@ PASS [wrong-account] the other account was never displayed and its token was nev
 PASS [isolation] no request left the app or the Redline API origin; no WebSocket
 RESULTS 0 failed of 12
 ```
+
+## races.mjs (R10/R11 corrections, 2026-12-07)
+
+Totals: 15/15. Fakes: `auth.test.ts` 30/30 and `auth-race.test.ts` 1/1 (31 in total). Regression after the correction: `refresh-trace.mjs --quick` RESULTS 0 failed of 36; `faults.mjs --only=late,closed,bc,http` RESULTS 0 failed of 22.
+Note: R10 cannot force which of the broadcast or the lock grant reaches the second tab first; the fake tests force both orders.
+
+```
+PASS [R10] run 1: login in flight (REAL backend, answer held: INJECTED); B's Sign out for user1 is queued and sends nothing
+PASS [R10] run 1: after the login completes both tabs show the replacement account and stay signed in
+PASS [R10] run 1: the stale logout sent ZERO requests against the replacement session
+PASS [R10] run 1: the original account is not shown anywhere
+PASS [R10] run 2: login in flight (REAL backend, answer held: INJECTED); B's Sign out everywhere for user1 is queued and sends nothing
+PASS [R10] run 2: after the login completes both tabs show the replacement account and stay signed in
+PASS [R10] run 2: the stale logout-all sent ZERO requests against the replacement session
+PASS [R10] run 2: the original account is not shown anywhere
+PASS [R11] A: first read answered 401 (INJECTED), A refreshed on the REAL backend, its second read is held
+PASS [R11] B: refresh in flight and holding the Web Lock (shared state marked pending)
+PASS [R11] A's invalidation waits for B's refresh (still pending, not written around it)
+PASS [R11] both tabs end at login (no deadlock) and the shared state stays ended after B's late refresh answer
+PASS [R11] B never displayed the identity of the invalidated session
+PASS [R11] no refresh after the invalidation, every refresh answered 200 (no spent cookie replayed)
+--- R11 chronology (sanitized; holds are INJECTED) ---
++     0ms  A   net-send         what=GET /me
++     5ms  A   fault            stage=Request what=answer 401 url=<api>/api/v1/auth/me
++     7ms  A   net-resp         status=401
++     8ms  A   lock-request     id=2
++     8ms  A   lock-granted     id=2
++     9ms  A   net-send         what=POST /refresh
++    51ms  A   net-set-cookie   cookie=R7
++    53ms  A   net-resp         status=200
++    53ms  A   lock-released    id=2
++    54ms  A   net-send         what=GET /me
++    58ms  A   fault            stage=Request what=answer 401 url=<api>/api/v1/auth/me
++   111ms  B   lock-request     id=1
++   112ms  B   lock-granted     id=1
++   113ms  B   net-send         what=POST /refresh
++   156ms  B   net-set-cookie   cookie=R8
++   156ms  B   fault            stage=Response what=hold response url=<api>/api/v1/auth/refresh
++   161ms  A   fault-release    re=/auth\/me(\?|$)/
++   162ms  A   net-resp         status=401
++   162ms  A   lock-request     id=3
++  1369ms  B   fault-release    re=/auth\/refresh/
++  1375ms  A   lock-granted     id=3
++  1375ms  B   lock-released    id=1
++  1378ms  B   net-resp         status=200
++  1379ms  A   lock-released    id=3
++  1385ms  B   net-send         what=GET /me
++  1429ms  B   net-resp         status=200
+PASS [isolation] no request left the app or the Redline API origin; no WebSocket
+RESULTS 0 failed of 15
+```

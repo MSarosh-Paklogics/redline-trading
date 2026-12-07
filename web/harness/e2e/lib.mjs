@@ -126,9 +126,13 @@ export class Tab {
   // ---- controlled fault injection (CDP Fetch). Request-stage faults answer without contacting the backend.
   // Response-stage `hold` lets the request reach the real backend and withholds the answer from the page.
   fault(re, act, { stage = 'Request', times = Infinity } = {}) {
-    const rule = { re, act, stage, times, hits: 0, held: [], tab: this };
+    const rule = { re, act, stage, times, hits: 0, held: [], lateHeld: [], tab: this };
     rule.off = () => { this.rules = this.rules.filter((r) => r !== rule); return this.arm(); };
-    rule.release = async () => { const h = rule.held.splice(0); for (const id of h) await this.send('Fetch.continueResponse', { requestId: id }).catch(() => {}); this.note('fault-release', { re: String(re) }); };
+    rule.release = async () => {
+      const h = rule.held.splice(0); for (const id of h) await this.send('Fetch.continueResponse', { requestId: id }).catch(() => {});
+      const l = rule.lateHeld.splice(0); for (const p of l) await this.answer(p, { ...rule.act, late: false });
+      this.note('fault-release', { re: String(re) });
+    };
     this.rules.push(rule);
     return this.arm().then(() => rule);
   }
@@ -142,7 +146,11 @@ export class Tab {
     const a = rule.act;
     this.note('fault', { stage: rule.stage, what: a.hold ? 'hold response' : a.fail ? `fail ${a.fail}` : `answer ${a.status}${a.headers?.Location ? ' redirect' : ''}`, url: p.request.url.replace(API, '<api>') });
     if (a.hold) { rule.held.push(p.requestId); return; }
+    if (a.late) { rule.lateHeld.push(p); return; } // request-stage answer, produced only when released (the backend is not contacted)
     if (a.fail) return this.send('Fetch.failRequest', { requestId: p.requestId, errorReason: a.fail }).catch(() => {});
+    return this.answer(p, a);
+  }
+  answer(p, a) {
     const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin', ...(a.headers ?? {}) };
     return this.send('Fetch.fulfillRequest', {
       requestId: p.requestId, responseCode: a.status,
