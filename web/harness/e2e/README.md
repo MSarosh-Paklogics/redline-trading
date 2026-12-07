@@ -25,6 +25,7 @@ node harness/e2e/matrix.mjs          # base matrix, real backend, no injection (
 node harness/e2e/refresh-trace.mjs   # lock/cookie chronology; --quick injects a clock skew instead of waiting ~11 min
 node harness/e2e/gaps.mjs            # late login vs queued logout, lost logout-all answer, refresh answered for another account
 node harness/e2e/races.mjs           # (--r13 runs only the R13 case) # R10 queued logout vs replacement sign-in, R11 invalidation vs another tab's refresh
+node harness/e2e/app.mjs            # the REAL app (needs vite.synthetic-app.config.ts build/preview instead of the harness build)
 node harness/e2e/faults.mjs          # fault, coordination, route, MFA-cancel, replay cases (--only=http,lock,bc,...)
 # 4. origins.mjs rebuilds the harness itself, so stop the preview from step 2 first
 WEB_DIR=$PWD node harness/e2e/origins.mjs
@@ -54,4 +55,8 @@ app's compiler options: `npx tsc -p tsconfig.harness.json` (run in `web/`; write
 | `faults.mjs` | real except where stated | CDP Fetch answers/failures/holds; broadcast drop/delay; no Locks/BroadcastChannel |
 | `gaps.mjs` | real (case 3: fabricated answer) | CDP hold/fail/fulfil; hidden broadcasts (case 1) |
 | `races.mjs` | real | CDP holds/answers; hidden broadcasts |
+| `app.mjs` | real, real app | none; market requests attempted by the shell are refused by Chrome resolver rules + CSP |
 | `origins.mjs` | none contacted for refused origins | none (rebuilds with a different configured origin) |
+
+## Real application (FE-AUTH-01-INT)
+Same backend and Chrome, but build the app itself: `NODE_ENV=development npx vite build --config vite.synthetic-app.config.ts --mode synthetic` and `npx vite preview --config vite.synthetic-app.config.ts --mode synthetic` (test-only config: no proxy, no dev client, CSP limited to the app and `VITE_REDLINE_API_URL`). Then `node harness/e2e/app.mjs`. The shell attempts live Frye requests; they are refused by the browser and counted, never answered.

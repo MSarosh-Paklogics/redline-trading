@@ -18,32 +18,40 @@ import StrategiesFullPage from "@/pages/strategies/StrategiesFullPage";
 import StrategiesPage from "@/pages/strategies/StrategiesPage";
 import XRayPage from "@/pages/xray/XRayPage";
 import LandingPage from "@/pages/landing/LandingPage";
+import AccountPage from "@/pages/account/AccountPage";
+import LoginPage from "@/pages/auth/LoginPage";
+import ProtectedLayout from "@/layouts/ProtectedLayout";
+import { SYNTHETIC } from "@/app/config/redline";
 
+
+const shell = {
+  element: <AppShell />,
+  children: [
+    ...(SYNTHETIC ? [{ path: "/account", element: <AccountPage /> }] : []),
+    // TradingView (Lightweight Charts) chart with all drawing tools, indicators and engines.
+    { path: ROUTES.CHART, element: <ChartPage /> },
+    // The classic chart was retired once the Engine 11 2020+ History loader moved onto the TradingView chart.
+    { path: ROUTES.CHART_CLASSIC, element: <Navigate to={ROUTES.CHART} replace /> },
+    { path: ROUTES.OVERVIEW, element: <CommandCenterPage /> },
+    { path: ROUTES.XRAY, element: <XRayPage /> },
+    { path: ROUTES.SECTORS, element: <SectorsPage /> },
+    { path: ROUTES.SIGNALS, element: <SignalsPage /> },
+    { path: ROUTES.ENGINES, element: <EngineRoomPage /> },
+    { path: ROUTES.METERS, element: <MetersPage /> },
+    { path: ROUTES.STRATEGIES, element: <StrategiesPage /> },
+    { path: ROUTES.STRATEGIES_FULL, element: <StrategiesFullPage /> },
+    { path: ROUTES.JOURNAL, element: <JournalPage /> },
+    { path: ROUTES.SETTINGS, element: <SettingsPage /> },
+    { path: ROUTES.PAPER, element: <PaperPage /> },
+    { path: ROUTES.REFERENCES, element: <ReferencesPage /> },
+    { path: ROUTES.CONTROLS, element: <ControlsPage /> },
+  ],
+};
 
 export const router = createBrowserRouter([
   // Public landing page, outside the app shell (client brief 2026-12-02).
   { path: ROUTES.ROOT, element: <LandingPage /> },
-  {
-    element: <AppShell />,
-    children: [
-      // TradingView (Lightweight Charts) chart with all drawing tools, indicators and engines.
-      { path: ROUTES.CHART, element: <ChartPage /> },
-      // The classic chart was retired once the Engine 11 2020+ History loader moved onto the TradingView chart.
-      { path: ROUTES.CHART_CLASSIC, element: <Navigate to={ROUTES.CHART} replace /> },
-      { path: ROUTES.OVERVIEW, element: <CommandCenterPage /> },
-      { path: ROUTES.XRAY, element: <XRayPage /> },
-      { path: ROUTES.SECTORS, element: <SectorsPage /> },
-      { path: ROUTES.SIGNALS, element: <SignalsPage /> },
-      { path: ROUTES.ENGINES, element: <EngineRoomPage /> },
-      { path: ROUTES.METERS, element: <MetersPage /> },
-      { path: ROUTES.STRATEGIES, element: <StrategiesPage /> },
-      { path: ROUTES.STRATEGIES_FULL, element: <StrategiesFullPage /> },
-      { path: ROUTES.JOURNAL, element: <JournalPage /> },
-      { path: ROUTES.SETTINGS, element: <SettingsPage /> },
-      { path: ROUTES.PAPER, element: <PaperPage /> },
-      { path: ROUTES.REFERENCES, element: <ReferencesPage /> },
-      { path: ROUTES.CONTROLS, element: <ControlsPage /> },
-    ],
-  },
+  // Customer auth is wired in synthetic mode only; the deployed route policy stays unchanged until the owner approves it.
+  ...(SYNTHETIC ? [{ path: "/login", element: <LoginPage /> }, { element: <ProtectedLayout />, children: [shell] }] : [shell]),
   { path: "*", element: <NotFoundPage /> },
 ]);

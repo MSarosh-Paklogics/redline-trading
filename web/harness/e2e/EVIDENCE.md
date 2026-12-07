@@ -421,3 +421,37 @@ PASS [isolation] no request left the app or the Redline API origin; no WebSocket
 RESULTS 0 failed of 5
 ```
 Same case against the previous source: the replacement-account step failed (1 of 5). Fake tests: `auth-restore.test.ts` 7/7 (5 fail on the previous source).
+
+## app.mjs: real application, real synthetic backend (FE-AUTH-01-INT, 2026-12-08)
+
+No fault injection. Market requests are ATTEMPTED by the real shell and refused by Chrome (resolver rules, CSP); none was answered.
+
+```
+PASS [public] landing page is public: no login redirect, no authentication request
+PASS [guard] protected route without a session redirects to /login
+PASS [guard] no application shell content was ever rendered while signed out (no flash)
+PASS [guard] unknown route shows the not-found page, no shell, no identity
+PASS [login] sign-in returns to the intended route (/settings)
+PASS [identity] sidebar shows the verified account email, not a local preference name — u1@redline.test
+PASS [identity] both avatars show the initial of the verified account — U,U
+PASS [account] Account entry opens /account with the verified email
+PASS [logout] sidebar Sign out: one logout request, login shown, shared state ended
+PASS [logout] after sign out the account email is not shown on the login screen
+PASS [logout] back to a protected route after sign out: redirected, not restored
+PASS [restore] reload restores the session and the identity
+PASS [restore] no login form flashed during restoration
+PASS [cross-tab] signing out in one tab shows login in the other
+PASS [switch] other account signs in: both tabs show the new account
+PASS [switch] the previous account was never displayed again in either tab
+PASS [logout-all] Sign out everywhere: both tabs at login
+PASS [mfa] MFA account: challenge shown, no shell yet
+PASS [mfa] valid code: signed in, returned to the intended route (/chart), verified identity shown
+INFO market destinations ATTEMPTED by the real app and refused by the browser: 544 requests to frye-market-backend-1.onrender.com
+PASS [isolation] no foreign request received any answer (all refused by resolver rules / CSP) — 0
+PASS [isolation] no Redline credential (bearer, CSRF header) on any request outside the Redline API origin
+PASS [isolation] bearer sent only to the Redline account API — <api>/api/v1/auth/me <api>/api/v1/auth/logout <api>/api/v1/auth/logout-all
+PASS [isolation] no WebSocket or event stream opened by any tab — [0,0]
+INFO localStorage keys: redline-web-chart-v1, redline-auth-meta
+PASS [security] no token or JWT-shaped value in any storage, no readable cookie, exactly one auth key (the non-secret coordination marker)
+RESULTS 0 failed of 24
+```

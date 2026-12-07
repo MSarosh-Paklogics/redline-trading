@@ -10,3 +10,4 @@
 | 2026-12-04 | FE-ORG-01 and CP-D02 Part A accepted with reviewed limitations; FE-AUTH-01 authorized, shared and engine-owned edits to be coordinated with Sohaib first | Active |
 | 2026-12-04 | Frontend user-management work and its approved safe commits must be on a separate feature branch, never directly on `main`. | Active; branch `feat/customer-auth`, local commits authorized, no push or merge |
 | 2026-12-04 | S1 correction and synthetic isolation approach accepted in principle; shared and engine-owned edits wait for confirmed Sarosh coordination and trusted Frye origin | Active |
+| 2026-12-08 | Sohaib authorized independent frontend authentication integration on `feat/customer-auth`: the Sarosh-coordination gate is lifted for `routes.tsx`, `AppShell.tsx` and `TopBar.tsx` (authentication changes only). Engine-owned files, market services and production activation excluded | Active; local commits only |
