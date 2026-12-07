@@ -108,14 +108,14 @@ export class Tab {
       if (r && r.method !== 'OPTIONS' && AUTH.test(r.url)) this.note('net-cookie-sent', { cookie: c, rid: p.requestId });
     } else if (method === 'Network.responseReceived') {
       const r = this.reqs.get(p.requestId);
-      if (r?.method !== 'OPTIONS') { this.events.push({ ev: 'resp', url: p.response.url, status: p.response.status }); if (AUTH.test(p.response.url)) this.note('net-resp', { status: p.response.status, rid: p.requestId }); }
+      if (r?.method !== 'OPTIONS') { this.events.push({ ev: 'resp', id: p.requestId, url: p.response.url, status: p.response.status }); if (AUTH.test(p.response.url)) this.note('net-resp', { status: p.response.status, rid: p.requestId }); }
     } else if (method === 'Network.responseReceivedExtraInfo') {
       const r = this.reqs.get(p.requestId);
       const set = p.headers['set-cookie'] ?? p.headers['Set-Cookie'];
       if (r && AUTH.test(r.url) && set) this.note('net-set-cookie', { cookie: cookieIn(set, '\n'), rid: p.requestId });
     } else if (method === 'Network.loadingFailed') {
       const r = this.reqs.get(p.requestId);
-      this.events.push({ ev: 'failed', error: p.errorText, blocked: p.blockedReason });
+      this.events.push({ ev: 'failed', id: p.requestId, error: p.errorText, blocked: p.blockedReason });
       if (r && AUTH.test(r.url)) this.note('net-failed', { error: p.errorText, rid: p.requestId });
     } else if (method === 'Network.webSocketCreated') this.sockets.push(p.url);
     else if (method === 'Network.eventSourceMessageReceived') this.sockets.push('sse');
@@ -162,7 +162,7 @@ export class Tab {
   async go(url) { await this.send('Page.navigate', { url }); await sleep(300); }
   async ev(expr) { const r = await this.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + ' ' + (r.exceptionDetails.exception?.description ?? '')); return r.result.value; }
   text() { return this.ev('document.body.innerText'); }
-  async waitText(re, ms = 15000) { const end = Date.now() + ms; let t = ''; while (Date.now() < end) { try { t = await this.text(); if (re.test(t)) return t; } catch { /* navigating */ } await sleep(100); } throw new Error(`timeout waiting ${re} ; saw: ${t.slice(0, 200).replace(/\n/g, ' | ')}`); }
+  async waitText(re, ms = 15000) { const end = Date.now() + ms; let t = ''; while (Date.now() < end) { try { t = await this.text(); if (re.test(t)) return t; } catch { /* navigating */ } await sleep(100); } throw new Error(`timeout waiting ${re} ; saw: ${t.slice(0, 700).replace(/\n/g, ' | ')}`); }
   async type(selector, value) { await this.ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.focus();e.select&&e.select();})()`); await this.send('Input.insertText', { text: value }); }
   click(label) { return this.ev(`(()=>{const b=[...document.querySelectorAll('button,a')].find(x=>x.innerText.trim()===${JSON.stringify(label)});if(!b)throw new Error('no ${label}');b.click();})()`); }
   url() { return this.ev('location.pathname'); }
@@ -201,5 +201,33 @@ export function finish(browser) {
   browser?.close();
   setTimeout(() => process.exit(failed ? 1 : 0), 1800);
 }
-/** Requests that left neither the app nor the Redline API origin (expected: none). */
-export const strays = (tabs) => tabs.flatMap((t) => t.net).filter((n) => !n.url.startsWith(APP) && !n.url.startsWith(API) && !n.url.startsWith('data:') && !n.url.startsWith('chrome') && n.url !== 'about:blank');
+/** Requests whose parsed origin is neither the app nor the Redline API origin (expected: none). Exact origins, never string prefixes. */
+const originOf = (u) => { try { return new URL(u).origin; } catch { return null; } };
+export function strays(tabs) {
+  const ok = new Set([originOf(APP), originOf(API)]);
+  return tabs.flatMap((t) => t.net).filter((n) => {
+    if (n.url === 'about:blank' || n.url.startsWith('data:') || n.url.startsWith('blob:')) return false;
+    const o = originOf(n.url);
+    return o === null || o === 'null' ? !n.url.startsWith('chrome') : !ok.has(o);
+  });
+}
+
+/**
+ * Browser-side containment, kept in three separate counts (never merged): ATTEMPTED = every request whose parsed origin is
+ * not the app or the Redline API; BLOCKED = those that failed in the browser; SUCCEEDED = those that received a response.
+ * `credentialed` = attempted requests carrying an Authorization header. WebSocket attempts are listed separately.
+ * Server-side outbound traffic cannot be observed from the browser: the preview server has no proxy and no outbound code.
+ */
+export function containment(tabs) {
+  const attempted = strays(tabs);
+  const ids = new Set(attempted.map((n) => n.id));
+  const ev = tabs.flatMap((t) => t.events).filter((e) => ids.has(e.id));
+  return {
+    attempted: attempted.length,
+    blocked: ev.filter((e) => e.ev === 'failed').length,
+    succeeded: ev.filter((e) => e.ev === 'resp').length,
+    credentialed: attempted.filter((n) => n.hasAuth).length,
+    webSockets: tabs.flatMap((t) => t.sockets).filter((u) => u !== 'sse').length,
+    hosts: [...new Set(attempted.map((n) => originOf(n.url)))].sort(),
+  };
+}

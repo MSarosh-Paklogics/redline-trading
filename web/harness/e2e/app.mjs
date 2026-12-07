@@ -85,14 +85,20 @@ rec('mfa', 'valid code: signed in, returned to the intended route (/chart), veri
 
 // ---- isolation and credentials
 const all = [...archive.net, ...tabs.flatMap((t) => t.net)];
-const foreign = all.filter((n) => !n.url.startsWith(APP) && !n.url.startsWith(API) && !/^(data|blob|chrome|about)/.test(n.url));
-const answered = [...archive.events, ...tabs.flatMap((t) => t.events)].filter((e) => e.ev === 'resp' && !e.url.startsWith(APP) && !e.url.startsWith(API) && !/^(data|blob)/.test(e.url));
+const origin = (u) => { try { return new URL(u).origin; } catch { return null; } };
+const approved = new Set([origin(APP), origin(API)]); // exact parsed origins, never string prefixes
+const external = (u) => !/^(data|blob|about|chrome)/.test(u) && !approved.has(origin(u));
+const foreign = all.filter((n) => external(n.url));
+const foreignIds = new Set(foreign.map((n) => n.id));
+const events = [...archive.events, ...tabs.flatMap((t) => t.events)];
+const answered = events.filter((e) => e.ev === 'resp' && external(e.url));
+const blockedCount = events.filter((e) => e.ev === 'failed' && foreignIds.has(e.id)).length;
 const hosts = [...new Set(foreign.map((n) => new URL(n.url).host))];
-console.log(`\nINFO market destinations ATTEMPTED by the real app and refused by the browser: ${foreign.length} requests to ${hosts.join(', ') || '(none)'}`);
+console.log(`\nINFO external requests ATTEMPTED=${foreign.length} BLOCKED=${blockedCount} SUCCEEDED=${answered.length} (hosts: ${hosts.join(', ') || 'none'})`);
 rec('isolation', 'no foreign request received any answer (all refused by resolver rules / CSP)', answered.length === 0, `${answered.length}`);
-rec('isolation', 'no Redline credential (bearer, CSRF header) on any request outside the Redline API origin', all.filter((n) => !n.url.startsWith(API)).every((n) => !n.hasAuth && !n.csrf));
+rec('isolation', 'no Redline credential (bearer, CSRF header) on any request outside the Redline API origin', all.filter((n) => origin(n.url) !== origin(API)).every((n) => !n.hasAuth && !n.csrf));
 const bearer = [...new Set(all.filter((n) => n.hasAuth).map((n) => n.url.replace(API, '<api>')))];
-rec('isolation', 'bearer sent only to the Redline account API', bearer.every((u) => u.startsWith('<api>/api/v1/auth/')), bearer.join(' '));
+rec('isolation', 'bearer sent only to the Redline account API', bearer.every((u) => u.startsWith('<api>/api/v1/auth/') || u.startsWith('<api>/api/v1/users/me')), bearer.join(' '));
 rec('isolation', 'no WebSocket or event stream opened by any tab', tabs.every((t) => t.sockets.length === 0), JSON.stringify(tabs.map((t) => t.sockets.length)));
 const st = await A.storage();
 // the real app also keeps local trading preferences (prefs, paper, chart): they are not auth data and are listed, not judged

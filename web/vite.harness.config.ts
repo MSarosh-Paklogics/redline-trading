@@ -9,6 +9,12 @@ import { defineConfig } from "vite";
 // The built bundle has no Vite dev client, so the page opens no WebSocket at all. NODE_ENV=development keeps the
 // SYNTHETIC gate (import.meta.env.DEV) honest: a normal production build still compiles it to false.
 // No proxies; the page's CSP allows only itself and the validated Redline API origin.
+// The CSP is built from this value, so it must be exactly the launcher's printed API origin (or empty when only building).
+const apiOrigin = process.env.VITE_REDLINE_API_URL ?? "";
+if (apiOrigin && !/^https:\/\/api\.redline\.test:[1-9]\d{0,4}$/.test(apiOrigin)) {
+  throw new Error("VITE_REDLINE_API_URL must be https://api.redline.test:<port>");
+}
+
 export default defineConfig({
   root: path.resolve(__dirname, "harness"),
   envDir: false,
@@ -16,7 +22,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    { name: "harness-csp", transformIndexHtml: (html) => html.replace("%REDLINE_API%", process.env.VITE_REDLINE_API_URL ?? "") },
+    { name: "harness-csp", transformIndexHtml: (html) => html.replace("%REDLINE_API%", apiOrigin) },
   ],
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
   build: { outDir: path.resolve(__dirname, "node_modules/.harness-dist"), emptyOutDir: true },

@@ -60,3 +60,16 @@ app's compiler options: `npx tsc -p tsconfig.harness.json` (run in `web/`; write
 
 ## Real application (FE-AUTH-01-INT)
 Same backend and Chrome, but build the app itself: `NODE_ENV=development npx vite build --config vite.synthetic-app.config.ts --mode synthetic` and `npx vite preview --config vite.synthetic-app.config.ts --mode synthetic` (test-only config: no proxy, no dev client, CSP limited to the app and `VITE_REDLINE_API_URL`). Then `node harness/e2e/app.mjs`. The shell attempts live Frye requests; they are refused by the browser and counted, never answered.
+
+## B3 customer lifecycle (FE-AUTH-01-B3)
+`fixtures-b3.mjs` replaces `fixtures.mjs`: it also bootstraps the launcher's synthetic owner and exposes the operator console
+(`invite`, `token invite|reset`, `suspend`, `reactivate`) on a loopback-only port with a random key written to `E2E_STATE`.
+Build and preview the **real app** (`vite.synthetic-app.config.ts`, which now refuses any `VITE_REDLINE_API_URL` that is not
+`https://api.redline.test:<port>` before it reaches the CSP), then run each phase on a freshly started backend:
+```bash
+PHASE=1 node harness/e2e/b3.mjs   # invitation, forgot, profile, preferences, sessions, change password, isolation, suspension, INJECTED 503
+PHASE=2 node harness/e2e/b3.mjs   # MFA enrollment/cancel/confirm, recovery, change password with a factor, reset, cross-tab
+```
+`lib.mjs` `strays`/`containment` compare parsed origins (never string prefixes) and report attempted, blocked and succeeded external
+requests separately, plus credentialed attempts and WebSocket attempts. Server-side outbound traffic is not observable from the
+browser: containment there rests on the configs having no proxy and the preview server having no outbound code.

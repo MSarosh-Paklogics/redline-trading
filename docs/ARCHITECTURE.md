@@ -8,7 +8,7 @@ router) → `app/router/routes.tsx`.
 
 - `/` is the landing page outside the shell. `/overview`, `/chart`, `/xray`, `/sectors`, `/signals`, `/engines`,
   `/meters`, `/strategies`, `/strategies/full`, `/journal`, `/settings`, `/paper`, `/references`, `/controls` sit
-  in `layouts/AppShell.tsx`. `/chart/classic` redirects. Every route is public; there is no authentication.
+  in `layouts/AppShell.tsx`. `/chart/classic` redirects. Deployed builds: every route is public, no authentication. Synthetic mode only: `/login`, `/invite`, `/forgot-password`, `/reset-password`, `/security/two-step` are public and the shell and `/account` sit behind `layouts/ProtectedLayout.tsx` (state in `store/auth.store.ts`, coordinator in `services/auth/`, account queries in `queries/account/`).
 - Data: `services/*` (Axios `apiClient`) → TanStack Query; live candles via `hooks/useLiveBars.ts` (EventSource
   with polling fallback). Zustand: `store/paper.store.ts`, `store/prefs.store.ts`, plus chart-local stores.
 

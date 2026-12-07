@@ -2,7 +2,34 @@
 
 Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
-## Current checkpoint
+## Current checkpoint (newest): FE-AUTH-01 B3 customer onboarding and account management (2026-12-08)
+
+Synthetic mode only. Implementation and local verification; **not final B1/B2 acceptance, not B4, not production readiness.** Branch `feat/customer-auth`, start HEAD `2f0d08b`. OpenAPI SHA256 recomputed `175fe3fa8f50df76654335a9a0a830d34590b7774eac2c45aee1e9ee8e79459f` (equal to the reviewed fingerprint). No dependency, lockfile, engine, market, backend or shared-file change beyond `routes.tsx` (new public routes).
+
+| ID | Operation (OpenAPI) | Main files | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| B1, B2 | login, mfa/verify, refresh, logout, logout-all, me | existing | auth tests, harness matrix 41, faults 50, races 19, gaps 12, refresh-trace(quick) 36, real app 24 re-run after B3 | Existing verified, unchanged |
+| B3.1 invite | `POST auth/invitations/accept` (201, no session) | `pages/auth/InvitePage.tsx` | browser: valid, double submit, replay, invalid, no session/cookie, token not in URL | Synthetic browser verified. Expiry not executed |
+| B3.2 forgot | `POST auth/password/forgot` (202) | `ForgotPasswordPage.tsx` | browser: identical outcome for known/unknown, one request on double submit | Synthetic browser verified |
+| B3.3 reset | `POST auth/password/reset` (204, ends all sessions, no sign-in) | `ResetPasswordPage.tsx`, `session.sessionEnding` | browser: pasted token, used token replay (UI and API), other tab signed out, old/new password | Synthetic browser verified. Expiry not executed |
+| B3.4 profile | `GET users/me`, `PATCH users/me/profile` | `pages/account/ProfileSection.tsx`, `queries/account/` | browser: save, reload, account switch isolation | Synthetic browser verified |
+| B3.5 change password | `POST auth/password/change` (204, ends all sessions) | `PasswordSection.tsx`, `session.sessionEnding` | unit 9 + browser: 403 keeps session, local policy, success, old/new, code required with a factor, cross-tab | Synthetic browser verified |
+| B3.6 MFA enroll | `POST auth/mfa/enroll/start` (bearer+password, or restricted challenge, never both) | `MfaEnroll.tsx`, `TwoStepPage.tsx` | browser: wrong password, secret shown as text (no QR), wrong code, cancel | Synthetic browser verified. Expiry timer not executed |
+| B3.7 confirm, cancel, recover | `enroll/confirm`, `enroll/cancel`, `mfa/recover` | `MfaEnroll.tsx`, `LoginPage.tsx` | browser: 10 codes shown once, none in storage, restricted state opens nothing, replay refused, new factor signs in | Synthetic browser verified |
+| B3.8 sessions | `GET auth/sessions`, `DELETE auth/sessions/{id}` | `SessionsSection.tsx` | browser: list, current marked, revoke other, revoked token refused | Synthetic browser verified. Current-session revoke not offered (Sign out is used) |
+| B3.9 preferences | `GET users/me`, `PATCH users/me/preferences` | `PreferencesSection.tsx` | browser: save, reload, invalid zone | Synthetic browser verified |
+| Not in contract | MFA disable, email change, account deletion | none | OpenAPI has no such operation | Not applicable, not built |
+
+- Coordinator (`session.ts`, additive; B1/B2 behaviour and the 38 prior tests unchanged): `authedWrite` (a write is sent once; a 401 only refreshes, never replays), `publicPost` (no session, no cookie), and `sessionEnding` for operations the backend answers by revoking every session (password change/reset, MFA confirm/cancel/recovery). It runs under the cookie lock like logout-all, is generation-bound for bearer calls, keeps the session on a certain refusal (incl. 403 `REAUTHENTICATION_FAILED`), and ends it, fail safe and without retry, on an unknown outcome or a confirmed success. New notice `reauthenticate`.
+- Public routes (synthetic only): `/invite`, `/forgot-password`, `/reset-password`, `/security/two-step`. Tokens are pasted into fields, never read from or written to URLs. `/security/two-step` is deliberately public so recovery codes stay on screen after the guard would redirect; it needs a verified session to start.
+- Unit: auth tests 50/50 (38 + `auth-b3.test.ts` 12: password policy, no write replay, stale write fencing, change-password confirmed/refused/unknown, queued change cannot end a replacement session, anonymous reset ends this browser's session, public calls leave no state).
+- Browser (real app, real synthetic backend, operator console for invitation/reset tokens): `b3.mjs` PHASE 1 36/36, PHASE 2 33/33 (two fresh backends: sign-in rate limits). One INJECTED group (503 with Retry-After on the profile read, dropped profile write: sent once, reported unconfirmed). Defects found and fixed during the loop: after a cancelled enrollment the public page offered a start form with no session (now a "Setup cancelled" state and a session check on start); after a recovery enrollment "Done" left the login page showing the enrollment again (now returns to the sign-in form). Test-only fixes: wrong assumptions about stale statuses and a stale refresh cookie that the backend does not clear on confirm.
+- Test-only network verification strengthened (`harness/e2e/lib.mjs`, `app.mjs`, `b3.mjs`, both Vite test configs): exact parsed origins, API origin validated before it reaches the CSP, attempted/blocked/succeeded counted separately with credentialed and WebSocket attempts. Real app: 538 and 120/216 attempted external requests (all to `frye-market-backend-1.onrender.com`), all blocked by the browser, 0 succeeded, 0 credentialed, 0 WebSocket. **S1 is not resolved and the app still generates these requests.** Server-side egress is not observable from the browser; containment rests on the test configs having no proxy.
+- Checks (sanitized frozen-install copy + repo root): app typecheck pass; harness typecheck pass; build pass (dist contains no auth/harness/invitation strings); lint 3 errors / 30 warnings, unchanged baseline; auth tests 50/50; root `npm test` 35/35; `npm run check` exit 0; `node --check strategies-live.js` pass. `origins.mjs` was not re-run (origin parsing unchanged).
+- Contract notes: the 512 transport maximum for new passwords is broader than the 128 code-point policy (the policy is enforced locally); a wrong password on cancel is answered 400 `INVALID_OR_EXPIRED_TOKEN`.
+- Limits: expiry cases (invitation, reset token, enrollment), previous-authenticator refusal after replacement, and current-session revoke through the API were not executed. Faults marked INJECTED are not backend-produced.
+
+## Previous checkpoint: FE-AUTH-01 B1/B2 and integration (2026-12-07/08)
 
 **FE-AUTH-01 B1/B2 (2026-12-07), verification pass 2: auth-only harness, reproducible browser evidence. Not full-application integration; B1/B2 not accepted.**
 
@@ -33,7 +60,7 @@ Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 2. **Owner:** confirm the trusted Frye origin (proposed `https://frye-market-backend-1.onrender.com`) and whether any other configured value is legitimate. Deployed settings are unverified.
 3. S1: remove runtime API-base overrides, fail closed on invalid configured origins, validate the final destination, refuse redirects, keep the owner key out of customer and synthetic sessions. Legacy `backend-api.js` keeps the same override: separate, outstanding risk.
 4. Synthetic mode: `127.0.0.1:5173` strict port, no HMR or live proxies, no Frye/Render traffic, network-deny backstop, validated `VITE_REDLINE_API_URL`, build refused.
-5. Done in synthetic mode (FE-AUTH-01-INT). Remaining for full acceptance: S1 and the market-request isolation dependency (the shell makes Frye requests that only the browser blocks). No B3.
+5. Done in synthetic mode (FE-AUTH-01-INT, B3). Remaining for full acceptance: S1 and the market-request isolation dependency (the shell makes Frye requests that only the browser blocks), non-synthetic regression, B4 review.
 6. Typecheck, lint, build, tests and real browser run against the synthetic backend; then commit and stop for review.
 
 ## Previous checkpoint — FE-ORG-01 (2026-12-03; historical)
@@ -47,4 +74,4 @@ Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
 ## Deferred backlog (not authorized)
 
-B3 self-service, B4 full acceptance, production topology and real operations; unrelated lint and root check fixes; shared/legacy moves; archival/client material and tracked history remediation; duplicate Vercel/ESLint configs; unused components/deps; engine query deduplication; production CSP/headers; landing provenance copy; paper-desk review. Admin frontend, billing and Stripe on hold. No Neon, private env, real email, private/paid data access or deployment.
+B4 full acceptance, production topology and real operations; unrelated lint and root check fixes; shared/legacy moves; archival/client material and tracked history remediation; duplicate Vercel/ESLint configs; unused components/deps; engine query deduplication; production CSP/headers; landing provenance copy; paper-desk review. Admin frontend, billing and Stripe on hold. No Neon, private env, real email, private/paid data access or deployment.

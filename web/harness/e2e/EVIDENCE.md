@@ -455,3 +455,86 @@ INFO localStorage keys: redline-web-chart-v1, redline-auth-meta
 PASS [security] no token or JWT-shaped value in any storage, no readable cookie, exactly one auth key (the non-secret coordination marker)
 RESULTS 0 failed of 24
 ```
+
+## b3.mjs: customer onboarding and account management through the REAL app (FE-AUTH-01-B3, 2026-12-08)
+
+Real React app (`vite.synthetic-app.config.ts`), real synthetic backend with its operator console (`fixtures-b3.mjs`), no fault injection except where a line says INJECTED. Two phases, each on a fresh backend, because the backend allows 5 sign-ins per email and 20 per address per 15 minutes. Setup customers other than `bob` are created through the real invitation endpoint. Operator tokens, TOTP secrets, recovery codes and passwords stay in memory and are scanned for in every browser storage area at the end of each phase.
+
+```
+# PHASE=1
+PASS [onboard] login links to invitation and forgot-password; no public sign-up wording
+PASS [onboard] synthetic operator issued an invitation; the one-time captured token was retrieved
+PASS [onboard] a short password is refused locally, no request sent
+PASS [onboard] a mismatched confirmation is refused locally, no request sent
+PASS [onboard] REAL: valid invitation creates the account (201); a double submit sent exactly one request — 201
+PASS [onboard] REAL: acceptance starts no session (no cookie, no shared state, no login/refresh/me call)
+PASS [onboard] the invitation token was never in the URL
+PASS [onboard] REAL REPLAY: the used invitation is rejected (400)
+PASS [onboard] the form recovers after a failure (submit usable again)
+PASS [onboard] REAL: an invalid invitation token is rejected (400) — 201,400
+PASS [forgot] registered and unregistered addresses get the identical, non-enumerating message
+PASS [forgot] REAL: the backend answered 202; the double submit sent one request — 202,202
+PASS [forgot] an invalid email is stopped by form validation, no request
+PASS [login] REAL: the invited customer signs in; the protected application opens at the intended route
+PASS [profile] Account shows the verified email and an empty display name
+PASS [profile] REAL: display name saved by PATCH /users/me/profile and shown after reload
+PASS [prefs] an invalid time zone is refused locally (the server stays the final authority)
+PASS [prefs] REAL: theme and time zone saved by PATCH /users/me/preferences and shown after reload — {"theme":"dark","zone":"Europe/London"}
+PASS [prefs] account preferences wrote no local trading storage (only the auth coordination marker) — redline-auth-meta
+PASS [sessions] REAL: both sessions are listed; exactly one is marked as this device
+PASS [sessions] a session without a label is shown as unnamed, nothing is fabricated
+PASS [sessions] REAL: confirming sends one DELETE (204), refreshes the list and the session disappears
+PASS [sessions] REAL: the backend refuses the revoked session (cannot be refreshed or used) — 401
+PASS [sessions] the current session was not ended by revoking the other one
+PASS [password] REAL: a wrong current password is a form error (403); no refresh, no logout, session intact
+PASS [password] a short new password is refused locally, no request
+PASS [password] REAL: a confirmed change (204) ends the session, shows the notice at sign-in, one request
+PASS [password] REAL: the old password is rejected
+PASS [password] REAL: the new password signs in
+PASS [isolation] REAL: after switching account the previous customer's profile is never shown or cached
+PASS [suspended] REAL: a suspended customer cannot sign in and gets no session
+PASS [unavailable] INJECTED: a 503 on the profile read is shown with Retry-After, with no refresh caused by it (only the page-load restoration refresh) and no sign-out — refresh=1 text=REDLINE TRADING Personal workspace ES · Frye engines Jump to a market Ctrl K MARKET WORKSPACE 01 Command center Chart terminal Market X-Ray Sector rotation INTE
+PASS [unavailable] INJECTED then REAL: Retry after the fault is lifted loads the profile
+PASS [unavailable] INJECTED: a profile write with no answer is reported as unconfirmed and sent once (never replayed)
+PASS [storage] no secret handled in this run (tokens, passwords, TOTP secrets, recovery codes) is in any cookie, localStorage, sessionStorage or IndexedDB
+PASS [network] containment: attempted=120 blocked=120 succeeded=0 credentialed=0 websockets=0 (parsed origins: https://frye-market-backend-1.onrender.com)
+RESULTS 0 failed of 36
+
+# PHASE=2
+PASS [mfa] the screen explains that confirming ends every session before anything starts
+PASS [mfa] REAL: a wrong password at enrollment start is a form error (403); the session is kept
+PASS [mfa] REAL: enrollment shows a manual setup key (no QR service, no external request)
+PASS [mfa] REAL: cancelling with the wrong password is refused (400); the session stays active and nothing is signed out
+PASS [mfa] REAL: cancelling a first enrollment with the password (204) ends every session; the secret is discarded
+PASS [mfa] REAL: after cancel there is no factor: sign-in is a plain session again (no second step)
+PASS [mfa] a new enrollment issues a different secret
+PASS [mfa] REAL: a wrong authenticator code is rejected and the enrollment stays open
+PASS [mfa] REAL: confirmation shows 10 recovery codes once and ends every session
+PASS [mfa] recovery codes and setup key are in no cookie/localStorage/sessionStorage/IndexedDB while displayed
+PASS [mfa] the continue link stays inert until the codes are acknowledged
+PASS [mfa] after leaving, codes and key are gone from the page
+PASS [mfa] REAL: with a factor, login returns only a challenge: no session marker, no cookie set, no refresh, no protected access
+PASS [mfa] REAL: the newly configured authenticator completes sign-in
+PASS [password] REAL: with a factor active, a change without the authenticator code is refused (403), session intact
+PASS [password] REAL: with the code the change succeeds (204) and this tab signs out
+PASS [crosstab] REAL: the other tab followed the sign-out (sign-in shown, no protected content)
+PASS [recovery] REAL: an invalid recovery code is rejected (400); nothing is signed in
+PASS [recovery] REAL: a valid recovery code gives ONLY replacement enrollment: no session marker, protected routes closed in another tab
+PASS [recovery] REAL: the restricted proof starts a replacement enrollment with a new secret
+PASS [recovery] cancel is not offered for a replacement (a confirmed factor is never removed)
+PASS [recovery] REAL: replacement confirmed: 10 new recovery codes, none equal to the old set
+PASS [recovery] REAL REPLAY: the spent recovery code cannot be used again
+PASS [recovery] REAL: the replacement authenticator signs in
+PASS [reset] REAL: the forgot request produced a captured reset token for the registered address
+PASS [reset] REAL: reset returns 204 once (double submit) and signs nobody in
+PASS [reset] REAL: the reset ended the session open in the other tab (every session revoked)
+PASS [reset] REAL REPLAY: the used reset token is rejected by the backend (400) — 400
+PASS [reset] REAL REPLAY: the used reset token is rejected in the UI (400)
+PASS [reset] REAL: the old password is rejected
+PASS [reset] REAL: the new password signs in
+PASS [storage] no secret handled in this run (tokens, passwords, TOTP secrets, recovery codes) is in any cookie, localStorage, sessionStorage or IndexedDB
+PASS [network] containment: attempted=216 blocked=216 succeeded=0 credentialed=0 websockets=0 (parsed origins: https://frye-market-backend-1.onrender.com)
+RESULTS 0 failed of 33
+```
+
+Not executed: invitation expiry and reset-token expiry (backend TTLs are days and 10 minutes, no operator control to age them; expired and invalid share `INVALID_OR_EXPIRED_TOKEN`), enrollment expiry (10 minutes; the 600 s client timer is untested in a browser), the previous authenticator being refused after a recovery replacement (backend behaviour, needs a sixth sign-in on one email), current-session revocation through `DELETE /auth/sessions/{id}` (the UI offers Sign out instead). Reset and invitation tokens were pasted, never put in a URL.

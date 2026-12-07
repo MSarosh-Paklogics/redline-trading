@@ -2,6 +2,8 @@
 // Auth-only harness (development, synthetic mode). It mounts the real auth modules and nothing from trading.
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/app/providers/queryClient";
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import ProtectedLayout from "@/layouts/ProtectedLayout";
@@ -49,6 +51,7 @@ function Page() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <QueryClientProvider client={queryClient}>
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
@@ -62,5 +65,6 @@ createRoot(document.getElementById("root")!).render(
         </Route>
       </Routes>
     </BrowserRouter>
+    </QueryClientProvider>
   </StrictMode>,
 );
