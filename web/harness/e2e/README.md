@@ -1,0 +1,49 @@
+# Auth-only harness: browser verification procedure
+
+Reproduces the FE-AUTH-01 B1/B2 browser evidence ([EVIDENCE.md](EVIDENCE.md)) against the approved **synthetic**
+backend. Dev-only, never part of the app build. It mounts only the real auth modules (`LoginPage`, MFA step,
+`ProtectedLayout`, `AccountPage`, auth store, session coordinator) and imports nothing from trading, market or engines.
+It is not full-application integration. No live Frye/Render/Neon, no real accounts, no private env.
+
+## Needs
+- Chrome (`google-chrome`, or set `CHROME`), Docker, Node >= 22 for the scripts.
+- A **sanitized copy** of the backend checkout (never edit the real one) on Node >= 24.23 with a current generated
+  Prisma client (`prisma generate`), and a sanitized copy of `web/` with `pnpm install --frozen-lockfile`.
+- No other process on 127.0.0.1:5173. The scripts use Chrome debugging ports 9333-9335 (`CDP_PORT` to change).
+
+## Run
+```bash
+export E2E_STATE=$(mktemp -u)            # credentials file, mode 0600, outside the repo; deleted at the end
+# 1. backend + disposable fixtures (14 customers u1..u14 + carol with MFA). Prints READY and the two origins.
+cd <backend copy> && REDLINE_BACKEND_DIR=$PWD pnpm exec tsx <web>/harness/e2e/fixtures.mjs &
+# 2. build and serve the harness for exactly that API origin (built bundle: no Vite dev client, no WebSocket)
+cd <web> && export VITE_REDLINE_API_URL=$(node -p "require('$E2E_STATE').origins.api")
+NODE_ENV=development npx vite build --config vite.harness.config.ts --mode synthetic
+npx vite preview --config vite.harness.config.ts --mode synthetic &
+# 3. scripts (each prints PASS/FAIL lines and `RESULTS n failed of m`; exit code 1 on any failure)
+node harness/e2e/matrix.mjs          # base matrix, real backend, no injection (~2 min)
+node harness/e2e/refresh-trace.mjs   # lock/cookie chronology; --quick injects a clock skew instead of waiting ~11 min
+node harness/e2e/faults.mjs          # fault, coordination, route, MFA-cancel, replay cases (--only=http,lock,bc,...)
+# 4. origins.mjs rebuilds the harness itself, so stop the preview from step 2 first
+WEB_DIR=$PWD node harness/e2e/origins.mjs
+# 5. clean up: kill the fixtures process (tears down Postgres/Redis), the preview, and `rm "$E2E_STATE"`
+```
+
+## Limits to respect
+- The backend allows 5 sign-ins per email and 20 per address per 15 minutes. One full `matrix` + `faults` pair does
+  not fit one backend run: restart the backend between scripts (the fixtures process is disposable), or use
+  `USER_A/USER_B/USER_C` for `matrix.mjs`.
+- `NODE_ENV=development` is needed only so `import.meta.env.DEV` is true in the harness build (the `SYNTHETIC` gate
+  stays unchanged); a normal `pnpm build` still compiles it to false and does not include `harness/`.
+- Network isolation: Chrome runs with `--host-resolver-rules` so only `*.redline.test` and loopback resolve, no
+  proxy, fresh profile per run, SPKI pin for the per-run certificate, no TLS errors ignored. The page CSP allows only
+  itself and the configured Redline API origin. Every script counts requests that left the two origins (expected: 0).
+- Request-stage faults answer without contacting the backend; response-stage `hold` lets the real backend act and
+  withholds the answer. Each report line says INJECTED where a fault is involved.
+
+| Script | Backend | Injection |
+| --- | --- | --- |
+| `matrix.mjs` | real | none |
+| `refresh-trace.mjs` | real | none (`--quick`: clock skew; P3/P4b: dropped broadcasts) |
+| `faults.mjs` | real except where stated | CDP Fetch answers/failures/holds; broadcast drop/delay; no Locks/BroadcastChannel |
+| `origins.mjs` | none contacted for refused origins | none (rebuilds with a different configured origin) |
