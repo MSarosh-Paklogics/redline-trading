@@ -312,3 +312,49 @@ PASS [origin] lookalike subdomain [https://api.redline.test.evil.example:40139]:
 PASS [origin] unset [(empty)]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
 RESULTS 0 failed of 10
 ```
+
+## gaps.mjs (targeted follow-up: three cases that were fake-tested only)
+
+Totals: 12/12. Fakes: `web/tests/auth.test.ts` now 18/18 (3 added).
+
+```
+PASS [login-late] login reached the REAL backend and its answer is withheld (INJECTED hold)
+PASS [login-late] B's sign-out request is not sent while the login holds the Web Lock
+PASS [login-late] after the login completes both tabs show the NEW account (user2); B's stale sign-out did not end it
+PASS [login-late] B sent no logout request at all (it never signs out an account it is not showing)
+PASS [login-late] user1 is not shown anywhere any more
+
+--- login-late chronology (sanitized) ---
++     0ms  A   lock-request     id=1
++     9ms  A   lock-granted     id=1
++    10ms  A   lock-request     id=2
++    17ms  A   net-send         what=POST /login
++   309ms  A   fault            stage=Response what=hold response url=<api>/api/v1/auth/login
++   502ms  B   lock-request     id=2
++  2004ms  A   fault-release    re=/auth\/login$/
++  2005ms  A   net-resp         status=200
++  2006ms  A   lock-released    id=1
++  2009ms  A   net-send         what=GET /me
++  2009ms  A   lock-granted     id=2
++  2010ms  A   lock-released    id=2
++  2010ms  B   lock-granted     id=2
++  2010ms  B   lock-request     id=3
++  2011ms  A   net-send         what=GET /me
++  2011ms  B   lock-released    id=2
++  2012ms  B   lock-granted     id=3
++  2015ms  B   net-send         what=POST /refresh
++  2027ms  A   net-resp         status=200
++  2052ms  A   net-resp         status=200
++  2117ms  B   net-resp         status=200
++  2117ms  B   lock-released    id=3
++  2118ms  B   net-send         what=GET /me
++  2132ms  B   net-resp         status=200
+PASS [logoutall-lost] request reached the backend, answer lost: POST sent exactly once, never replayed
+PASS [logoutall-lost] tab is signed out locally, shared state ended, user told the server did not confirm
+PASS [logoutall-lost] the backend DID commit it: the old refresh cookie is now refused (401) when presented directly by the test — status=401
+PASS [logoutall-lost] a new tab sends 0 refresh requests and shows login (the revoked cookie is never presented by the app)
+PASS [wrong-account] a refresh answer naming another account ends the session: login shown, "session ended"
+PASS [wrong-account] the other account was never displayed and its token was never used (0 /me requests, 1 refresh)
+PASS [isolation] no request left the app or the Redline API origin; no WebSocket
+RESULTS 0 failed of 12
+```

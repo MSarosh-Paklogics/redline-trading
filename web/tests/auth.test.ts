@@ -24,6 +24,8 @@ function browser() {
     cookie: 0, issued: 0, valid: new Set<string>(), calls: [] as string[], reuse: 0, user: "u1",
     fail: {} as Record<string, RedlineError | undefined>, mfa: false, delivery: true,
     hold: null as Promise<void> | null,
+    holdLogin: null as Promise<void> | null,
+    refreshAs: null as string | null, // the refresh answer names another account
   };
   const user = () => ({ id: server.user, email: `${server.user}@redline.test`, accountKind: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: "x" });
   const grant = () => {
@@ -41,6 +43,7 @@ function browser() {
       const failure = server.fail[path];
       if (failure) throw failure;
       if (path.endsWith("/login")) {
+        if (server.holdLogin) await server.holdLogin;
         if (server.mfa) return { state: "MFA_REQUIRED", challengeToken: "c", expiresIn: 300 };
         server.cookie++;
         return grant();
@@ -48,7 +51,9 @@ function browser() {
       if (path.endsWith("/refresh")) {
         if (held !== server.cookie) { server.reuse++; throw new RedlineError(401, "UNAUTHENTICATED"); }
         server.cookie++;
-        return grant();
+        const g = grant();
+        if (server.refreshAs) g.user = { ...g.user, id: server.refreshAs, email: `${server.refreshAs}@redline.test` };
+        return g;
       }
       if (path.endsWith("/me")) {
         if (!token || !server.valid.has(token)) throw new RedlineError(401, "UNAUTHENTICATED");
@@ -255,4 +260,54 @@ test("logout-all: confirmed ends the session, refused keeps it", async () => {
   await a.session.logoutAll();
   assert.equal(a.state.status, "anonymous");
   assert.equal(b.meta().state, "none");
+});
+
+test("logout-all answered by the backend but the answer is lost: signed out locally, reported, cookie never reused", async () => {
+  const { b, a } = await signedIn();
+  b.server.fail["/api/v1/auth/logout-all"] = new RedlineError(0, "NETWORK");
+  await assert.rejects(a.session.logoutAll());
+  assert.equal(a.state.status, "anonymous");
+  assert.equal(a.state.notice, "logout-unconfirmed");
+  assert.equal(b.meta().state, "none");
+  const next = b.tab();
+  await next.session.restore();
+  assert.equal(next.state.status, "anonymous");
+  assert.equal(b.count("/refresh"), 0);
+  assert.equal(b.count("/logout-all"), 1);
+});
+
+test("a refresh answer for another account ends the session and is never shown or used", async () => {
+  const { b, a } = await signedIn();
+  b.server.refreshAs = "u2";
+  b.server.valid.clear(); // the access token is rejected, so the read refreshes
+  await assert.rejects(a.session.authedGet("/api/v1/auth/me"));
+  assert.equal(a.state.status, "anonymous");
+  assert.equal(a.state.user, null);
+  assert.equal(a.state.notice, "session-ended");
+  assert.equal(b.meta().state, "none");
+  assert.equal(b.count("/me"), 2, "sign-in load plus the one rejected read; nothing was sent with the foreign token");
+});
+
+test("a login in flight and a queued logout are serialized: no logout is sent during the login, and the tabs end consistent", async () => {
+  const { b, a } = await signedIn();
+  const second = b.tab();
+  await second.session.restore();
+  await a.session.logout(); // everyone signed out
+  await settle();
+  b.server.user = "u2";
+  let release!: () => void;
+  b.server.holdLogin = new Promise((r) => (release = r));
+  const login = second.session.login("u2@redline.test", "pw"); // holds the lock while in flight
+  await settle();
+  const queued = a.session.logout();
+  await settle();
+  assert.equal(b.count("/logout"), 1, "only the earlier logout was sent while the login held the lock");
+  release();
+  await Promise.allSettled([login, queued]);
+  await settle(); await settle();
+  // the logout ran after the login finished (a tab that already followed the new sign-in ends it): consistent, never half signed in
+  assert.equal(b.count("/logout"), 2);
+  assert.equal(b.meta().state, "none");
+  assert.equal(a.state.status, "anonymous");
+  assert.equal(second.state.status, "anonymous");
 });
