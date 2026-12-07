@@ -4,14 +4,13 @@ Updated: 2026-12-04 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
 ## Current checkpoint
 
-**In progress: login/session core implemented in new files that the app does not use yet.**
+**FE-AUTH-01 B1/B2 (2026-12-07): auth code complete and wired in synthetic mode only; browser integration blocked.**
 
-- Approved: FE-ORG-01 and CP-D02 Part A accepted with reviewed limits; FE-AUTH-01 authorized (`DECISIONS.md`). All five inputs hash-verified.
-- Branch `feat/customer-auth` created from `main` @ `7d629d66d3759956f96d07e6f32b0e7f4e452784` with the working tree preserved. No push, PR, merge or deploy.
-- Implemented, not connected, **not yet committed**: `web/src/services/auth/`, `web/src/store/auth.store.ts`, `web/src/app/config/redline.ts`, `web/src/pages/{auth,account}/`, `web/src/layouts/ProtectedLayout.tsx`, `web/tests/auth.test.ts`. Account page is a placeholder for B3.
-- Checks in a sanitized copy (pnpm 12.25.1, frozen install): auth tests 15/15 **against fakes**; typecheck pass; root `npm test` 35/35; lint unchanged (3 pre-existing errors, 30 warnings, new auth files clean).
-- Not done: S1 fix, synthetic isolation, route/shell wiring, build, actual React + synthetic backend browser testing, independent review. **S1 is still open.**
-- FE-ORG-01 diff preserved outside Git, with checksums, in the owner's private evidence folder beside the repository.
+- Branch `feat/customer-auth`, base `7d629d66`. Inputs re-verified against `SHA256SUMS.txt`. No push, PR, merge or deploy.
+- Auth-owned files (`web/src/services/auth/`, `store/auth.store.ts`, `app/config/redline.ts`, `pages/{auth,account}/`, `layouts/ProtectedLayout.tsx`, `web/tests/auth.test.ts`) committed locally.
+- Shared-file edits, **left uncommitted pending Sarosh/owner coordination**: `web/src/app/router/routes.tsx` (`/login`, `/account`, `ProtectedLayout` around the shell only when `SYNTHETIC`; otherwise the route tree is unchanged), `layouts/AppShell.tsx` and `layouts/TopBar.tsx` (verified customer email replaces the placeholder name/initial when signed in; unchanged when not).
+- Checks in a sanitized copy (frozen install, no lockfile change): auth tests 15/15 **against fakes**; typecheck pass; build pass (chunk-size warning); lint unchanged (3 pre-existing errors, 30 warnings, none in auth or edited files); root `npm test` 35/35; `node --check strategies-live.js` pass.
+- Not done: browser run against the synthetic backend. Blocked by incomplete network isolation (the market client and `vite.config.ts` proxies cannot be fenced without engine-owned edits). Auth-only harness not built. **S1 still open and deferred.** No B3. Customer auth does not touch Frye or engine code.
 
 ## Active blockers and next steps
 
