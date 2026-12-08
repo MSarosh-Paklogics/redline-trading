@@ -56,3 +56,36 @@ test('higher-degree risk strip: 7200 early warning, completed-close evidence, de
 test('card order: Submicro first, then the backend\'s published order', () => {
   assert.deepEqual(C.degreeOrder({ engine22Display: { degreeOrder: ['micro', 'minute'] } }), ['submicro', 'micro', 'minute']);
 });
+
+// Owner recounts 12/07 – 12/08 (Brian #295, #297, #298). Synthetic numbers.
+const N29 = 'engine22.ownerNov29LowerDegreeResearch.v1';
+const pt = p => ({ price: p, dateAz: '2026-12-08', timeAz: '02:00' });
+test('12/08: Minute (iii) up candidate, Submicro 2 down with owner invalidation, Micro (5) done', () => {
+  const cw = { currentPrice: 7250, ownerNov29LowerDegree: { schema: N29, noExecution: true,
+    minute: { degree: 'minute', noExecution: true, stage: 'W3_UP_CANDIDATE_AFTER_W2_C_END', headline: 'MINUTE (ii) C END CANDIDATE — MINUTE (iii) UP CANDIDATE',
+      waves: [{ wave: 1, mark: '(i)' }, { wave: 2, mark: '(ii)' }], w1: { low: pt(6982.5), high: pt(7438.25), length: 455.75 }, w2CLow: pt(7209.5),
+      levels: [{ ratio: 1.618, price: 7947 }, { ratio: 1, price: 7665.25 }], hurdles: [{ key: 'b', label: 'B high', price: 7433.5 }],
+      mustHold: { price: 7190, ownerOverride: true, label: 'must hold 7190' }, confirmRule: { type: 'FIVE_WAVES_UP_AND_CLOSE_ABOVE', price: 7319.75 }, killRule: { price: 6982.5, alternate: 'count dead' } },
+    micro: { stage: 'W5_COMPLETE_PARENT_W1_END', headline: 'MICRO (5) COMPLETE', parentLabel: 'Minute (i)', waves: [{ wave: 5, mark: '⑤', to: pt(7438.25) }] },
+    submicro: { stage: 'W2_DOWN_AFTER_W1_UP_CANDIDATE', noExecution: true, headline: 'SUBMICRO 2 DOWN in motion', w1: { low: pt(7209.5), high: pt(7273.25), length: 63.75 },
+      levels: [{ ratio: 0.382, price: 7249 }, { ratio: 0.618, price: 7233.75 }], hardLimit: { price: 7190, ownerOverride: true, ruleBasedLimit: { price: 7209.5 } },
+      killRule: { price: 7190, alternate: 'owner to recount' }, next: { fromLow: 7212.75, mustExceed: { price: 7273.25 } } } } };
+  const m = C.ownerState(cw, 'minute');
+  assert.equal(m.badge, '(iii) UP — CANDIDATE');
+  assert.deepEqual(m.fibGroups.map(g => g.key), ['iii', 'hurdles']);
+  assert.equal(m.fibGroups[0].levels[0].price, 7665.25, 'targets sorted low to high');
+  assert.equal(C.riskStrip({ currentWavelength: cw }, 'minute').boxes.length, 3);
+  const s = C.ownerState(cw, 'submicro');
+  assert.equal(s.badge, 'SUBMICRO 2 DOWN');
+  assert.match(s.fibTitle, /OWNER INVALIDATION 7190\.00 \(C LOW 7209\.50\)/);
+  assert.equal(s.fibGroups[0].levels.find(l => l.nearest).price, 7249, 'nearest level to the live price is marked');
+  assert.equal(C.riskStrip({ currentWavelength: cw }, 'submicro').boxes[1].title, 'SUBMICRO 3 MUST EXCEED');
+  assert.equal(C.ownerState(cw, 'micro').badge, '⑤ DONE');
+});
+test('a Micro/Submicro stage without a layout shows the backend headline, never the old W2 DOWN DEVELOPING card', () => {
+  const cw = { ownerNov29LowerDegree: { schema: N29, noExecution: true, submicro: { stage: 'SOMETHING_NEW', headline: 'OWNER NEW STAGE', activeWave: '3', direction: 'UP', levels: [{ price: 7300 }] } } };
+  const s = C.ownerState(cw, 'submicro');
+  assert.equal(s.headline, 'OWNER NEW STAGE');
+  assert.equal(s.badge, '3 (RESEARCH)');
+  assert.equal(s.levels.length, 1);
+});

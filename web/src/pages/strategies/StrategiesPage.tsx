@@ -62,9 +62,12 @@ function DegreeCard({ ws, deg }: { ws: Obj; deg: string }) {
   );
   const tone = e22.toneFor(deg, st);
   const risk = e22.riskStrip(ws, deg);
-  const v3 = e22.v3For(ws, deg);
+  const v3 = st.hideV3Shadow ? null : e22.v3For(ws, deg);
   const legacy = e22.legacyFib(ws, deg, st);
   const levels = st.levels.filter((l) => num(l.price) !== null);
+  const groups = st.fibGroups?.length
+    ? st.fibGroups.map((g) => ({ ...g, levels: g.levels.filter((l) => num(l.price) !== null) })).filter((g) => g.levels.length > 0)
+    : levels.length ? [{ key: "levels", title: st.fibTitle || `${(st.label || deg).toUpperCase()} levels`, levels, note: null }] : [];
   return (
     <article id={`deg-${deg}`} className={cn("rl-panel grid gap-4 border-l-4 p-4 lg:grid-cols-[1.1fr_1fr]", CARD_TONE[tone])}>
       <div className="min-w-0">
@@ -95,32 +98,49 @@ function DegreeCard({ ws, deg }: { ws: Obj; deg: string }) {
         )}
       </div>
       <div className="grid content-start gap-3">
-        {levels.length > 0 && (
-          <section className="rounded-md border border-border p-3">
-            <header className="mb-2 flex items-center justify-between gap-2"><b className="text-[11px] tone-up">{st.fibTitle || `${(st.label || deg).toUpperCase()} levels`}</b><span className="rl-pill live">LEVELS</span></header>
+        {groups.map((g) => (
+          <section key={g.key} className="rounded-md border border-border p-3">
+            <header className="mb-2 flex items-center justify-between gap-2"><b className="text-[11px] tone-up">{g.title}</b><span className="rl-pill live">LEVELS</span></header>
             <div className="grid grid-cols-2 gap-1.5">
-              {levels.map((l, i) => {
+              {g.levels.map((l, i) => {
                 const t = e22.touch(l);
                 return (
-                  <div key={i} className={cn("rounded border px-2 py-1.5", t.hit ? "border-success/40" : "border-highlight/40")}>
+                  <div key={i} className={cn("rounded border px-2 py-1.5", l.nearest ? "border-foreground/70 ring-1 ring-foreground/40" : t.hit ? "border-success/40" : "border-highlight/40")}>
                     <small className={cn("block text-[11px] font-bold", t.hit ? "tone-up" : "tone-warn")}>{l.label || l.key}</small>
                     <b className="rl-num text-sm">{e22.wavePrice(l.price)}</b>
+                    {l.nearest && <small className="block text-[9px] font-bold text-foreground">NEAREST TO PRICE</small>}
+                    {l.priority && <small className="block text-[9px] font-bold tone-down">{l.priority}</small>}
                     {t.labels.map((x) => <small key={x} className={cn("block text-[9px] font-bold", t.hit ? "tone-up" : "tone-warn")}>{x}</small>)}
                   </div>
                 );
               })}
             </div>
+            {g.note && <p className="mt-2 text-[10px] text-muted-foreground">{g.note}</p>}
           </section>
-        )}
+        ))}
         <section className="rounded-md border border-border p-3">
           <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <b className="text-[11px]">INVALIDATION ZONES — WAVE RISK / PROTECTION</b>
             {risk.status && <span className={cn("text-[10px] font-bold", `tone-${risk.statusTone}`)}>{risk.status}</span>}
           </header>
+          {risk.boxes ? (
+            risk.boxes.length > 0 && (
+              <div className={cn("grid gap-2", risk.boxes.length >= 3 ? "grid-cols-3" : risk.boxes.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
+                {risk.boxes.map((b) => (
+                  <div key={b.title} className={cn("rounded border p-2", b.red ? "border-primary/40" : "border-highlight/40")}>
+                    <small className={cn("block text-[9px] font-bold", b.red ? "tone-down" : "tone-warn")}>{b.title}</small>
+                    <b className="rl-num text-sm">{b.price}</b>
+                    <span className="block text-[10px] text-muted-foreground">{b.text}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded border border-highlight/40 p-2"><small className="block text-[9px] font-bold tone-warn">EARLY WARNING</small><b className="rl-num text-sm">{risk.warnValue}</b><span className="block text-[10px] text-muted-foreground">{risk.warnDetail}</span></div>
             <div className="rounded border border-primary/40 p-2"><small className="block text-[9px] font-bold tone-down">{risk.refTitle}</small><b className="rl-num text-sm">{risk.refText}</b><span className="block text-[10px] text-muted-foreground">{risk.refBasis}</span></div>
           </div>
+          )}
           {risk.evidence && <p className="mt-2 text-[10px] text-muted-foreground">{risk.evidence}</p>}
           <p className="text-[10px] text-muted-foreground/70">Read only • Not a trade stop or permission</p>
         </section>
