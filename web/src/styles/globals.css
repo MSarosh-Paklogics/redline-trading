@@ -364,6 +364,20 @@
     .rl-pill.live { background: #00210f; border-color: #00592d; color: #009a4e; }
     .rl-pill.live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
     .rl-pill.warn { background: #211f00; border-color: #5c5700; color: var(--highlight); }
+    .rl-pill.bad { background: #2a0607; border-color: #6b1014; color: #ff4a52; }
+    /* Engine Learning board (client 2026-12-08): Brian's bordered card grid, tone = backend learning status. */
+    .rl-learn-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .rl-learn-card { --tone: #3a3f47; position: relative; display: flex; flex-direction: column; min-height: 228px; padding: 13px 14px 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--tone) 70%, transparent); background: radial-gradient(140% 70% at 0% 0%, color-mix(in srgb, var(--tone) 13%, transparent), transparent 55%), linear-gradient(180deg, #141518, #0c0d0f); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); transition: transform .2s, box-shadow .2s, border-color .2s; }
+    .rl-learn-card:hover { transform: translateY(-2px); border-color: var(--tone); box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--tone) 75%, transparent); }
+    .rl-learn-card.good { --tone: #19d27a; }
+    .rl-learn-card.warn { --tone: #ff9f1a; }
+    .rl-learn-card.bad { --tone: #ff2b36; }
+    .rl-learn-card .rl-learn-tag { font: 700 9px Bahnschrift, Arial, sans-serif; letter-spacing: .8px; padding: 2px 5px; border-radius: 3px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+    .rl-learn-k { font-size: 8.5px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: #8b93a1; }
+    .rl-learn-foot { margin-top: auto; padding-top: 9px; border-top: 1px dashed #2a2d33; display: grid; gap: 7px; }
+    .rl-pill.orange { background: #2a1600; border-color: #6b3d00; color: #ff9f1a; }
+    .rl-learn-bar { height: 4px; border-radius: 2px; background: #22252b; overflow: hidden; }
+    .rl-learn-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #00a654, #19d27a); }
     .rl-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 5px; background: #0d0d0d; }
     .rl-seg button { font: 700 10px Bahnschrift, Arial, sans-serif; letter-spacing: 0.6px; padding: 6px 12px; border-radius: 3px; color: #9a9a9a; }
     .rl-seg button:hover:not(:disabled) { color: #ffffff; }

@@ -6,6 +6,7 @@ import ChartPage from "@/pages/chart/ChartPage";
 import ControlsPage from "@/pages/controls/ControlsPage";
 import CommandCenterPage from "@/pages/overview/CommandCenterPage";
 import EngineRoomPage from "@/pages/engines/EngineRoomPage";
+import EngineLearningPage from "@/pages/learning/EngineLearningPage";
 import JournalPage from "@/pages/journal/JournalPage";
 import MetersPage from "@/pages/meters/MetersPage";
 import PaperPage from "@/pages/paper/PaperPage";
@@ -35,6 +36,8 @@ export const router = createBrowserRouter([
       { path: ROUTES.SECTORS, element: <SectorsPage /> },
       { path: ROUTES.SIGNALS, element: <SignalsPage /> },
       { path: ROUTES.ENGINES, element: <EngineRoomPage /> },
+      { path: ROUTES.ENGINE_LEARNING, element: <EngineLearningPage /> },
+      { path: ROUTES.ENGINE_LEARNING_DETAIL, element: <EngineLearningPage /> },
       { path: ROUTES.METERS, element: <MetersPage /> },
       { path: ROUTES.STRATEGIES, element: <StrategiesPage /> },
       { path: ROUTES.STRATEGIES_FULL, element: <StrategiesFullPage /> },

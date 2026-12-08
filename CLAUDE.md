@@ -66,7 +66,7 @@ shadcn, TanStack Query, Zustand, React Router; pnpm). `vercel.json` at the repo 
 | `components/chart/indicators/` | Indicators menu, zones / shelves / EMA overlay, Engine 18 map, Trader View |
 | `components/chart/drawings/` | The 48 drawing tools (engine, layer, rail, toolbar, popovers, Drawing manager) |
 | `pages/journal/` (`paperModel.ts`, `PaperTrading.tsx`) | PAPER TRADING view of Brian's Full Trade Journal: Engine 8 PAPER fills (`/trade-journal?accountMode=PAPER`) + tracked Strategy 1 trades Engine 8 failed to send (`/trade-journal/not-executed`), both counted in the summary and win/loss (owner, Nov 28 / Dec 2). Paper P&L is now in dollars (events carry `pnlBasis: FUTURES_CONTRACT`, MES $5/pt) |
-| `pages/*` | One folder per route (landing at `/` outside the app shell, overview, chart, xray, sectors, strategies, signals, paper, journal, engines, meters, references, controls, settings) |
+| `pages/*` | One folder per route (landing at `/` outside the app shell, overview, chart, xray, sectors, strategies, signals, paper, journal, engines, learning (Engine Learning, `GET /api/v1/learning/engines[/:id]`, read-only), meters, references, controls, settings) |
 
 Three pure, unit-tested logic files at the repo root are shared by the React app and the retired vanilla app,
 so both stay identical: `engine22-cards.js` (Brian's Engine 22 card rules — re-sync when he adds a layer),
