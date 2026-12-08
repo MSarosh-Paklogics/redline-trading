@@ -1,24 +1,18 @@
-import { useId } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { Tone } from "./PageParts";
 
-const COLOR: Record<Tone, string> = { up: "#009a4e", down: "#ed1c24", warn: "#fff200", muted: "#9a9a9a" };
-const GLOW: Record<Tone, string> = { up: "#00d26a", down: "#ff3b42", warn: "#fff58a", muted: "#bdbdbd" };
+// Market tone for the needle, the number it points at and the readout: good / mixed / weak, nothing glows.
+const COLOR: Record<Tone, string> = { up: "#4fb585", down: "#d0646a", warn: "#cdb963", muted: "#8b8f98" };
 
-// 240° sweep like a car dial: 0 sits lower-left, 100 lower-right.
+// Car speedometer: 240° sweep, 0 lower-left, 100 lower-right.
 const START = 210;
 const SWEEP = 240;
 const CX = 100;
 const CY = 100;
+const R = 86;
 function pt(v: number, r: number) {
   const a = ((START - (Math.max(0, Math.min(100, v)) / 100) * SWEEP) * Math.PI) / 180;
   return [CX + r * Math.cos(a), CY - r * Math.sin(a)] as const;
-}
-function arc(from: number, to: number, r: number) {
-  const [x1, y1] = pt(from, r);
-  const [x2, y2] = pt(to, r);
-  const large = ((to - from) / 100) * SWEEP > 180 ? 1 : 0;
-  return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
 interface Props {
@@ -27,78 +21,50 @@ interface Props {
   display?: string;
   sub?: string;
   tone: Tone;
-  /** Zone bands drawn on the outer rim, e.g. [[0,45,"down"],[45,55,"warn"],[55,100,"up"]]. */
+  /** Kept for callers; the plain speedometer does not draw zone bands. */
   zones?: [number, number, Tone][];
   size?: "lg" | "sm";
 }
 
-/** Redline speedometer gauge (0–100). A missing value shows "—" and parks the needle, never zero. */
-export default function Gauge({ label, value, display, sub, tone, zones = [[0, 45, "down"], [45, 55, "warn"], [55, 100, "up"]], size = "lg" }: Props) {
-  const id = useId().replace(/:/g, "");
+/** Plain car-speedometer gauge (0–100). A missing value parks the needle at 0 dimmed and shows "—", never zero. */
+export default function Gauge({ label, value, display, sub, tone, size = "lg" }: Props) {
   const v = value === null ? null : Math.max(0, Math.min(100, value));
-  const angle = v === null ? -SWEEP / 2 - 6 : (v / 100) * SWEEP - SWEEP / 2;
   const text = display ?? (v === null ? "—" : v.toFixed(0));
-  const ticks = Array.from({ length: 21 }, (_, i) => i * 5);
+  const angle = ((v ?? 0) / 100) * SWEEP - SWEEP / 2;
+  const lg = size === "lg";
+  const ticks = Array.from({ length: 51 }, (_, i) => i * 2);
+  const c = COLOR[tone];
+  const near = v === null ? null : Math.round(v / 10) * 10;
   return (
-    <div className={cn("rl-stat rl-gauge flex flex-col items-center text-center", tone === "up" ? "good" : tone === "down" ? "bad" : tone === "warn" ? "warn" : "")}>
-      <div className="rl-stat-label w-full text-left">{label}</div>
-      <svg viewBox="0 0 200 168" className={cn("mt-1", size === "lg" ? "w-full max-w-[250px]" : "w-full max-w-[170px]")} role="img" aria-label={`${label}: ${v === null ? "unavailable" : text}`}>
-        <defs>
-          <radialGradient id={`face-${id}`} cx="50%" cy="45%" r="60%">
-            <stop offset="0%" stopColor="#1b1d22" />
-            <stop offset="75%" stopColor="#0c0d10" />
-            <stop offset="100%" stopColor="#050506" />
-          </radialGradient>
-          <linearGradient id={`bezel-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#5a5d66" />
-            <stop offset="50%" stopColor="#1e2026" />
-            <stop offset="100%" stopColor="#3b3e46" />
-          </linearGradient>
-          <linearGradient id={`fill-${id}`} x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor={COLOR[tone]} stopOpacity=".55" />
-            <stop offset="100%" stopColor={GLOW[tone]} />
-          </linearGradient>
-          <radialGradient id={`hub-${id}`} cx="40%" cy="35%" r="70%">
-            <stop offset="0%" stopColor="#f2f2f2" />
-            <stop offset="45%" stopColor="#8a8d94" />
-            <stop offset="100%" stopColor="#2a2c31" />
-          </radialGradient>
-          <filter id={`glow-${id}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2.6" result="b" />
-            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>
+    <div className="rl-stat rl-gauge flex flex-col">
+      <div className="rl-stat-label">{label}</div>
+      <svg viewBox="0 0 200 178" className={cn("mx-auto mt-2 w-full", lg ? "max-w-[230px]" : "max-w-[165px]")} role="img" aria-label={`${label}: ${v === null ? "unavailable" : text}`}>
+        <circle cx={CX} cy={CY} r={R + 8} fill="#0d0e10" stroke="#2c2e33" strokeWidth="1.5" />
+        <circle cx={CX} cy={CY} r={R + 3} fill="none" stroke="#1c1e22" strokeWidth="1" />
 
-        {/* bezel + face */}
-        <circle cx={CX} cy={CY} r="92" fill={`url(#bezel-${id})`} />
-        <circle cx={CX} cy={CY} r="88" fill={`url(#face-${id})`} />
-        {/* zone rim */}
-        {zones.map(([a, b, t]) => <path key={`${a}-${b}`} d={arc(a, b, 82)} stroke={COLOR[t]} strokeOpacity=".85" strokeWidth="3.5" fill="none" />)}
-        {/* track + value arc */}
-        <path d={arc(0, 100, 70)} stroke="#24262c" strokeWidth="11" fill="none" strokeLinecap="round" />
-        {v !== null && v > 0 && <path d={arc(0, v, 70)} stroke={`url(#fill-${id})`} strokeWidth="11" fill="none" strokeLinecap="round" filter={`url(#glow-${id})`} />}
-        {/* ticks + numerals */}
         {ticks.map((t) => {
-          const major = t % 25 === 0;
-          const [a, b] = pt(t, 78);
-          const [c, d] = pt(t, major ? 70 : 74);
-          return <line key={t} x1={a} y1={b} x2={c} y2={d} stroke={major ? "#e5e5e5" : "#6b6e76"} strokeWidth={major ? 1.6 : 0.8} />;
+          const major = t % 10 === 0;
+          const mid = t % 5 === 0;
+          const [a, b] = pt(t, R);
+          const [c, d] = pt(t, major ? R - 10 : mid ? R - 7 : R - 4);
+          return <line key={t} x1={a} y1={b} x2={c} y2={d} stroke={major ? "#e6e6e6" : "#6b6e75"} strokeWidth={major ? 1.6 : 0.8} />;
         })}
-        {[0, 25, 50, 75, 100].map((t) => {
-          const [x, y] = pt(t, 55);
-          return <text key={t} x={x} y={y + 3} textAnchor="middle" className="rl-num" fontSize="9" fontWeight="700" fill="#a3a3a3">{t}</text>;
+        {Array.from({ length: 11 }, (_, i) => i * 10).map((t) => {
+          const [x, y] = pt(t, R - 21);
+          const on = t === near;
+          return <text key={t} x={x} y={y + (on ? 4 : 3.5)} textAnchor="middle" className="rl-num" fontSize={on ? 12 : 10} fontWeight={on ? 800 : 600} fill={on ? c : "#d9d9d9"}>{t}</text>;
         })}
-        {/* needle */}
-        <g transform={`rotate(${angle} ${CX} ${CY})`} style={{ transition: "transform .9s cubic-bezier(.2,.8,.2,1)" }} opacity={v === null ? 0.35 : 1}>
-          <polygon points={`${CX - 3.2},${CY + 12} ${CX + 3.2},${CY + 12} ${CX + 0.9},${CY - 74} ${CX - 0.9},${CY - 74}`} fill="#ed1c24" filter={`url(#glow-${id})`} />
-          <line x1={CX} y1={CY + 8} x2={CX} y2={CY - 72} stroke="#ffd2d4" strokeWidth=".7" />
+
+        <g transform={`rotate(${angle} ${CX} ${CY})`} style={{ transition: "transform .8s cubic-bezier(.2,.8,.2,1)" }} opacity={v === null ? 0.3 : 1}>
+          <polygon points={`${CX - 2.2},${CY + 14} ${CX + 2.2},${CY + 14} ${CX + 0.7},${CY - R + 6} ${CX - 0.7},${CY - R + 6}`} fill={v === null ? "#f0f0f0" : c} />
         </g>
-        <circle cx={CX} cy={CY} r="10" fill={`url(#hub-${id})`} stroke="#000" strokeWidth="1.2" />
-        <circle cx={CX} cy={CY} r="3.2" fill="#ed1c24" />
-        {/* readout */}
-        <text x={CX} y={CY + 42} textAnchor="middle" className="rl-display" fontSize={size === "lg" ? 26 : 22} fontWeight="900" fill={COLOR[tone]} filter={v === null ? undefined : `url(#glow-${id})`}>{text}</text>
+        <circle cx={CX} cy={CY} r="7" fill="#1a1b1f" stroke="#4a4d54" strokeWidth="1.2" />
+        <circle cx={CX} cy={CY} r="2" fill={v === null ? "#9a9da4" : c} />
+
+        <rect x={CX - 30} y={CY + 30} width="60" height="22" rx="3" fill="#08090a" stroke="#26282d" />
+        <text x={CX} y={CY + 46} textAnchor="middle" className="rl-num" fontSize={lg ? 14 : 13} fontWeight="700" fill={v === null ? "#6b7079" : c}>{text}</text>
       </svg>
-      {sub && <div className="-mt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{sub}</div>}
+      {sub && <div className="mt-1 truncate text-center text-[10px] uppercase tracking-wider text-muted-foreground" title={sub}>{sub}</div>}
     </div>
   );
 }
