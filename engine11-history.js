@@ -3,11 +3,10 @@
    from the owner-only Engine 11 / 2C research archive, GET /engine2c-private-history/page, the same
    archive Frye-Dashboard's RowChart reads (src/pages/rows/RowChart/engine11HistoricalAdapter.js).
 
-   - Owner-only: the archive needs Brian's owner key in the X-Engine2C-Access header. He pastes it into
-     the "History" dialog on the chart; it is kept only in his browser (sessionStorage, or localStorage
-     with an expiry if he ticks "remember"), under the same names the Frye chart uses
+   - Open without a key since history v2 (owner decision 2026-12-05). If Brian turns the lock back on
+     (ENGINE2C_HISTORY_REQUIRE_KEY=true) the archive answers 401 and the "History" dialog asks for the owner
+     key, sent in X-Engine2C-Access and kept only in the browser under Frye's names
      (engine2cResearchOwnerKey / engine2cResearchOwnerAccessV1). Never in code, never logged.
-     Without a key the chart keeps the recent live history, exactly as before.
    - Contract-checked like Frye: dataset + price-basis version, frame, DESC, researchOnly, not
      structural / execution authority, ≤1000 rows per page, no duplicate ids or timestamps. The 2020+
      dataset first; the legacy dataset if the 2020+ contract does not match.
@@ -15,12 +14,14 @@
      /api/v1/futures/ohlc + SSE candles are only added after the archive's last candle. The live feed
      can no longer trim them (live-stream.js keeps archive-backed charts whole).
    - Daily, 4H and 1H load the full archive; 10m and 5m load about the last 200 days (≈6.5 months).
-   Needs the backend to allow Redline's origin on that route (Brian's branch
-   engine2c/redline-owner-history-cors-20261124); until it is deployed the dialog says so.
+   In open mode the route sends Access-Control-Allow-Origin: * (GET only), so Redline's origin is allowed.
    The pure helpers are unit-tested in tests/engine11-history.test.cjs. */
 (function (root) {
   // ---------------------------------------------------------------- pure helpers
-  const DATASET_2020 = Object.freeze({ name: '2020+', datasetVersion: 'research-dataset:2e555ba83cbf25466d3e8d157371cc423401f30a25ed35b33a95fca5f81aaae2', priceBasisVersion: 'price-basis:04ec3639248269336f8df3626c6c9a3eb119ac18cbc39429addbbb2f24d22b15', expectedRows: { '5m': 471044, '10m': 235733, '1h': 39364, '4h': 9319, '1d': 1645 } });
+  // Engine 11 history v2 (owner-approved, served from the backend's persistent disk since 2026-12-05); must equal Frye
+  // backend services/core/logic/engine11/historyV2/pins.js and Frye-Dashboard engine11HistoricalAdapter.js. The old
+  // 2020+ dataset (research-dataset:2e555ba8…) now answers 503 RESEARCH_UNAVAILABLE.
+  const DATASET_2020 = Object.freeze({ name: '2020+ v2', datasetVersion: 'research-dataset:8fdd3630e1e9746de8cdf05c0e2edc1fd45dace24cad5ca804d9e29ec9897965', priceBasisVersion: 'price-basis:5e3c36ed524aabbf8e73011cdcc705bbd6740728de4a6ccc5689f1f0de8c9b5c', expectedRows: { '5m': 477815, '10m': 239119, '1h': 39929, '4h': 9452, '1d': 1670 } });
   const DATASET_LEGACY = Object.freeze({ name: 'legacy', datasetVersion: 'research-dataset:a0c81ce398869440b1b9cd42b94ced0101923356c4c860a9c13232a1f98f3c91', priceBasisVersion: 'price-basis:fcbfa10815555415c8afdfddbbc28a96a4f42207db162a0db853b549546b3908', expectedRows: {} });
   const FRAMES = { '5m': '5m', '10m': '10m', '1h': '1h', '4h': '4h', '1D': '1d' };   // Redline tf → archive frame
   const FRAME_SEC = { '5m': 300, '10m': 600, '1h': 3600, '4h': 14400, '1d': 86400 };
@@ -117,7 +118,7 @@
     const m = String(e?.message || e || '');
     if (/^401/.test(m)) return ['rejected', 'The archive rejected this key. Check it and unlock again.'];
     if (/^403/.test(m)) return ['rejected', 'The archive refused access for this key (403).'];
-    if (/Failed to fetch|NetworkError|Load failed|TypeError/i.test(m)) return ['blocked', 'The archive is not reachable from this site yet. Brian\'s backend must allow Redline\'s address on the history route (branch engine2c/redline-owner-history-cors-20261124, not deployed yet), or the backend is waking up.'];
+    if (/Failed to fetch|NetworkError|Load failed|TypeError/i.test(m)) return ['blocked', 'The archive is not reachable right now (the backend may be waking up). Retrying every minute.'];
     if (/abort/i.test(m)) return ['error', 'The archive took too long to answer. Try again.'];
     if (/CONTRACT|DUPLICATE|INVALID/.test(m)) return ['error', `Archive data failed Redline's contract check (${m}). Nothing was shown from it.`];
     return ['error', `Archive unavailable (${m || 'unknown error'}).`];

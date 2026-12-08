@@ -52,5 +52,5 @@ test('timeframe mapping and partial loading window', () => {
   assert.equal(H.shouldStop(now - 201 * 86400, '10m', now), true);
   assert.equal(H.shouldStop(now - 100 * 86400, '10m', now), false);
   assert.equal(H.shouldStop(0, '1d', now), false, 'daily / 4h / 1h always load fully');
-  assert.equal(H.DATASET_2020.expectedRows['1d'], 1645);
+  assert.equal(H.DATASET_2020.expectedRows['1d'], 1670);
 });
