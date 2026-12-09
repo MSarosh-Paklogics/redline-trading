@@ -185,7 +185,7 @@ await fill(A, 'Current password', eve.password); await A.click('Start setup'); a
 const secret0 = keep(await A.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
 rec('mfa', 'REAL: enrollment shows a manual setup key (no QR service, no external request)', /^[A-Z2-7]{32}$/.test(secret0));
 await fill(A, 'Password', 'wrong-password-wrong-pass'); await A.click('Cancel setup'); await A.waitText(/Request not allowed|not accepted|Sign-in refused|Check what you entered|expired or was refused/i);
-rec('mfa', 'REAL: cancelling with the wrong password is refused (' + last(A, /enroll\/cancel/) + '); the session stays active and nothing is signed out', last(A, /enroll\/cancel/) >= 400 && (await meta(A))?.state === 'active');
+rec('mfa', 'REAL: cancelling with the wrong password is refused (' + last(A, /enroll\/cancel/) + '); the enrollment page stays open (the first enrollment already restricted the session)', last(A, /enroll\/cancel/) >= 400 && /Set up your authenticator/.test(await A.text()) && (await meta(A))?.state === 'none');
 await fill(A, 'Password', eve.password); await A.click('Cancel setup'); await A.waitText(/Setup cancelled/);
 rec('mfa', 'REAL: cancelling a first enrollment with the password (204) ends every session; the secret is discarded', last(A, /enroll\/cancel/) === 204 && (await meta(A))?.state === 'none');
 await A.go(APP + '/login'); await A.signIn(eve);
@@ -195,7 +195,7 @@ await fill(A, 'Current password', eve.password); await A.click('Start setup'); a
 const secret1 = keep(await A.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
 rec('mfa', 'a new enrollment issues a different secret', secret1 !== secret0);
 await fill(A, 'Authenticator code', '000000'); await A.click('Confirm'); await A.waitText(/expired or was refused|Check what you entered/i);
-rec('mfa', 'REAL: a wrong authenticator code is rejected and the enrollment stays open', /Set up your authenticator/.test(await A.text()) && (await meta(A))?.state === 'active');
+rec('mfa', 'REAL: a wrong authenticator code is rejected and the enrollment stays open', /Set up your authenticator/.test(await A.text()));
 await fill(A, 'Authenticator code', await code(secret1)); await A.click('Confirm'); await A.waitText(/Save your recovery codes/);
 const codes1 = (await A.ev(`[...document.querySelectorAll('ul[aria-label="Recovery codes"] li')].map(x=>x.innerText)`)).map(keep);
 rec('mfa', 'REAL: confirmation shows 10 recovery codes once and ends every session', codes1.length === 10 && codes1.every((c) => /^[A-Z2-7]{26}$/.test(c)) && (await meta(A))?.state === 'none');
@@ -272,6 +272,110 @@ await fill(C, 'Password', davePw2); await C.click('Sign in'); await C.waitText(n
 rec('reset', 'REAL: the new password signs in', (await meta(C))?.state === 'active');
 
 }
+if (PHASE === '3') {
+  const seed = async (u) => { // an authenticator enrolled through the backend API, so the UI starts from "has a factor"
+    const l = await (await post('/api/v1/auth/login', { email: u.email, password: u.password })).json();
+    const e = await (await post('/api/v1/auth/mfa/enroll/start', { password: u.password }, l.data.accessToken)).json();
+    const secret = keep(e.data.secret);
+    const c = await (await post('/api/v1/auth/mfa/enroll/confirm', { challengeToken: e.data.challengeToken, code: await code(secret) })).json();
+    return { secret, codes: c.data.recoveryCodes.map(keep) };
+  };
+  const joy = await customer('joy'), kim = await customer('kim'), gil = await customer('gil'), hank = await customer('hank');
+  const lee = await customer('lee'), mia = await customer('mia'), ivy = await customer('ivy'), nia = await customer('nia'), finn = await customer('finn');
+  const ivyFactor = await seed(ivy), finnFactor = await seed(finn);
+  const text = (t) => t.text();
+  const discard = async (t) => { await t.close(); tabs.splice(tabs.indexOf(t), 1); };
+
+  // ===== R14: stale tabs (INJECTED: broadcasts dropped and storage events hidden) submit old forms after a switch to another customer
+  const stale = [];
+  for (const n of ['Sp', 'Sq', 'Sr']) { const t = await Tab.open(b, null, { name: n, init: { bcRecv: 'drop', noStorageEvents: true } }); tabs.push(t); stale.push(t); }
+  await stale[0].go(APP + '/login'); await stale[0].signIn(joy);
+  for (const t of stale.slice(1)) { await t.go(APP + '/account'); await t.waitText(/Display name/); }
+  await stale[0].go(APP + '/account'); await stale[0].waitText(/Display name/);
+  await sleep(800);
+  const K = await open('K', APP + '/account'); await K.waitText(/Sign out everywhere/);
+  await K.click('Sign out'); await K.waitText(/Sign in to Redline/); await K.signIn(kim);
+  for (const t of stale) t.resetCounts();
+  rec('R14', 'INJECTED: all three stale tabs still show the previous customer (they missed every notification)', (await Promise.all(stale.map((t) => t.text()))).every((x) => x.includes(joy.email) && !x.includes(kim.email)));
+  const [Sp, Sq, Sr] = stale;
+  await fill(Sp, 'Display name', 'STALE FORM'); await Sp.click('Save'); await sleep(1500);
+  rec('R14', 'INJECTED: a stale profile form sends no PATCH (the tab then follows the signed-in customer)', Sp.count(/users\/me\/profile/, 'PATCH') === 0 && await wait(async () => (await Sp.text()).includes(kim.email), 8000));
+  await pick(Sq, 'Theme', 'dark'); await press(Sq, 'Save', 1); await sleep(1500);
+  rec('R14', 'INJECTED: a stale preferences form sends no PATCH', Sq.count(/users\/me\/preferences/, 'PATCH') === 0);
+  await fill(Sr, 'Current password', joy.password); await fill(Sr, 'New password', 'x'.repeat(20)); await fill(Sr, 'Confirm new password', 'x'.repeat(20)); await press(Sr, 'Change password', 0); await sleep(1500);
+  rec('R14', 'INJECTED: a stale password change sends no request', Sr.count(/password\/change/) === 0);
+  rec('R14', 'no account write (profile, preferences, sessions, password, MFA) left any stale tab', stale.every((t) => t.net.every((n) => n.method === 'GET' || !/\/api\/v1\/(users|auth\/sessions|auth\/password|auth\/mfa)/.test(n.url))));
+  await K.go(APP + '/account'); await K.waitText(/Display name/); await sleep(800);
+  rec('R14', 'REAL: the replacement customer\'s profile, preferences and session are untouched', (await inputValue(K, 'input[maxlength="80"]')) === '' && (await K.ev(`document.querySelector('select').value`)) === 'system' && (await meta(K))?.state === 'active' && (await K.text()).includes(kim.email));
+  await signOut(K); await discard(K); for (const t of stale) await discard(t);
+
+  // ===== R15: a first enrollment restricts the account everywhere; an unrelated account switch discards the flow
+  const G = await open('G', APP + '/login'); await G.signIn(gil);
+  const G2 = await open('G2', APP + '/account'); await G2.waitText(/Sign out everywhere/);
+  await G.go(APP + '/security/two-step'); await G.waitText(/Two-step verification/);
+  await fill(G, 'Current password', gil.password); await G.click('Start setup'); await G.waitText(/Set up your authenticator/);
+  const gilKey = keep(await G.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
+  rec('R15', 'REAL: a first enrollment ends the session in the other tab at once (the backend refuses its tokens)', await wait(async () => (await G2.url()) === '/login' && !SHELL.test(await text(G2)), 12000));
+  const G3 = await open('G3', APP + '/overview'); await G3.waitText(/Sign in to Redline/);
+  rec('R15', 'REAL: direct navigation to a protected route during the pending enrollment cannot reach the shell', (await G3.url()) === '/login' && !SHELL.test(await text(G3)));
+  await discard(G3);
+  await G2.signIn(hank);
+  rec('R15', 'REAL: after an unrelated account switch the previous customer\'s setup key and challenge are gone from the page', await wait(async () => /account changed/i.test(await text(G)), 8000) && !(await text(G)).includes(gilKey) && !/Set up your authenticator/.test(await text(G)));
+  rec('R15', 'REAL: the replacement customer\'s session was not ended by that page', (await meta(G2))?.state === 'active' && (await text(G2)).includes(hank.email));
+  await signOut(G2); await discard(G); await discard(G2);
+
+  // ===== R15: delayed confirm. The original operation may still show its one-time codes; the replacement session survives.
+  const L = await open('L', APP + '/login'); await L.signIn(lee);
+  await L.go(APP + '/security/two-step'); await L.waitText(/Two-step verification/);
+  await fill(L, 'Current password', lee.password); await L.click('Start setup'); await L.waitText(/Set up your authenticator/);
+  const leeKey = keep(await L.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
+  const hold = await L.fault(/enroll\/confirm$/, { hold: true }, { stage: 'Response' });
+  await fill(L, 'Authenticator code', await code(leeKey)); await L.click('Confirm');
+  await wait(async () => hold.held.length === 1, 8000);
+  const M = await open('M', APP + '/login'); await M.waitText(/Sign in to Redline/);
+  await fill(M, 'Email', mia.email); await fill(M, 'Password', mia.password); await M.click('Sign in'); await sleep(2500);
+  rec('R15', 'REAL: cookie operations are serialized: another customer\'s sign-in waits for the held confirm (no interleaving)', (await meta(M))?.state !== 'active' && !(await text(M)).includes(mia.email));
+  await hold.release();
+  await M.waitText(new RegExp(mia.email), 15000);
+  rec('R15', 'INJECTED hold then REAL: the delayed confirm completed (200) and the replacement customer then signed in normally, untouched by it', L.statuses(/enroll\/confirm$/).includes(200) && (await meta(M))?.state === 'active' && (await text(M)).includes(mia.email));
+  await signOut(M); await discard(M); await discard(L);
+
+  // ===== R15: recovery proof is a restricted flow; another customer signing in must discard it and stay untouched
+  const R = await open('R', APP + '/login'); await R.login(ivy.email, ivy.password); await R.waitText(/Two-step verification/);
+  await R.click('Lost your authenticator? Use a recovery code'); await fill(R, 'Recovery code', ivyFactor.codes[0]); await R.click('Use recovery code'); await R.waitText(/Set up a new authenticator/);
+  const N = await open('N', APP + '/login'); await N.waitText(/Sign in to Redline/); await N.signIn(nia);
+  const gone = await wait(async () => !/Set up a new authenticator/.test(await text(R)), 8000);
+  rec('R15', 'REAL: a different customer signing in discards the pending recovery proof screen', gone);
+  rec('R15', 'REAL: the replacement customer\'s session is untouched', (await meta(N))?.state === 'active' && (await text(N)).includes(nia.email));
+  await signOut(N); await discard(N); await discard(R);
+
+  // ===== authenticator replacement: the previous authenticator is refused (fresh customer, within sign-in limits)
+  const F = await open('F', APP + '/login'); await F.login(finn.email, finn.password); await F.waitText(/Two-step verification/);
+  await F.click('Lost your authenticator? Use a recovery code'); await fill(F, 'Recovery code', finnFactor.codes[0]); await F.click('Use recovery code'); await F.waitText(/Set up a new authenticator/);
+  await F.click('Continue'); await F.waitText(/Set up your authenticator/);
+  const finnNew = keep(await F.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
+  await fill(F, 'Authenticator code', await code(finnNew)); await F.click('Confirm'); await F.waitText(/Save your recovery codes/); await leaveCodes(F);
+  await F.login(finn.email, finn.password); await F.waitText(/Two-step verification/);
+  await fill(F, 'Authenticator code', await code(finnFactor.secret)); await F.click('Verify'); await F.waitText(/expired or was refused|refused/i);
+  rec('recovery', 'REAL: after replacement the previous authenticator\'s code is refused', last(F, /mfa\/verify/) === 400 && (await meta(F))?.state !== 'active');
+  await F.login(finn.email, finn.password); await F.waitText(/Two-step verification/);
+  await fill(F, 'Authenticator code', await code(finnNew)); await F.click('Verify'); await F.waitText(new RegExp(finn.email), 15000);
+  rec('recovery', 'REAL: the replacement authenticator signs in', (await meta(F))?.state === 'active');
+}
+
+if (PHASE === '4') {
+  // Enrollment expiry: the 600 s lifetime is the backend's; this run simply waits it out (about 11 minutes).
+  const ned = await customer('ned');
+  const E = await open('E', APP + '/login'); await E.signIn(ned);
+  await E.go(APP + '/security/two-step'); await E.waitText(/Two-step verification/);
+  await fill(E, 'Current password', ned.password); await E.click('Start setup'); await E.waitText(/Set up your authenticator/);
+  const nedKey = keep(await E.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
+  await sleep(603000);
+  rec('expiry', 'REAL: after 600 s the page discards the setup key and says the setup expired', await wait(async () => /setup expired/i.test(await E.text()), 15000) && !(await E.text()).includes(nedKey));
+  const early = await post('/api/v1/auth/login', { email: ned.email, password: ned.password });
+  rec('expiry', 'REAL: after the 600 s expiry the pending first enrollment no longer blocks sign-in (it did before: 401 in the earlier probe)', early.status === 200, String(early.status));
+}
+
 // ===== 12. storage, containment
 const finalStorage = [];
 for (const tab of tabs) finalStorage.push(JSON.stringify(await tab.storage().catch(() => ({}))));

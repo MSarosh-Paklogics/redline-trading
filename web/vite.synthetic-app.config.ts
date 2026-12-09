@@ -9,11 +9,11 @@ import { defineConfig } from "vite";
 // Isolation: no Vite proxy (so /stream and /engine18/live cannot reach Frye/Render from the server side: the preview
 // server has no outbound code), no dev client (no WebSocket), and a CSP allowing only this origin and the Redline API
 // origin, so the browser refuses any other destination even if the app, a ?api= override or localStorage names one.
-// The CSP is built from this value, so it must be exactly the launcher's printed API origin (or empty when only building).
-const apiOrigin = process.env.VITE_REDLINE_API_URL ?? "";
-if (apiOrigin && !/^https:\/\/api\.redline\.test:[1-9]\d{0,4}$/.test(apiOrigin)) {
-  throw new Error("VITE_REDLINE_API_URL must be https://api.redline.test:<port>");
-}
+// Only the launcher's exact printed API origin may reach the CSP. Anything else is left out of it (the app's own origin check
+// then refuses it at runtime, which origins.mjs relies on) and reported, never inserted.
+const requested = process.env.VITE_REDLINE_API_URL ?? "";
+const apiOrigin = /^https:\/\/api\.redline\.test:[1-9]\d{0,4}$/.test(requested) ? requested : "";
+if (requested && !apiOrigin) console.warn("VITE_REDLINE_API_URL is not https://api.redline.test:<port>: not added to the CSP");
 
 export default defineConfig({
   envDir: false,

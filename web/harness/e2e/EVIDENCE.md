@@ -538,3 +538,49 @@ RESULTS 0 failed of 33
 ```
 
 Not executed: invitation expiry and reset-token expiry (backend TTLs are days and 10 minutes, no operator control to age them; expired and invalid share `INVALID_OR_EXPIRED_TOKEN`), enrollment expiry (10 minutes; the 600 s client timer is untested in a browser), the previous authenticator being refused after a recovery replacement (backend behaviour, needs a sixth sign-in on one email), current-session revocation through `DELETE /auth/sessions/{id}` (the UI offers Sign out instead). Reset and invitation tokens were pasted, never put in a URL.
+
+## b3.mjs R14/R15 corrections (2026-12-09)
+
+```
+# PHASE=3 (INJECTED where the line says so)
+PASS [R14] INJECTED: a stale profile form sends no PATCH (the tab then follows the signed-in customer)
+PASS [R14] INJECTED: a stale preferences form sends no PATCH
+PASS [R14] INJECTED: a stale password change sends no request
+PASS [R14] no account write (profile, preferences, sessions, password, MFA) left any stale tab
+PASS [R14] REAL: the replacement customer's profile, preferences and session are untouched
+PASS [R15] REAL: a first enrollment ends the session in the other tab at once (the backend refuses its tokens)
+PASS [R15] REAL: direct navigation to a protected route during the pending enrollment cannot reach the shell
+PASS [R15] REAL: after an unrelated account switch the previous customer's setup key and challenge are gone from the page
+PASS [R15] REAL: the replacement customer's session was not ended by that page
+PASS [R15] REAL: cookie operations are serialized: another customer's sign-in waits for the held confirm (no interleaving)
+PASS [R15] INJECTED hold then REAL: the delayed confirm completed (200) and the replacement customer then signed in normally, untouched by it
+PASS [R15] REAL: a different customer signing in discards the pending recovery proof screen
+PASS [R15] REAL: the replacement customer's session is untouched
+PASS [recovery] REAL: after replacement the previous authenticator's code is refused
+PASS [recovery] REAL: the replacement authenticator signs in
+PASS [storage] no secret handled in this run (tokens, passwords, TOTP secrets, recovery codes) is in any cookie, localStorage, sessionStorage or IndexedDB
+PASS [network] containment: attempted=79 blocked=79 succeeded=0 credentialed=0 websockets=0 (parsed origins: https://frye-market-backend-1.onrender.com)
+RESULTS 0 failed of 18
+
+# PHASE=4 (real 603 s wait)
+PASS [expiry] REAL: after 600 s the page discards the setup key and says the setup expired
+PASS [expiry] REAL: after the 600 s expiry the pending first enrollment no longer blocks sign-in (it did before: 401 in the earlier probe) — 200
+PASS [storage] no secret handled in this run (tokens, passwords, TOTP secrets, recovery codes) is in any cookie, localStorage, sessionStorage or IndexedDB
+PASS [network] containment: attempted=37 blocked=37 succeeded=0 credentialed=0 websockets=0 (parsed origins: https://frye-market-backend-1.onrender.com)
+RESULTS 0 failed of 4
+
+# origins.mjs
+PASS [origin] exact printed origin (control): accepted, sign-in available, login request goes to the Redline API origin only
+PASS [origin] plain http scheme [http://api.redline.test:44559]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] port differs from the app origin [https://api.redline.test:44560]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] foreign host [https://evil.example]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] foreign host on the same port [https://evil.example:44559]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] path appended [https://api.redline.test:44559/api]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] userinfo in the origin [https://user:pw@api.redline.test:44559]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] trailing slash [https://api.redline.test:44559/]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] lookalike subdomain [https://api.redline.test.evil.example:44559]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+PASS [origin] unset [(empty)]: refused, "sign-in unavailable", submit disabled, 0 auth requests, nothing left the app origin — authReqs=0
+RESULTS 0 failed of 10
+```
+
+PHASE 1 and 2 were re-run after the correction: 36/36 and 33/33 (two assertions were updated because a first enrollment now ends the local session).

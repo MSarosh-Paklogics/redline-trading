@@ -73,3 +73,4 @@ PHASE=2 node harness/e2e/b3.mjs   # MFA enrollment/cancel/confirm, recovery, cha
 `lib.mjs` `strays`/`containment` compare parsed origins (never string prefixes) and report attempted, blocked and succeeded external
 requests separately, plus credentialed attempts and WebSocket attempts. Server-side outbound traffic is not observable from the
 browser: containment there rests on the configs having no proxy and the preview server having no outbound code.
+`PHASE=3` covers R14/R15 (stale tabs, account switch during enrollment/recovery, authenticator replacement); `PHASE=4` waits 603 s for enrollment expiry. `probe-r15.mjs` prints what the backend enforces during a pending first enrollment.
