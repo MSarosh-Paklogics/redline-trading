@@ -378,6 +378,35 @@
     .rl-pill.orange { background: #2a1600; border-color: #6b3d00; color: #ff9f1a; }
     .rl-learn-bar { height: 4px; border-radius: 2px; background: #22252b; overflow: hidden; }
     .rl-learn-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #00a654, #19d27a); }
+    /* Strategy terminal (client 2026-12-08): degree list | price ladder | decision chain. Colour = role of a price line. */
+    .st-panel { border: 1px solid #23252a; border-radius: 6px; background: #0e0f12; overflow: hidden; }
+    .st-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; border-bottom: 1px solid #1f2126; background: #121317; font: 600 9.5px/1.4 "Cascadia Mono", Consolas, ui-monospace, monospace; letter-spacing: 1.2px; text-transform: uppercase; color: #9aa0aa; }
+    .st-deg { display: block; width: 100%; text-align: left; padding: 10px 12px; border-left: 2px solid transparent; transition: background .15s; }
+    .st-deg:hover { background: #15161a; }
+    .st-deg.on { background: #18191e; border-left-color: var(--primary); }
+    .st-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .st-dot-up { background: #3fa877; } .st-dot-down { background: #d0545a; } .st-dot-warn { background: #c9b458; } .st-dot-muted { background: #4a4d54; }
+    .st-badge { font: 700 10px Bahnschrift, Arial, sans-serif; letter-spacing: .6px; padding: 3px 7px; border-radius: 4px; border: 1px solid #2a2d33; color: #e5e5e5; }
+    .st-badge-up { color: #4fb585; border-color: #24533c; background: #0f1d16; }
+    .st-badge-down { color: #e06a70; border-color: #5a2427; background: #1d1012; }
+    .st-badge-warn { color: #d6c26a; border-color: #4d4420; background: #1b180c; }
+    .st-chain-n { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 700 10px Bahnschrift, Arial, sans-serif; color: #0b0b0b; position: relative; z-index: 1; }
+    .st-chain-line { position: absolute; left: 21.5px; top: 30px; bottom: -10px; width: 1px; background: #2a2d33; }
+    .st-ladder { position: relative; margin: 4px 0; }
+    .st-axis { position: absolute; left: 14px; top: 0; bottom: 0; width: 1px; background: #23252a; }
+    .st-line { position: absolute; left: 14px; right: 12px; height: 0; border-top: 1px dashed var(--st); opacity: .45; }
+    .st-label { position: absolute; left: 24px; right: 12px; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; font-size: 11px; line-height: 1; }
+    .st-label .st-tag { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st); background: #0e0f12; padding: 2px 4px; }
+    .st-label .st-price { color: #f0f0f0; font-weight: 700; background: #0e0f12; padding: 2px 4px; }
+    .st-label .st-dist { width: 64px; text-align: right; color: #7d828c; font-size: 10px; background: #0e0f12; padding: 2px 0; }
+    .st-label .st-near { font-size: 9px; letter-spacing: .8px; text-transform: uppercase; color: #0b0b0b; background: var(--st); border-radius: 3px; padding: 2px 5px; }
+    .st-label.nearest .st-tag { font-weight: 700; }
+    .st-fib { --st: #c9a54a; } .st-hurdle { --st: #8a95ab; } .st-kill { --st: #d0545a; } .st-confirm { --st: #3fa877; } .st-warn { --st: #c9b458; } .st-ref { --st: #8b8f98; } .st-live { --st: #ffffff; }
+    .st-line.st-live { border-top: 1.5px solid #ffffff; opacity: .9; }
+    .st-label.st-live .st-tag { color: #0b0b0b; background: #ffffff; font-weight: 800; flex: none; border-radius: 3px; padding: 3px 6px; }
+    .st-label.st-live { justify-content: flex-start; }
+    .st-label.st-live .st-price { margin-left: auto; }
+    .st-swatch { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--st); }
     .rl-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 5px; background: #0d0d0d; }
     .rl-seg button { font: 700 10px Bahnschrift, Arial, sans-serif; letter-spacing: 0.6px; padding: 6px 12px; border-radius: 3px; color: #9a9a9a; }
     .rl-seg button:hover:not(:disabled) { color: #ffffff; }
