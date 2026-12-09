@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCall, RedlineError, type Call } from "../src/services/auth/client.ts";
-import { parseRedlineOrigin } from "../src/services/auth/origin.ts";
+import { parsePersistentOrigin, parseRedlineOrigin } from "../src/services/auth/origin.ts";
 import { createSession, META_KEY, type AuthState, type Deps, type Message } from "../src/services/auth/session.ts";
 
 const settle = () => new Promise((r) => setTimeout(r, 5));
@@ -113,6 +113,18 @@ test("origin must be exactly the printed pair", () => {
     "https://api.redline.test:4000?a=1", "https://api.redline.test.evil.test:4000", "https://evil.test:4000",
   ]) assert.equal(parseRedlineOrigin(bad, app), null, String(bad));
   assert.equal(parseRedlineOrigin("https://api.redline.test:4000", "https://localhost:4000"), null);
+});
+
+test("persistent development accepts exactly the fixed origin pair and nothing else", () => {
+  const api = "https://api.redline.test:8443", app = "https://app.redline.test:8443";
+  assert.equal(parsePersistentOrigin(api, app), api);
+  for (const bad of [
+    undefined, "", "http://api.redline.test:8443", "https://api.redline.test", "https://api.redline.test:4000", "https://api.redline.test:8444",
+    "https://api.redline.test:8443/", "https://api.redline.test:8443/x", "https://u@api.redline.test:8443", "https://api.redline.test.evil.test:8443",
+    "https://evil.test:8443", "https://localhost:8443", "https://admin.redline.test:8443",
+  ]) assert.equal(parsePersistentOrigin(bad, app), null, String(bad));
+  for (const badApp of ["https://app.redline.test:4000", "https://localhost:8443", "http://app.redline.test:8443", "https://app.redline.test:8443/", "https://admin.redline.test:8443"])
+    assert.equal(parsePersistentOrigin(api, badApp), null, badApp);
 });
 
 test("transport: credentials, CSRF, redirect refusal, 204, unknown outcomes", async () => {

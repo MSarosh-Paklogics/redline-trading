@@ -5,7 +5,7 @@ import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { ROUTES } from "@/shared/constants/routes";
 import { marketSession } from "@/shared/lib/marketSession";
 import { cn } from "@/shared/lib/cn";
-import { SYNTHETIC } from "@/app/config/redline";
+import { AUTH_ENABLED } from "@/app/config/redline";
 import { useAuthStore } from "@/store/auth.store";
 
 const TICKER = ["ES", "SPY", "QQQ", "IWM", "DIA", "NVDA"] as const;
@@ -66,7 +66,7 @@ export default function TopBar() {
           <span className={cn("h-1.5 w-1.5 rounded-full", session.open ? "bg-success" : "bg-muted-foreground")} />
           {session.label}{!session.open && session.futuresOpen ? " · ES futures trading" : ""}
         </span>
-        <span className="rl-avatar text-foreground">{(SYNTHETIC ? (accountEmail ?? "…") : "B").charAt(0).toUpperCase()}</span>
+        <span className="rl-avatar text-foreground">{(AUTH_ENABLED ? (accountEmail ?? "…") : "B").charAt(0).toUpperCase()}</span>
       </div>
       <div className="rl-ticker flex items-center gap-7 overflow-x-auto whitespace-nowrap">
         {!quotes.data && <span className="rl-pill warn">{quotes.isError ? "PRICES UNAVAILABLE" : "LOADING"}</span>}

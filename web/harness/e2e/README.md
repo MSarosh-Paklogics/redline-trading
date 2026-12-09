@@ -83,3 +83,12 @@ Needs Docker (local socket, `postgres:18.7-alpine` and `redis:7.4.12-alpine` pul
    `google-chrome --user-data-dir="$(mktemp -d)" --no-first-run --no-default-browser-check --no-proxy-server --disable-background-networking --disable-component-update --disable-sync --disable-default-apps --disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication --host-resolver-rules="MAP *.redline.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1" --ignore-certificate-errors-spki-list=<pin> <customerSite>/login`
    The launcher's own printed command lacks the proxy and resolver restrictions, so use this one: nothing but `*.redline.test` and loopback resolves, and no proxy can carry a request out. Market panels will show unavailable; that is the containment working.
 Operator console (terminal 1): `invite you@redline.test`, then `token invite you@redline.test` (printed once), then open `/invite`. `token reset <email>` after "Forgot password"; `suspend` / `reactivate <email>`. A first-enrollment MFA start ends that customer's sessions until confirm, cancel or 10 minutes.
+
+## Persistent development mode (CP-D03)
+Same real app and the same isolated preview config, built with the explicit mode `persistent-dev` (never part of a default or deployment build). The origins are fixed: app `https://app.redline.test:8443`, API `https://api.redline.test:8443`; any other value leaves authentication unavailable (fails closed).
+```bash
+cd web
+VITE_REDLINE_API_URL=https://api.redline.test:8443 npx vite build --config vite.synthetic-app.config.ts --mode persistent-dev
+npx vite preview --config vite.synthetic-app.config.ts --mode persistent-dev   # 127.0.0.1:5173, no proxy, CSP limited to self + the API origin
+```
+The backend's persistent front must serve `https://app.redline.test:8443` from `127.0.0.1:5173`. Use the Chrome command above with that persistent certificate's pin. Not exercised here: no persistent backend was available, so only the fail-closed behaviour and the unchanged synthetic path were run.

@@ -25,13 +25,13 @@ import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "@/pages/auth/ResetPasswordPage";
 import TwoStepPage from "@/pages/auth/TwoStepPage";
 import ProtectedLayout from "@/layouts/ProtectedLayout";
-import { SYNTHETIC } from "@/app/config/redline";
+import { AUTH_ENABLED } from "@/app/config/redline";
 
 
 const shell = {
   element: <AppShell />,
   children: [
-    ...(SYNTHETIC ? [{ path: "/account", element: <AccountPage /> }] : []),
+    ...(AUTH_ENABLED ? [{ path: "/account", element: <AccountPage /> }] : []),
     // TradingView (Lightweight Charts) chart with all drawing tools, indicators and engines.
     { path: ROUTES.CHART, element: <ChartPage /> },
     // The classic chart was retired once the Engine 11 2020+ History loader moved onto the TradingView chart.
@@ -55,8 +55,8 @@ const shell = {
 export const router = createBrowserRouter([
   // Public landing page, outside the app shell (client brief 2026-12-02).
   { path: ROUTES.ROOT, element: <LandingPage /> },
-  // Customer auth is wired in synthetic mode only; the deployed route policy stays unchanged until the owner approves it.
-  ...(SYNTHETIC ? [
+  // Customer auth is wired in synthetic or persistent-dev mode only; the deployed route policy stays unchanged until the owner approves it.
+  ...(AUTH_ENABLED ? [
     { path: "/login", element: <LoginPage /> },
     { path: "/invite", element: <InvitePage /> },
     { path: "/forgot-password", element: <ForgotPasswordPage /> },

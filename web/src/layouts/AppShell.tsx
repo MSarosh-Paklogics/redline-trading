@@ -33,7 +33,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import TopBar from "./TopBar";
 import { authSession } from "@/services/auth";
 import { errorMessage } from "@/services/auth/messages";
-import { SYNTHETIC } from "@/app/config/redline";
+import { AUTH_ENABLED } from "@/app/config/redline";
 import { useAuthStore } from "@/store/auth.store";
 import { usePrefsStore } from "@/store/prefs.store";
 import { cn } from "@/shared/lib/cn";
@@ -149,7 +149,7 @@ export default function AppShell() {
   const accountEmail = useAuthStore((s) => s.user?.email);
   const prefsName = usePrefsStore((s) => s.displayName);
   // Under customer auth the identity is only the verified account; the local preference name is never shown as the account.
-  const name = SYNTHETIC ? accountEmail || "…" : prefsName || "Trader";
+  const name = AUTH_ENABLED ? accountEmail || "…" : prefsName || "Trader";
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -228,7 +228,7 @@ export default function AppShell() {
             <Info className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
         </div>
-        {SYNTHETIC && <AccountLinks collapsed={collapsed} />}
+        {AUTH_ENABLED && <AccountLinks collapsed={collapsed} />}
         <NavLink to={ROUTES.SETTINGS} className="rl-profile flex items-center gap-2.5 px-[18px] py-[13px]" aria-label="Profile and preferences">
           <span className="rl-avatar text-foreground">{name.charAt(0).toUpperCase()}</span>
           {!collapsed && (

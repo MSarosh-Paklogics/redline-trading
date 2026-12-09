@@ -2,7 +2,17 @@
 
 Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
-## Current checkpoint (newest): FE-AUTH-01 final guard correction (2026-12-11)
+## Current checkpoint (newest): RL-013 CP-D03 persistent frontend activation (2026-12-11)
+
+Start HEAD `264c9946597270ae738219e34fa078e4315c6bee`. Frontend only; no backend, engine or dependency change; no Neon, private credentials or live market API touched.
+
+- **Activation.** New explicit build mode `persistent-dev` (`PERSISTENT_DEV`), combined with synthetic into `AUTH_ENABLED`, which now gates the login/invite/reset/MFA routes, `/account`, the protected layout and the shell account links (previously `SYNTHETIC`, which stays for synthetic mode). A default or deployment build (`vite build`, mode `production`) cannot enable it: that build contains no auth code (checked by string search).
+- **Origins.** `parsePersistentOrigin` accepts only API `https://api.redline.test:8443` with app `https://app.redline.test:8443`; anything else leaves auth `unsupported` (fail closed). Cookies, `credentials: include`, CSRF, memory-only tokens and session coordination are untouched (same code).
+- **Isolation.** The existing isolated preview config is reused (no proxy, no dev client, CSP only self + the API origin); its header documents the persistent build command.
+- **Evidence.** Unit 70/70 (new origin test). Browser: persistent bundle served from a non-matching origin shows auth unavailable, sends no request to any Redline host, 0 external requests succeeded. Synthetic path unchanged: real app 24/24, PHASE 1 36/36, PHASE 3 18/18. Typecheck, harness typecheck, default build, ESLint (3/30 baseline), root `npm test` 35/35, `npm run check`, `strategies-live.js` pass.
+- **Not verified.** The happy path (sign-in against the persistent backend on 8443) was not run: no persistent backend or its certificate pin was available here. The backend front must proxy the app origin to `127.0.0.1:5173`; that is backend-owned and unverified.
+
+## Previous checkpoint: FE-AUTH-01 final guard correction (2026-12-11)
 
 Synthetic mode only. Start HEAD `32fec9f10eb0444501137cb96785b034f89a4177`. No claim of final acceptance, B4 or production readiness; S1, market-request suppression, non-synthetic regression and entitlement gates remain open.
 

@@ -6,6 +6,9 @@ import { defineConfig } from "vite";
 // Test-only: the REAL app (src/main.tsx, real routes and shell) for synthetic auth testing, never part of the app build.
 //   NODE_ENV=development vite build --config vite.synthetic-app.config.ts --mode synthetic
 //   vite preview --config vite.synthetic-app.config.ts --mode synthetic
+// Persistent development uses this same config with `--mode persistent-dev` (fixed origins https://app.redline.test:8443 and
+// https://api.redline.test:8443) and no NODE_ENV override:
+//   VITE_REDLINE_API_URL=https://api.redline.test:8443 vite build --config vite.synthetic-app.config.ts --mode persistent-dev
 // Isolation: no Vite proxy (so /stream and /engine18/live cannot reach Frye/Render from the server side: the preview
 // server has no outbound code), no dev client (no WebSocket), and a CSP allowing only this origin and the Redline API
 // origin, so the browser refuses any other destination even if the app, a ?api= override or localStorage names one.
