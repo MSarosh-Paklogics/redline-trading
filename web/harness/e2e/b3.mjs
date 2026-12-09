@@ -363,6 +363,30 @@ if (PHASE === '3') {
   rec('recovery', 'REAL: the replacement authenticator signs in', (await meta(F))?.state === 'active');
 }
 
+if (PHASE === '5') {
+  const seed = async (u) => { // an authenticator enrolled through the backend API, so the UI starts from "has a factor"
+    const l = await (await post('/api/v1/auth/login', { email: u.email, password: u.password })).json();
+    const e = await (await post('/api/v1/auth/mfa/enroll/start', { password: u.password }, l.data.accessToken)).json();
+    const secret = keep(e.data.secret);
+    const c = await (await post('/api/v1/auth/mfa/enroll/confirm', { challengeToken: e.data.challengeToken, code: await code(secret) })).json();
+    return { secret, codes: c.data.recoveryCodes.map(keep) };
+  };
+  const oli = await customer('oli'), pam = await customer('pam');
+  const oliFactor = await seed(oli);
+  const text = (t) => t.text();
+  const discard = async (t) => { await t.close(); tabs.splice(tabs.indexOf(t), 1); };
+  // ===== R15 stale MFA challenge: tab Sc (INJECTED: misses every notification) holds oli's challenge when pam signs in elsewhere
+  const Sc = await Tab.open(b, null, { name: 'Sc', init: { bcRecv: 'drop', noStorageEvents: true } }); tabs.push(Sc);
+  await Sc.go(APP + '/login'); await Sc.login(oli.email, oli.password); await Sc.waitText(/Two-step verification/);
+  await Sc.click('Lost your authenticator? Use a recovery code');
+  const P = await open('P', APP + '/login'); await P.signIn(pam); Sc.resetCounts();
+  await fill(Sc, 'Recovery code', oliFactor.codes[0]); await Sc.click('Use recovery code'); await sleep(1500);
+  rec('R15', 'INJECTED: a stale recovery submission sends no request from the stale tab', Sc.count(/mfa\/recover/) === 0);
+  rec('R15', 'REAL: the replacement customer\'s session survives the stale recovery submission', (await meta(P))?.state === 'active' && (await text(P)).includes(pam.email));
+  await signOut(P); await discard(P); await discard(Sc);
+
+}
+
 if (PHASE === '4') {
   // Enrollment expiry: the 600 s lifetime is the backend's; this run simply waits it out (about 11 minutes).
   const ned = await customer('ned');

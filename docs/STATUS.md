@@ -2,7 +2,17 @@
 
 Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
-## Current checkpoint (newest): FE-AUTH-01 B1-B3 final source review corrections R14 and R15 (2026-12-09)
+## Current checkpoint (newest): FE-AUTH-01 R15 residual: stale MFA challenge (2026-12-10)
+
+Synthetic mode only. Start HEAD `49762235e8c4b6916a01a6db188892b50bfee087`. Not final B1/B2 acceptance, not B4, not production readiness; S1, application-level market-request suppression, non-synthetic regression and entitlement gates remain open.
+
+- **Defect (independently reproduced, then reproduced here).** An MFA challenge was bound to nothing when issued. A tab that missed an account switch could submit customer A's recovery challenge through `sessionEnding`, which then ended the replacement customer B's local session. A stale MFA verify could likewise replace B's session.
+- **Correction.** `login()` returns the challenge with the generation it was issued in (`gen`, read under the cookie lock). `LoginPage` keeps it and passes it as `bound` to the recovery call, to `verifyMfa`, and (as the new `bound` prop) to `MfaEnroll` for the restricted proof flow. Under the lock a different, active generation is refused with `StaleSessionError` before anything is sent or shared state is touched. The check is `!== undefined`, because the first generation of a profile with no prior session is the empty string. No change to the coordinator's design.
+- **Evidence.** Unit: on the previous source 3 of the 4 new tests fail (issuance generation, stale recovery, stale verify); all 67 pass after (`auth-r14.test.ts`). Browser (`b3.mjs` PHASE 5, INJECTED dropped broadcasts and hidden storage events): a stale recovery submission sends 0 requests and the replacement customer stays signed in. Regression: PHASE 1/2/3 36/36, 33/33, 18/18, real app 24/24, races 19, gaps 12, faults 50, matrix 41, refresh-trace `--quick` 36/36. App and harness `tsc`, build (no auth strings in `dist`), ESLint 3 errors / 30 warnings (unchanged), root `npm test` 35/35, `npm run check`, `node --check strategies-live.js` all pass. `origins.mjs` not re-run (no change to origin handling since its 10/10).
+- **Unexplained flake, not hidden.** `refresh-trace.mjs --quick` failed three times in a row at P4b (a tab showed the login page) immediately after a long run sequence, then passed on five consecutive runs including with the final source and with the committed source. Cause not established; no code path in this change touches refresh.
+- **Manual testing.** The launcher procedure was exercised for real (README of `web/harness/e2e`, "Manual owner testing"): operator-issued invitation, token retrieval, acceptance, sign-in and protected shell worked; browser containment 127 attempted, 127 blocked, 0 succeeded, 0 credentialed, 0 WebSockets. Headed Chrome was not run (headless with the same flags).
+
+## Previous checkpoint: FE-AUTH-01 B1-B3 final source review corrections R14 and R15 (2026-12-09)
 
 Synthetic mode only. Start HEAD `c61ddd0`. Not final B1/B2 acceptance, not B4, not production readiness; S1, application-level market-request suppression, non-synthetic regression and entitlement gates remain open.
 
