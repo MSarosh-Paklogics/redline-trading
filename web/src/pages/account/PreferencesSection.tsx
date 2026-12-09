@@ -36,7 +36,7 @@ export default function PreferencesSection() {
     if (timeZone !== saved.timeZone) patch.timeZone = timeZone;
     if (!Object.keys(patch).length) return;
     setOk(false);
-    const preferences = await run(async () => (await auth.authedWrite("/api/v1/users/me/preferences", "PATCH", patch)) as Preferences);
+    const preferences = await run(async () => (await auth.authedWrite("/api/v1/users/me/preferences", "PATCH", patch, userId)) as Preferences);
     if (preferences) {
       qc.setQueryData<SelfData>(accountKey(userId, "self"), (old) => (old ? { ...old, preferences } : old));
       setOk(true);

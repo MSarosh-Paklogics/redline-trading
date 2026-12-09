@@ -1,7 +1,8 @@
 import { RedlineError } from "./client";
-import type { Notice } from "./session";
+import { StaleSessionError, type Notice } from "./session";
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof StaleSessionError) return "Your account changed in another tab. Nothing was sent; review and try again.";
   if (!(error instanceof RedlineError)) return "Something went wrong. Please try again.";
   const wait = error.retryAfter ? ` Wait ${error.retryAfter} seconds.` : "";
   const ref = error.requestId ? ` (request ${error.requestId})` : "";

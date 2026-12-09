@@ -34,12 +34,13 @@ export default function LoginPage() {
     return () => window.clearTimeout(id);
   }, [challenge]);
 
-  if (proof) return <MfaEnroll proof={proof} onDone={() => setProof(null)} />;
-
   // "failed": signed in but identity not loaded; the protected layout offers the retry
   if (status === "authenticated" || status === "failed") {
     return <Navigate to={returnPath((location.state as { from?: unknown } | null)?.from)} replace />;
   }
+
+  // after the redirect check: a customer signing in elsewhere discards a pending recovery proof instead of leaving it on screen
+  if (proof) return <MfaEnroll proof={proof} onDone={() => setProof(null)} />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();

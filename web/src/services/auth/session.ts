@@ -183,16 +183,20 @@ export function createSession(deps: Deps) {
    * retried once after a coordinated refresh; a write never is: it may have been applied, so a 401 only refreshes
    * and the caller reports the failure.
    */
-  async function authed(path: AuthPath, req?: Write): Promise<{ data: unknown; started: string }> {
-    sync();
+  async function authed(path: AuthPath, req?: Write, as?: string): Promise<{ data: unknown; started: string }> {
+    // The generation is captured BEFORE synchronizing: a tab that missed an account switch still holds the one its
+    // UI shows, so the request is refused instead of silently adopting the replacement customer's session.
+    // `as` additionally pins the account the originating UI belonged to (a dialog or form that outlived a switch).
     const started = gen;
     const check = () => {
       sync();
-      if (gen !== started) throw new StaleSessionError();
+      if (gen !== started || (as && token && token.userId !== as)) throw new StaleSessionError();
     };
+    check();
     for (let attempt = 0; ; attempt++) {
       if (!fresh()) await ensure(null);
       check();
+      if (as && token!.userId !== as) throw new StaleSessionError();
       const used = token!.value;
       try {
         const data = await call(path, req ? { ...req, token: used } : { method: "GET", token: used });
@@ -212,8 +216,8 @@ export function createSession(deps: Deps) {
     }
   }
 
-  const authedGet = async (path: AuthPath) => (await authed(path)).data;
-  const authedWrite = async (path: AuthPath, method: Write["method"], body: object) => (await authed(path, { method, body })).data;
+  const authedGet = async (path: AuthPath, as?: string) => (await authed(path, undefined, as)).data;
+  const authedWrite = async (path: AuthPath, method: Write["method"], body: object, as?: string) => (await authed(path, { method, body }, as)).data;
 
   /** Operations that need no session and set no cookie (invitation accept, forgot password, restricted enrollment start). */
   const publicPost = (path: AuthPath, body: object) => call(path, { method: "POST", body });
@@ -222,9 +226,12 @@ export function createSession(deps: Deps) {
    * An operation the backend answers by revoking every session of the account (password change or reset, MFA
    * confirm, cancel or recovery). It runs under the cookie lock like logout-all. A confirmed success ends this
    * browser's session in every tab, because the refresh cookie is no longer valid; a certain refusal keeps it; an
-   * unknown outcome ends it too (fail safe) and is never retried. `bearer` ties the call to the signed-in generation.
+   * unknown outcome ends it too (fail safe) and is never retried. `bearer` ties the call to the signed-in generation;
+   * `as` pins the account the UI belonged to. `bound` (calls without a bearer, such as an enrollment confirm) is the
+   * generation the flow started in: if another session replaced it, nothing is sent and the replacement is left alone;
+   * only the bound session is ended by a success.
    */
-  function sessionEnding<T>(path: AuthPath, body: object, bearer: boolean): Promise<T> {
+  function sessionEnding<T>(path: AuthPath, body: object, bearer: boolean, opts: { as?: string; bound?: string } = {}): Promise<T> {
     const intended = gen;
     return locks.request(LOCK_NAME, async () => {
       sync();
@@ -234,8 +241,10 @@ export function createSession(deps: Deps) {
         invalidate("outcome-unknown");
         throw new StaleSessionError();
       }
+      if (opts.bound && m.gen !== opts.bound && m.state === "active") throw new StaleSessionError();
       const active = m.state === "active";
       if (bearer && !fresh()) await refreshLocked();
+      if (bearer && opts.as && token!.userId !== opts.as) throw new StaleSessionError();
       if (active) write({ ...m, pending: true });
       let data: unknown;
       try {
@@ -399,6 +408,7 @@ export function createSession(deps: Deps) {
     authedWrite,
     publicPost,
     sessionEnding,
+    generation: () => gen,
   };
 }
 

@@ -6,9 +6,11 @@ import { useNewPassword } from "@/pages/auth/useNewPassword";
 import { useAction } from "@/pages/auth/useAction";
 import { authSession } from "@/services/auth";
 import { currentPasswordProblem } from "@/services/auth/password";
+import { useAuthStore } from "@/store/auth.store";
 
 /** A confirmed change ends every session, this one included: the guard then returns to sign-in with a notice. */
 export default function PasswordSection() {
+  const userId = useAuthStore((s) => s.user?.id);
   const pw = useNewPassword();
   const [current, setCurrent] = useState("");
   const [code, setCode] = useState("");
@@ -20,7 +22,7 @@ export default function PasswordSection() {
     if (!auth) return;
     const problem = currentPasswordProblem(current) ?? pw.problem;
     if (problem) return setError(problem);
-    await run(() => auth.sessionEnding("/api/v1/auth/password/change", { currentPassword: current, newPassword: pw.password, ...(code.trim() ? { code: code.trim() } : {}) }, true));
+    await run(() => auth.sessionEnding("/api/v1/auth/password/change", { currentPassword: current, newPassword: pw.password, ...(code.trim() ? { code: code.trim() } : {}) }, true, { as: userId }));
     pw.clear();
     setCurrent("");
     setCode("");

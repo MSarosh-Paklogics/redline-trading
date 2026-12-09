@@ -5,11 +5,13 @@ import { useSessions } from "@/queries/account/useAccountQueries";
 import { authSession } from "@/services/auth";
 import { RedlineError } from "@/services/auth/client";
 import { errorMessage } from "@/services/auth/messages";
+import { useAuthStore } from "@/store/auth.store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (iso: string) => new Date(iso).toLocaleString();
 
 export default function SessionsSection() {
+  const userId = useAuthStore((s) => s.user?.id);
   const sessions = useSessions();
   const [revoking, setRevoking] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -22,7 +24,7 @@ export default function SessionsSection() {
     setRevoking(id);
     setNote("");
     try {
-      await auth.authedWrite(`/api/v1/auth/sessions/${id}`, "DELETE", {});
+      await auth.authedWrite(`/api/v1/auth/sessions/${id}`, "DELETE", {}, userId);
       setNote("Session ended.");
     } catch (e) {
       // an unknown outcome is never shown as success: the refreshed list is the evidence

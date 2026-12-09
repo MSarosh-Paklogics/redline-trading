@@ -26,7 +26,7 @@ export default function ProfileSection() {
     if (!auth || !self.data) return;
     setOk(false);
     const next = name.trim();
-    const profile = await run(async () => (await auth.authedWrite("/api/v1/users/me/profile", "PATCH", { displayName: next || null })) as SelfData["profile"]);
+    const profile = await run(async () => (await auth.authedWrite("/api/v1/users/me/profile", "PATCH", { displayName: next || null }, userId)) as SelfData["profile"]);
     if (profile) {
       qc.setQueryData<SelfData>(accountKey(userId, "self"), (old) => (old ? { ...old, profile } : old));
       setOk(true);

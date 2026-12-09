@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ButtonLoader } from "@/components/common/ButtonLoader";
 import { Button } from "@/components/ui/button";
 import { authSession } from "@/services/auth";
+import { StaleSessionError } from "@/services/auth/session";
 import { currentPasswordProblem } from "@/services/auth/password";
 import { useAuthStore } from "@/store/auth.store";
 import { AuthFrame, Field, Problem } from "./AuthFrame";
@@ -27,6 +28,40 @@ export default function MfaEnroll({ proof, onDone }: { proof?: string; onDone?: 
   const [cancelled, setCancelled] = useState(false);
   const [copied, setCopied] = useState("");
   const { busy, error, setError, run } = useAction();
+  // The customer and sign-in generation this account-mode flow started in. A different customer appearing (another tab)
+  // discards the secret, challenge and codes; the flow's own sign-out (confirm/cancel) leaves no customer and keeps the codes.
+  const owner = useRef<{ id: string; gen: string } | null>(null);
+  const uid = useAuthStore((s) => s.user?.id);
+  const discard = () => {
+    owner.current = null;
+    setPending(null);
+    setCodes(null);
+    setCancelled(false);
+    setPassword("");
+    setCurrent("");
+    setCode("");
+    setSaved(false);
+  };
+  useEffect(() => {
+    if (owner.current && uid && uid !== owner.current.id) {
+      discard();
+      setError("The signed-in account changed in another tab. Start again.");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+  /** `null` when the flow's account was replaced (nothing was sent and the flow is discarded). */
+  const guarded = async <T,>(task: () => Promise<T>): Promise<{ value: T } | null> => {
+    try {
+      return { value: await task() };
+    } catch (e) {
+      if (e instanceof StaleSessionError) {
+        discard();
+        setError("The signed-in account changed. Nothing was sent. Start again.");
+        return null;
+      }
+      throw e;
+    }
+  };
 
   useEffect(() => {
     if (!pending) return;
@@ -48,12 +83,17 @@ export default function MfaEnroll({ proof, onDone }: { proof?: string; onDone?: 
       if (problem) return setError(problem);
     }
     const body = proof ? { challengeToken: proof } : { password, ...(current.trim() ? { code: current.trim() } : {}) };
-    const data = await run(() => (proof ? auth.publicPost("/api/v1/auth/mfa/enroll/start", body) : auth.authedWrite("/api/v1/auth/mfa/enroll/start", "POST", body)));
+    owner.current = { id: proof ? "" : uid!, gen: auth.generation() };
+    const res = await run(() => guarded(() => (proof ? auth.publicPost("/api/v1/auth/mfa/enroll/start", body) : auth.authedWrite("/api/v1/auth/mfa/enroll/start", "POST", body, uid))));
+    const data = res?.value;
     setPassword("");
     setCurrent("");
     const d = data as { state?: string; challengeToken?: string; secret?: string; otpauthUri?: string; expiresIn?: number } | undefined;
     if (d?.state === "ENROLLMENT_PENDING" && d.challengeToken && d.secret && d.otpauthUri && d.expiresIn) {
       setPending({ challengeToken: d.challengeToken, secret: d.secret, otpauthUri: d.otpauthUri, expiresAt: Date.now() + d.expiresIn * 1000 });
+      // A first enrollment makes the backend refuse this session's tokens (verified against the synthetic backend). Read
+      // once so the local and shared state follow the backend at once in every tab instead of on the next failed read.
+      if (!proof) void auth.authedGet("/api/v1/auth/me", uid).catch(() => {});
     } else if (data !== undefined) {
       setError("Unexpected answer from the account service.");
     }
@@ -62,7 +102,8 @@ export default function MfaEnroll({ proof, onDone }: { proof?: string; onDone?: 
   async function confirm(event: FormEvent) {
     event.preventDefault();
     if (!auth || !pending) return;
-    const data = await run(() => auth.sessionEnding("/api/v1/auth/mfa/enroll/confirm", { challengeToken: pending.challengeToken, code: code.trim() }, false));
+    const res = await run(() => guarded(() => auth.sessionEnding("/api/v1/auth/mfa/enroll/confirm", { challengeToken: pending.challengeToken, code: code.trim() }, false, { ...(owner.current ? { bound: owner.current.gen } : {}) })));
+    const data = res?.value;
     setCode("");
     const list = (data as { recoveryCodes?: unknown } | undefined)?.recoveryCodes;
     if (Array.isArray(list)) {
@@ -75,10 +116,7 @@ export default function MfaEnroll({ proof, onDone }: { proof?: string; onDone?: 
     if (!auth || !pending) return;
     const problem = currentPasswordProblem(password);
     if (problem) return setError(problem);
-    const done = await run(async () => {
-      await auth.sessionEnding("/api/v1/auth/mfa/enroll/cancel", { challengeToken: pending.challengeToken, password }, false);
-      return true;
-    });
+    const done = await run(() => guarded(() => auth.sessionEnding("/api/v1/auth/mfa/enroll/cancel", { challengeToken: pending.challengeToken, password }, false, { ...(owner.current ? { bound: owner.current.gen } : {}) })));
     setPassword("");
     if (done) {
       setPending(null);
