@@ -12,6 +12,17 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Long-cached vendor files: they change only when a dependency is upgraded, not on every deploy.
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          data: ["@tanstack/react-query", "axios", "zustand"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // the drawing tools are shared with the vanilla app (repo root chart-drawings.js)

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useReducer, type ReactNode } from "react";
+import { useEffect, useReducer, type ReactNode } from "react";
 import { CHART_DRAWN_EVENT } from "@/components/chart/CandleChart";
 import { WaveLayer } from "./WaveLayer";
 import { E26Layer } from "./Engine26Tool";
@@ -14,7 +14,6 @@ import { EMA_COL, useEngine18, useIndicators, useZoneData } from "./state";
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const n = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const emaSeries = (vals: number[], len: number) => { const k = 2 / (len + 1); let prev = 0; return vals.map((v, i) => (prev = i === 0 ? v : v * k + prev * (1 - k))); };
 
 // ---------------------------------------------------------------- Engine 18 Liquidity Map (Brian, Nov 30)
