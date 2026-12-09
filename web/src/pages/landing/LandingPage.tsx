@@ -8,7 +8,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
 import { CAPABILITIES, COMPARE, CYLINDERS, DISCLOSURE, EDGE, HUB, IMPROVE_LOOP, PIPELINE, SECURITY, VIEWS } from "./content";
 import EngineV12 from "./EngineV12";
-import HeroChart from "./HeroChart";
+import CockpitHero from "./CockpitHero";
 import EdgeChart from "./EdgeChart";
 import EnzoChat from "./EnzoChat";
 import StrategyCoach from "./StrategyCoach";
@@ -415,7 +415,7 @@ export default function LandingPage() {
         <section ref={hero} className="lp-hero">
           <HeroVideo />
           <div className="lp-hero-shade" aria-hidden="true" />
-          <div className="lp-wrap relative grid items-center gap-12 pb-10 pt-36 lg:grid-cols-[1.15fr_1fr] lg:pt-44">
+          <div className="lp-wrap relative grid items-center gap-10 pb-10 pt-36 lg:grid-cols-[1fr_1.15fr] lg:pt-40">
             <div>
               <p className="lp-kicker" data-reveal>Trading intelligence for disciplined traders · Elliott Wave signals for ES futures</p>
               <Words as="h1" accent className="lp-h1 lp-h1-long" text="Everyone sees the same charts." dim="The edge is what you do next." />
@@ -426,7 +426,7 @@ export default function LandingPage() {
               </div>
               <p className="mt-4 text-[11px] text-muted-foreground" data-reveal style={d(7)}>Analysis and decision-support platform. Automated execution is a separate, later release.</p>
             </div>
-            <div className="lp-slide-in" data-reveal style={d(4)}><HeroChart x={x} /></div>
+            <div className="lp-slide-in" data-reveal style={d(4)}><CockpitHero x={x} /></div>
           </div>
           <div className="lp-wrap relative pb-16">
             <div className="lp-hero-stats" data-reveal style={d(8)}>
