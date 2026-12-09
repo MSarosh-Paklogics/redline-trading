@@ -1,15 +1,23 @@
 # Status
 
-Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
+Updated: 2026-12-10 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
-## Current checkpoint (newest): CP-D03 simplified localhost startup (2026-12-11)
+## Current milestone (2026-12-10): first persistent accounts, localhost configuration finalized
+
+Branch `feat/customer-auth`. Frontend change in this commit: `web/vite.config.ts` reads `VITE_REDLINE_API_URL` from `web/.env.persistent-dev.local` (Vite's own loader) with an explicit process value taking precedence; `web/.env.example` documents the three public names (`VITE_REDLINE_API_URL`, `VITE_FRYE_API_URL`, `VITE_STREAM_BASE`). Public names unchanged; the ignored `web/.env.persistent-dev.local` is never staged. Run from `web/`: `pnpm dev --mode persistent-dev`.
+
+- **Backend state (backend session, read-only checks, 2026-12-10).** Neon development database migrated (three migrations), one active OWNER with mandatory MFA enrolled, one active CUSTOMER without MFA, an administrator-issued invitation accepted. Customer sign-in through this app on `http://localhost:5173` is **owner-reported**, not independently browser-evidenced here.
+- **Re-run today (sanitized environment, no backend):** typecheck pass, build pass, auth tests 71/71, root `npm test` 35/35, lint 3 errors / 30 warnings (unchanged baseline).
+- **Not evidenced / carried forward:** refresh rotation, logout, logout-all, reload restore and cross-tab behavior against the persistent backend; P4b intermittent cross-tab refresh observation; S1 Frye API destination and owner-key security and incomplete source-level market-request isolation (a successful customer login does not close them); final B4 acceptance; the development owner's authenticator/recovery codes were exposed in a backend-session chat and need private replacement; production delivery, deployment and upstream data-access approvals.
+
+## Previous checkpoint: CP-D03 simplified localhost startup (2026-12-11)
 
 Start HEAD `25177699b666871342625ead2a04f82caa0d3b93`. Frontend only; no dependency, backend, engine or market change.
 
 - **Mode.** `persistent-dev` now accepts exactly one of two API/app pairs (no mixing): HTTPS `api/app.redline.test:8443` (unchanged) or `http://localhost:5000` with `http://localhost:5173`. Same `AUTH_ENABLED` gating, same auth code, cookies, CSRF, credentials and memory-only tokens. Default and deployment builds contain no auth code (string search).
 - **Startup.** `VITE_REDLINE_API_URL=http://localhost:5000 pnpm dev --mode persistent-dev` from `web/`: normal Vite dev with hot reload, loopback bind, strict port 5173, no Frye/Render proxy (`/stream`, `/engine18/live` answered by the dev server itself), and a CSP meta (self + HMR socket + the API origin). `vite.config.ts` is now a function; the non-persistent branch is the previous configuration unchanged.
 - **Evidence.** Unit 71/71 (localhost pair, lookalikes, mixed pairs). Browser, real dev server on localhost:5173 with no backend: unauthenticated `/overview` redirects to `/login`, sign-in available, the login POST goes only to `http://localhost:5000/api/v1/auth/login` and its failure is shown, a direct call to the live Frye host is refused by the page policy, `/stream` is not proxied, 0 external requests, the HMR socket opens; opened as `127.0.0.1:5173` sign-in is unavailable. Real app (synthetic) 24/24; typecheck, harness typecheck, default build, ESLint (3/30 baseline), root `npm test` 35/35, `npm run check`, `strategies-live.js` pass.
-- **Pending.** Integration against the localhost backend (login, cookies, reload, refresh, logout) was not run: no matching backend was available. Whether Chrome stores the backend's Secure refresh cookie over `http://localhost`, and the backend's CORS/CSRF settings for these origins, are unverified. Hot reload itself was not exercised beyond the HMR socket opening.
+- **Pending (superseded 2026-12-10).** Integration against the localhost backend was not run at this checkpoint. The backend session has since verified Secure/HttpOnly/SameSite=Strict cookie handling and CORS/CSRF for these origins in real Chrome against a disposable backend, and the owner reports a successful customer login; see the milestone above for what remains unevidenced.
 
 ## Previous checkpoint: RL-013 CP-D03 persistent frontend activation (2026-12-11)
 

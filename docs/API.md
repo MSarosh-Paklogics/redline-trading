@@ -4,9 +4,9 @@
 | --- | --- | --- |
 | Owner | Client / Sarosh | Sohaib (backend repo) |
 | Use | Mounted GET reads only | Contracted account operations, including POST/PATCH/DELETE |
-| Origin | `VITE_FRYE_API_URL`, Backend 2 via same-origin `/stream`, Engine 18 via `/engine18/live` | `VITE_REDLINE_API_URL` (synthetic mode: exactly `https://api.redline.test:<port>`) |
+| Origin | `VITE_FRYE_API_URL`, Backend 2 via same-origin `/stream`, Engine 18 via `/engine18/live` | `VITE_REDLINE_API_URL` (synthetic mode: exactly `https://api.redline.test:<port>`; persistent-dev: `http://localhost:5000` or `https://api.redline.test:8443`) |
 | Credentials | None from Redline accounts. Separate owner-only Engine 11 archive key | Memory access token, HttpOnly refresh cookie, CSRF header |
-| Client | `web/src/services/http/apiClient.ts` | `web/src/services/auth/` (synthetic mode only) |
+| Client | `web/src/services/http/apiClient.ts` | `web/src/services/auth/` (synthetic and persistent-dev modes only) |
 
 Credentials never cross from the right column to the left. Signing in grants no market, paid or private data;
 the Frye routes the app reads are called without a login, so frontend guards cannot protect them.

@@ -18,8 +18,9 @@ relaxes them.
   functionality; preserve that work and coordinate shared files (routes, shell, providers, config).
 - ChatGPT Chat 3 coordinates and reviews. Claude implements only named, approved checkpoints.
 - Backend and frontend run in separate sessions with explicit handoffs. Never edit the sibling backend repo.
-- Current: RL-013 CP-D02 Part B (after preparation): customer-only auth, invitation-only onboarding, MFA,
-  profile, preferences, sessions.
+- Current: RL-013 customer auth integration (Part B done locally; persistent-dev localhost mode against the
+  Redline backend, `pnpm dev --mode persistent-dev` from `web/`): customer-only auth, invitation-only
+  onboarding, optional customer MFA, profile, preferences, sessions. S1 and market isolation still open.
 - Deferred: admin frontend, Stripe, billing, entitlements, new trading functionality.
 - No public signup, no fake accounts, roles or entitlements. Signing in never grants paid or private data.
 
