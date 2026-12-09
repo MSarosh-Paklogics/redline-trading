@@ -5,9 +5,14 @@ export function parseRedlineOrigin(value: unknown, appOrigin: string): string | 
   return appOrigin === `https://app.redline.test:${match[1]}` ? match[0] : null;
 }
 
-/** Persistent development only: exactly this API origin next to exactly this app origin, no other host or port. */
-export const PERSISTENT_API_ORIGIN = "https://api.redline.test:8443";
-export const PERSISTENT_APP_ORIGIN = "https://app.redline.test:8443";
+/**
+ * Persistent development only: exactly one of these API/app pairs, no other host, port or scheme, and never a mix
+ * (an API origin from one pair next to the app origin of the other is refused).
+ */
+export const PERSISTENT_PAIRS: readonly (readonly [api: string, app: string])[] = [
+  ["https://api.redline.test:8443", "https://app.redline.test:8443"],
+  ["http://localhost:5000", "http://localhost:5173"],
+];
 export function parsePersistentOrigin(value: unknown, appOrigin: string): string | null {
-  return value === PERSISTENT_API_ORIGIN && appOrigin === PERSISTENT_APP_ORIGIN ? PERSISTENT_API_ORIGIN : null;
+  return PERSISTENT_PAIRS.find(([api, app]) => value === api && appOrigin === app)?.[0] ?? null;
 }

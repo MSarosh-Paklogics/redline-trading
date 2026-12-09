@@ -92,3 +92,10 @@ VITE_REDLINE_API_URL=https://api.redline.test:8443 npx vite build --config vite.
 npx vite preview --config vite.synthetic-app.config.ts --mode persistent-dev   # 127.0.0.1:5173, no proxy, CSP limited to self + the API origin
 ```
 The backend's persistent front must serve `https://app.redline.test:8443` from `127.0.0.1:5173`. Use the Chrome command above with that persistent certificate's pin. Not exercised here: no persistent backend was available, so only the fail-closed behaviour and the unchanged synthetic path were run.
+
+### Localhost development (hot reload)
+Agreed origins: app `http://localhost:5173`, API `http://localhost:5000` (backend must allow exactly these, with credentials and the `X-Redline-CSRF` header). From `web/`:
+```bash
+VITE_REDLINE_API_URL=http://localhost:5000 pnpm dev --mode persistent-dev
+```
+Open `http://localhost:5173/login` (not `127.0.0.1`: the page origin is validated and anything else leaves sign-in unavailable). In this mode the dev server binds 127.0.0.1:5173 with a strict port, has no Frye/Render proxy, and its page CSP allows only itself, its HMR socket and the API origin, so market panels show unavailable. Plain `pnpm dev` is unchanged (proxies, no auth). For a contained browser use the Chrome flags above with `--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"` and no pin.

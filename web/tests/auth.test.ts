@@ -115,6 +115,18 @@ test("origin must be exactly the printed pair", () => {
   assert.equal(parseRedlineOrigin("https://api.redline.test:4000", "https://localhost:4000"), null);
 });
 
+test("persistent development accepts the exact localhost pair and refuses lookalikes and mixed pairs", () => {
+  const api = "http://localhost:5000", app = "http://localhost:5173";
+  assert.equal(parsePersistentOrigin(api, app), api);
+  for (const bad of [
+    "http://127.0.0.1:5000", "https://localhost:5000", "http://localhost:5001", "http://localhost", "http://localhost:5000/",
+    "http://localhost:5000/api", "http://u@localhost:5000", "http://localhost.evil.test:5000", "http://evil.test:5000", "https://api.redline.test:8443",
+  ]) assert.equal(parsePersistentOrigin(bad, app), null, bad);
+  for (const badApp of ["http://127.0.0.1:5173", "https://localhost:5173", "http://localhost:5174", "http://localhost:5173/", "https://app.redline.test:8443"])
+    assert.equal(parsePersistentOrigin(api, badApp), null, badApp);
+  assert.equal(parsePersistentOrigin("https://api.redline.test:8443", app), null, "mixed pair");
+});
+
 test("persistent development accepts exactly the fixed origin pair and nothing else", () => {
   const api = "https://api.redline.test:8443", app = "https://app.redline.test:8443";
   assert.equal(parsePersistentOrigin(api, app), api);
