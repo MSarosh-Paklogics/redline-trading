@@ -84,3 +84,42 @@ export const SECURITY: [string, string][] = [
   ["Encrypted in transit", "Every market read travels over HTTPS from Redline’s own backend."],
   ["No invented numbers", "A missing reading shows “—” or UNAVAILABLE — never a zero or a guess."],
 ];
+
+/* ------------------------------------------------------------------ client copy, from the client's own landing page
+ * (redline-trading.onrender.com, 2026-12-09). Statuses are the client's: LIVE = available now, BETA = in testing,
+ * COMING = on the roadmap. Nothing here is presented as shipped unless the client marked it LIVE. */
+export type Status = "LIVE" | "BETA" | "COMING";
+
+export const EDGE: { n: string; kicker: string; title: string; text: string; tools: string }[] = [
+  { n: "01", kicker: "Control risk", title: "Know your loss before you enter.", text: "Every setup carries a stop, a size and an invalidation level before you commit, with your daily limit always in view.", tools: "Risk plan + invalidation" },
+  { n: "02", kicker: "When to act", title: "Act when the evidence lines up.", text: "Price reaches an institutional zone, the wave structure agrees and the broad market confirms. Only then does Redline show GO.", tools: "Zones + Engine 22 + confirmation" },
+  { n: "03", kicker: "When to wait", title: "WAIT is a position too.", text: "When thousands of stocks underneath disagree with the index, Redline tells you. The chart can look strong while the market quietly weakens.", tools: "Engine 25 breadth + gear state" },
+  { n: "04", kicker: "What not to do", title: "The best trade is often no trade.", text: "No-trade states and rules you set in advance stop impulse, revenge and boredom trades before they start.", tools: "Trade-readiness states" },
+];
+
+export const ESSENTIALS: { n: string; area: string; status: Status; title: string; question: string; how: string; text: string }[] = [
+  { n: "01", area: "Strategy", status: "BETA", title: "Trade a plan, not a hunch.", question: "Do you have a written strategy with a measurable edge, or are you hoping the next trade works?", how: "Strategy framework + Engine 22", text: "Define setups, triggers, targets and invalidation once, then see them alongside wave structure on every chart." },
+  { n: "02", area: "Risk", status: "COMING", title: "Protect capital first.", question: "Do you know exactly what you can lose before you enter, on the trade and for the day?", how: "Risk budget + position plan", text: "Turn stop distance into contract size, set per-trade and daily loss limits, and see invalidation before you commit." },
+  { n: "03", area: "Direction", status: "LIVE", title: "Trade with the market.", question: "Is the market trending, weakening or ranging, and does your setup fit that environment?", how: "Engine 29 + gear state", text: "A live read of market character, from supported to unconfirmed, across 10-minute to end-of-day timeframes." },
+  { n: "04", area: "Discipline", status: "LIVE", title: "Take emotion out of the trade.", question: "Fear cuts winners short. Greed holds losers too long. Who is really making your decisions?", how: "Cockpit + trade-readiness states", text: "Objective evidence and clear go, wait and no-trade states replace impulse with rules you set in advance." },
+  { n: "05", area: "Structure", status: "LIVE", title: "Know the structure first.", question: "Are you trading with the larger wave and trend, or fighting a move you don't understand?", how: "Engine 22 + institutional zones", text: "Elliott Wave degrees, Fibonacci levels and negotiated institutional zones together in chart context." },
+  { n: "06", area: "Entry & exit", status: "BETA", title: "Know when to strike and when to leave.", question: "Is your entry confirmed, and is your exit planned before fear or hope decides for you?", how: "Zones + targets + confirmation", text: "Align entries with waves, zones and broad-market confirmation; manage exits with targets and invalidation." },
+  { n: "07", area: "Journal", status: "BETA", title: "Every trade has a story.", question: "If you aren't recording your decisions and results, how do you know what actually works?", how: "Transaction journal", text: "Trades, fees and decisions, each recorded with the strategy and market conditions at entry." },
+  { n: "08", area: "Learning", status: "COMING", title: "Learn from every trade.", question: "Your trading history holds the answers. Are you actually using it?", how: "Your personal strategy AI", text: "Studies your trades by setup and market condition: what to keep, what to change and what to stop." },
+  { n: "09", area: "Under the hood", status: "LIVE", title: "See what price can't tell you.", question: "Is the index strong, or are thousands of stocks quietly flashing warnings underneath?", how: "Engine 25 + market breadth", text: "Market health, breadth, directional volume, distribution and 11-sector participation in one view." },
+];
+
+export const COACH_STEPS: [string, string, string][] = [
+  ["Bring your rules", "Your strategy and your history.", "Setups, entries, stops, targets and size, plus your past trades if you have them. We turn them into a strategy Redline can replay and measure."],
+  ["We test every trade", "Taken, missed and avoided.", "Each idea is tested against your current rules on past data, with no peeking ahead, alongside the market structure and breadth at every entry."],
+  ["You approve the changes", "A short weekly report.", "One or two tested suggestions, each with the before and after and the trade-off. Approve, ignore, or ask it to test something else."],
+];
+
+export const TRUST: [string, string][] = [
+  ["Evidence, not opinions.", "Every suggestion is tested on your own trades and comes with its trade-off."],
+  ["You stay in control.", "Nothing changes automatically. It never places trades and never edits your rules without your approval."],
+  ["It learns from what didn't happen.", "Missed trades and losses avoided count, not just wins and losses."],
+  ["Honest about uncertainty.", "It tells you when a sample is too small to trust."],
+];
+
+export const IMPROVE_LOOP = ["Analyze", "Plan", "Protect", "Execute", "Journal", "Learn"];

@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Bot, Check, Crosshair, Eye, KeyRound, Lock, MessageSquare, NotebookPen, Play, Radar, Server, ShieldCheck, X as XIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Crosshair, Eye, GraduationCap, KeyRound, Lock, NotebookPen, Play, Radar, Server, ShieldCheck, X as XIcon } from "lucide-react";
+import { useLearningEnginesQuery } from "@/queries/learning/useLearningQuery";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { useXrayQuery } from "@/services/market/xray.service";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
-import { AI_STEPS, CAPABILITIES, CHALLENGES, COMPARE, CYLINDERS, DISCLOSURE, HUB, PIPELINE, SECURITY, VIEWS } from "./content";
+import { CAPABILITIES, COMPARE, CYLINDERS, DISCLOSURE, EDGE, HUB, IMPROVE_LOOP, PIPELINE, SECURITY, VIEWS } from "./content";
 import EngineV12 from "./EngineV12";
-import HeroCluster from "./HeroCluster";
+import HeroChart from "./HeroChart";
+import EdgeChart from "./EdgeChart";
+import EnzoChat from "./EnzoChat";
+import StrategyCoach from "./StrategyCoach";
+import XrayShowcase from "./XrayShowcase";
+import Essentials from "./Essentials";
 import { useCountUp, useCycle, useReducedMotion, useReveal, useScrollProgress } from "./motion";
 import { E29Widget, JournalWidget, WaveWidget, XrayWidget } from "./widgets";
 import PlatformChart from "./PlatformChart";
@@ -75,48 +81,6 @@ const spot = (e: PointerEvent<HTMLElement>) => {
   e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
 };
 
-/** Slow falling columns of market digits (reference video). Paused off screen; off with reduced motion. */
-function DataRain() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const c = ref.current, ctx = c?.getContext("2d");
-    if (!c || !ctx || reduced) return;
-    const glyphs = "0123456789.+-▲▼%";
-    const pick = () => glyphs[(Math.random() * glyphs.length) | 0] as string;
-    let w = 0, h = 0, cols: { y: number; s: number; t: string[] }[] = [], raf = 0, on = true, last = 0;
-    const size = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      w = c.clientWidth; h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Array.from({ length: Math.ceil(w / 26) }, () => ({ y: Math.random() * h, s: 12 + Math.random() * 28, t: Array.from({ length: 14 }, pick) }));
-    };
-    const draw = (t: number) => {
-      raf = requestAnimationFrame(draw);
-      const dt = Math.min(0.05, (t - last) / 1000); last = t;
-      if (!on) return;
-      ctx.clearRect(0, 0, w, h);
-      ctx.font = "11px ui-monospace, Consolas, monospace";
-      cols.forEach((col, i) => {
-        col.y += col.s * dt;
-        if (col.y - 14 * 16 > h) { col.y = -20; col.t[(Math.random() * 14) | 0] = pick(); }
-        col.t.forEach((g, k) => {
-          const y = col.y - k * 16, a = (1 - k / 14) * (k === 0 ? 0.55 : 0.16);
-          if (y < -10 || y > h + 10) return;
-          ctx.fillStyle = k === 0 ? `rgba(237,28,36,${a})` : `rgba(200,200,205,${a})`;
-          ctx.fillText(g, i * 26 + 6, y);
-        });
-      });
-    };
-    size();
-    const io = new IntersectionObserver(([e]) => { on = !!e?.isIntersecting; });
-    io.observe(c);
-    window.addEventListener("resize", size);
-    raf = requestAnimationFrame((t) => { last = t; draw(t); });
-    return () => { cancelAnimationFrame(raf); io.disconnect(); window.removeEventListener("resize", size); };
-  }, [reduced]);
-  return <canvas ref={ref} className="lp-rain" aria-hidden="true" />;
-}
-
 /* ------------------------------------------------------------------ nav + hero */
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -134,7 +98,7 @@ function Nav() {
           <span className="rl-display text-base font-black italic tracking-tight"><span className="text-primary">RED</span>LINE</span>
         </a>
         <nav className="hidden items-center gap-1 text-[13px] md:flex" aria-label="Sections">
-          {[["#platform", "Platform"], ["#features", "Features"], ["#engines", "How it works"], ["#why", "Why Redline"], ["#ai", "AI"]].map(([h, t]) => <a key={h} href={h} className="lp-navlink">{t}</a>)}
+          {[["#enzo", "ENZO"], ["#edge", "The edge"], ["#coach", "Strategy Coach"], ["#essentials", "The 9 essentials"], ["#engines", "How it works"], ["#learning", "Engine learning"], ["#xray", "Market X-Ray"]].map(([h, t]) => <a key={h} href={h} className="lp-navlink">{t}</a>)}
         </nav>
         <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white lp-btn-sm">Open Redline <ArrowUpRight className="h-3.5 w-3.5" /></Link>
       </div>
@@ -392,6 +356,50 @@ function FootCol({ title, links }: { title: string; links: [string, string][] })
 }
 
 /* ------------------------------------------------------------------ page */
+/** Live counts from the backend's learning registry (GET /api/v1/learning/engines); "—" when it cannot be read. */
+function EngineLearning() {
+  const q = useLearningEnginesQuery();
+  const all = q.data?.engines ?? [];
+  const ok = q.data ? all.filter((e) => e.status === "OK").length : null;
+  const review = q.data ? all.reduce((t, e) => t + e.openProposals, 0) : null;
+  const groups = q.data?.groups ?? [];
+  return (
+    <>
+      <div className="lp-hero-stats mt-14" data-reveal>
+        <Stat value={q.data ? all.length : null} label="Learning engines" />
+        <Stat value={ok} label="Learning now" />
+        <Stat value={review} label="Lessons waiting for review" />
+        <Stat value={q.data ? groups.length : null} label="Areas covered" />
+      </div>
+      {groups.length > 0 && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {groups.map((g) => {
+            const list = all.filter((e) => e.group === g.id);
+            const on = list.filter((e) => e.status === "OK").length;
+            return (
+              <div key={g.id} className="lp-learn-g">
+                <p className="text-sm font-semibold text-foreground">{g.label}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">{on} of {list.length} learning</p>
+                <div className="lp-learn-bar mt-2"><i style={{ width: `${list.length ? (on / list.length) * 100 : 0}%` }} /></div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="mt-6 flex justify-center" data-reveal style={d(2)}>
+        <Link to={ROUTES.ENGINE_LEARNING} className="lp-btn"><GraduationCap className="h-4 w-4" /> See what every engine learned <ArrowRight className="h-3.5 w-3.5" /></Link>
+      </div>
+
+      <div className="mt-12 text-center" data-reveal>
+        <p className="lp-h3">Every decision should teach you something.</p>
+        <div className="lp-loop mt-6">
+          {IMPROVE_LOOP.map((step, i) => <span key={step} className="flex items-center gap-3"><b>{step}</b>{i < IMPROVE_LOOP.length - 1 ? <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" /> : <span className="text-primary">↺</span>}</span>)}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function LandingPage() {
   const x = (useXrayQuery().data ?? null) as Obj | null;
   const hero = useReveal<HTMLElement>(true);
@@ -409,14 +417,16 @@ export default function LandingPage() {
           <div className="lp-hero-shade" aria-hidden="true" />
           <div className="lp-wrap relative grid items-center gap-12 pb-10 pt-36 lg:grid-cols-[1.15fr_1fr] lg:pt-44">
             <div>
-              <Words as="h1" accent className="lp-h1" text="Elliott Wave trading signals" dim="for ES futures." />
-              <p className="lp-lead" data-reveal style={d(5)}>Redline is a signal-only trading platform for ES and S&amp;P 500 traders. Elliott Wave structure, market breadth, market health and institutional zones on one live trading dashboard — so every trade idea starts with context.</p>
+              <p className="lp-kicker" data-reveal>Trading intelligence for disciplined traders · Elliott Wave signals for ES futures</p>
+              <Words as="h1" accent className="lp-h1 lp-h1-long" text="Everyone sees the same charts." dim="The edge is what you do next." />
+              <p className="lp-lead" data-reveal style={d(5)}>Knowing when to act, when to wait and what not to do. Redline weighs the whole market, the Elliott Wave structure and your own rules before every trade, so discipline is built into the process, for new and experienced traders alike.</p>
               <div className="mt-9 flex flex-wrap gap-3" data-reveal style={d(6)}>
                 <Link to={ROUTES.OVERVIEW} className="lp-btn lp-btn-white">Open the platform <ArrowUpRight className="h-4 w-4" /></Link>
-                <a href="#engines" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> How it works</a>
+                <a href="#edge" className="lp-btn"><Play className="h-3.5 w-3.5 fill-current" /> See how Redline decides</a>
               </div>
+              <p className="mt-4 text-[11px] text-muted-foreground" data-reveal style={d(7)}>Analysis and decision-support platform. Automated execution is a separate, later release.</p>
             </div>
-            <div className="lp-slide-in" data-reveal style={d(4)}><HeroCluster x={x} /></div>
+            <div className="lp-slide-in" data-reveal style={d(4)}><HeroChart x={x} /></div>
           </div>
           <div className="lp-wrap relative pb-16">
             <div className="lp-hero-stats" data-reveal style={d(8)}>
@@ -441,6 +451,11 @@ export default function LandingPage() {
           <Showcase x={x} />
         </Section>
 
+        {/* ENZO: ask the market in plain language, answered from live engine readings (client 2026-12-09) */}
+        <Section id="enzo">
+          <EnzoChat x={x} />
+        </Section>
+
         {/* everything you need (reference video's 2x2 feature cards) */}
         <Section id="features">
           <Head badge="The Redline engines" title="Everything you need" dim="to read the market." center={false} />
@@ -451,27 +466,41 @@ export default function LandingPage() {
           </div>
         </Section>
 
+        {/* beneath the price chart: the client's X-Ray views, live (client 2026-12-09) */}
+        <Section id="xray">
+          <Head badge="Beneath the price chart" title="Price shows the move." dim="Redline shows what's behind it." lead="One index can hide what thousands of stocks are revealing. Redline measures participation, directional volume, distribution, credit and macro pressure and brings them into every decision." />
+          <div className="mt-12"><XrayShowcase x={x} /></div>
+        </Section>
+
+        {/* where the edge really is (client copy 2026-12-09) */}
+        <Section id="edge">
+          <Head badge="Where the edge really is" title="Finding the trade is the easy part." dim="Managing it is everything." lead="Every trader is watching the same index, the same levels and the same names. What separates consistent traders is how they handle the decision: the risk, the timing and the discipline to sit out. That is exactly what Redline is built around." />
+          <div className="mt-14"><EdgeChart /></div>
+          <div className="lp-edge-grid mt-4 grid gap-px md:grid-cols-2 xl:grid-cols-4">
+            {EDGE.map((e, i) => (
+              <article key={e.n} className="lp-feature lp-edge" onPointerMove={spot} data-reveal style={d(i)}>
+                <div className="relative z-10">
+                  <p className="rl-num text-[11px] uppercase tracking-[0.16em] text-primary">{e.n} / {e.kicker}</p>
+                  <h3 className="mt-3 text-lg font-bold text-foreground">{e.title}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{e.text}</p>
+                </div>
+                <p className="relative z-10 mt-auto text-[10px] font-bold uppercase tracking-[0.14em] text-highlight">{e.tools}</p>
+              </article>
+            ))}
+          </div>
+          <p className="lp-lead mx-auto mt-10 text-center" data-reveal>Trading isn&apos;t only science. Redline gives you the evidence; the discipline to follow it is yours.</p>
+        </Section>
+
         {/* how it works: hub + chain of authority (reference video's orb + steps) */}
-        <Section id="engines" className="lp-dots-bg">
+        <Section id="engines">
           <Head badge="How it works" title="12 trading engines." dim="One chain of authority." lead="Elliott Wave structure, market breadth, liquidity and trade location for ES futures — every trading signal passes one chain of authority. Point at a cylinder to see what each engine does." />
           <HowItWorks />
         </Section>
 
-        {/* why Redline: ten challenges, compact */}
-        <Section id="why">
-          <Head badge="The Redline advantage" title="Six challenges every trader faces." dim="One connected platform." center={false} />
-          <div className="lp-why-grid mt-12">
-            {CHALLENGES.map((c, i) => (
-              <article key={c.tag} className="lp-why" data-reveal style={d(i % 2)} onPointerMove={spot}>
-                <span className="rl-num text-xs text-primary">{String(i + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3 className="font-semibold text-foreground">{c.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{c.text}</p>
-                  <p className="mt-2 text-[11px] text-muted-foreground"><span className="font-bold uppercase tracking-[0.14em] text-highlight">{c.how}</span> · {c.note}</p>
-                </div>
-              </article>
-            ))}
-          </div>
+        {/* the 9 essentials (client copy 2026-12-09) */}
+        <Section id="essentials">
+          <Head badge="The 9 essentials" title="Nine things every serious trader must master." dim="One platform built for all nine." lead="Here is how Redline supports each one." />
+          <Essentials />
         </Section>
 
         {/* comparison */}
@@ -495,32 +524,20 @@ export default function LandingPage() {
           <PaperSecure />
         </Section>
 
-        {/* AI */}
-        <Section id="ai">
-          <Head badge="Two AI systems · planned" title="An AI that learns your strategy" dim="— and one you can talk to." lead="Both work only with your authorized data. Neither ever trades or changes your rules on its own." />
-          <div className="mt-14 grid gap-5 lg:grid-cols-2">
-            <article className="lp-feature" onPointerMove={spot} data-reveal>
-              <div className="relative z-10 flex items-center gap-3"><span className="lp-why-ic"><Bot className="h-4 w-4" /></span><div><h3 className="text-lg font-bold text-foreground">Your Strategy AI Bot</h3><p className="text-xs text-muted-foreground">One per customer · private strategy research</p></div></div>
-              <ol className="relative z-10 mt-6 grid gap-4">
-                {AI_STEPS.map(([k, t, dsc], i) => <li key={k} className="flex gap-4"><span className="rl-num mt-0.5 text-xs text-primary">{String(i + 1).padStart(2, "0")}</span><div><b className="text-sm text-foreground">{t}</b><p className="text-sm text-muted-foreground">{dsc}</p></div></li>)}
-              </ol>
-              <p className="relative z-10 mt-6 text-[11px] text-muted-foreground">Planned capability. Findings are suggestions — every change needs your approval.</p>
-            </article>
-            <article className="lp-feature" onPointerMove={spot} data-reveal style={d(1)}>
-              <div className="relative z-10 flex items-center gap-3"><span className="lp-why-ic"><MessageSquare className="h-4 w-4" /></span><div><h3 className="text-lg font-bold text-foreground">ENZO</h3><p className="text-xs text-muted-foreground">Ask about your market, your strategy, your trades</p></div></div>
-              <div className="relative z-10 mt-6 grid gap-3">
-                <div className="lp-bubble lp-bubble-me">Why is the market weak when the index barely moved?</div>
-                <div className="lp-bubble">Look beyond the index: most measured stocks are declining, selling volume leads, and Engine 29 shows larger-timeframe pressure even as short-term momentum stabilizes. Every answer cites the reading and time it used.</div>
-              </div>
-              <p className="relative z-10 mt-6 text-[11px] text-muted-foreground">Concept preview with an illustrative answer — not a live assistant yet.</p>
-            </article>
-          </div>
+        {/* strategy coach: "your strategy, tuned every week" (client copy 2026-12-09, redesigned) */}
+        <Section id="coach">
+          <Head badge="Strategy Coach · for intermediate and advanced traders" title="Your strategy." dim="Tuned every week." lead="You already have charts, scanners and a journal. What you don't have is a coach that studies your own rules. Give Redline your strategy and every week it replays your trades, the ones you took, missed and avoided, tests what would make them better, and shows you the evidence. You decide what changes." />
+          <StrategyCoach />
+        </Section>
+
+        {/* engine learning: live from the backend */}
+        <Section id="learning">
+          <Head badge="Engine learning" title="The engines keep learning." dim="You approve what changes." lead="Redline's engines grade their own calls every day: zone visits, wave counts, volume reads and saved trades. Lessons wait for owner review; nothing changes an engine or a trade on its own." />
+          <EngineLearning />
         </Section>
 
         {/* closing */}
         <section ref={cta} className="lp-cta">
-          <DataRain />
-          <div className="lp-arc lp-arc-cta" aria-hidden="true"><i /></div>
           <div className="lp-wrap relative flex flex-col items-center pb-40 text-center">
             <Badge>Ready when you are</Badge>
             <Words className="mt-5" text="Don't just watch the market." dim="Understand your trading." />
@@ -540,7 +557,7 @@ export default function LandingPage() {
             <p className="mt-4 max-w-xs text-sm text-muted-foreground">Market intelligence for serious traders. Signal-only — you make every decision.</p>
           </div>
           <FootCol title="Platform" links={[[ROUTES.OVERVIEW, "Command center"], [ROUTES.CHART, "Chart terminal"], [ROUTES.XRAY, "Market X-Ray"], [ROUTES.SECTORS, "Sector rotation"]]} />
-          <FootCol title="Intelligence" links={[[ROUTES.METERS, "Performance meters"], [ROUTES.ENGINES, "Engine Room"], [ROUTES.STRATEGIES, "Strategy section"], [ROUTES.SIGNALS, "Signal center"]]} />
+          <FootCol title="Intelligence" links={[[ROUTES.METERS, "Performance meters"], [ROUTES.ENGINES, "Engine Room"], [ROUTES.ENGINE_LEARNING, "Engine learning"], [ROUTES.STRATEGIES, "Strategy section"], [ROUTES.SIGNALS, "Signal center"]]} />
           <FootCol title="Trading desk" links={[[ROUTES.PAPER, "Paper execution"], [ROUTES.JOURNAL, "Trade journal"], [ROUTES.SETTINGS, "Settings"]]} />
         </div>
         <div className="border-t border-border">
