@@ -18,10 +18,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   // component state only: leaving the page discards the challenge
-  const [challenge, setChallenge] = useState<{ token: string; expiresAt: number } | null>(null);
+  const [challenge, setChallenge] = useState<{ token: string; expiresAt: number; gen: string } | null>(null);
   const [recovering, setRecovering] = useState(false);
   // restricted proof from a spent recovery code: it only starts a replacement enrollment, never a session
-  const [proof, setProof] = useState<string | null>(null);
+  const [proof, setProof] = useState<{ token: string; gen: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,7 +40,7 @@ export default function LoginPage() {
   }
 
   // after the redirect check: a customer signing in elsewhere discards a pending recovery proof instead of leaving it on screen
-  if (proof) return <MfaEnroll proof={proof} onDone={() => setProof(null)} />;
+  if (proof) return <MfaEnroll proof={proof.token} bound={proof.gen} onDone={() => setProof(null)} />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -50,16 +50,16 @@ export default function LoginPage() {
     try {
       if (challenge && recovering) {
         const data = await auth.sessionEnding<{ state?: string; challengeToken?: string }>(
-          "/api/v1/auth/mfa/recover", { challengeToken: challenge.token, recoveryCode: code.trim() }, false);
+          "/api/v1/auth/mfa/recover", { challengeToken: challenge.token, recoveryCode: code.trim() }, false, { bound: challenge.gen });
         if (data?.state !== "MFA_RECOVERY_ENROLLMENT_REQUIRED" || !data.challengeToken) throw new RedlineError(0, "UNEXPECTED_RESPONSE");
         setChallenge(null);
         setRecovering(false);
-        setProof(data.challengeToken);
+        setProof({ token: data.challengeToken, gen: challenge.gen });
       } else if (challenge) {
-        await auth.verifyMfa(challenge.token, code.trim());
+        await auth.verifyMfa(challenge.token, code.trim(), challenge.gen);
       } else {
         const mfa = await auth.login(email, password);
-        if (mfa) setChallenge({ token: mfa.challengeToken, expiresAt: Date.now() + mfa.expiresIn * 1000 });
+        if (mfa) setChallenge({ token: mfa.challengeToken, expiresAt: Date.now() + mfa.expiresIn * 1000, gen: mfa.gen });
       }
       setPassword("");
     } catch (e) {

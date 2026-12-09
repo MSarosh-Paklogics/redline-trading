@@ -241,7 +241,7 @@ export function createSession(deps: Deps) {
         invalidate("outcome-unknown");
         throw new StaleSessionError();
       }
-      if (opts.bound && m.gen !== opts.bound && m.state === "active") throw new StaleSessionError();
+      if (opts.bound !== undefined && m.gen !== opts.bound && m.state === "active") throw new StaleSessionError();
       const active = m.state === "active";
       if (bearer && !fresh()) await refreshLocked();
       if (bearer && opts.as && token!.userId !== opts.as) throw new StaleSessionError();
@@ -300,11 +300,13 @@ export function createSession(deps: Deps) {
   }
 
   /** Password login or MFA verify: both may set the refresh cookie. */
-  async function signIn(path: "/api/v1/auth/login" | "/api/v1/auth/mfa/verify", body: object): Promise<MfaChallenge | null> {
+  async function signIn(path: "/api/v1/auth/login" | "/api/v1/auth/mfa/verify", body: object, bound?: string): Promise<MfaChallenge | null> {
     let signedIn = "";
     const challenge = await locks.request(LOCK_NAME, async () => {
       sync();
       let m = current();
+      // a challenge belongs to the generation it was issued in: a replacement session is never touched by it
+      if (bound !== undefined && m.gen !== bound && m.state === "active") throw new StaleSessionError();
       if (m.pending) {
         invalidate("outcome-unknown");
         m = current();
@@ -321,7 +323,7 @@ export function createSession(deps: Deps) {
       const mfa = data as Partial<MfaChallenge> | null;
       if (path === "/api/v1/auth/login" && mfa?.state === "MFA_REQUIRED" && typeof mfa.challengeToken === "string") {
         write(m);
-        return mfa as MfaChallenge;
+        return { ...(mfa as Omit<MfaChallenge, "gen">), gen: m.gen };
       }
       if (!isGrant(data)) {
         invalidate("outcome-unknown");
@@ -399,8 +401,8 @@ export function createSession(deps: Deps) {
     restore,
     sync,
     login: (email: string, password: string) => signIn("/api/v1/auth/login", { email, password }),
-    verifyMfa: async (challengeToken: string, code: string) => {
-      await signIn("/api/v1/auth/mfa/verify", { challengeToken, code });
+    verifyMfa: async (challengeToken: string, code: string, bound?: string) => {
+      await signIn("/api/v1/auth/mfa/verify", { challengeToken, code }, bound);
     },
     logout,
     logoutAll,

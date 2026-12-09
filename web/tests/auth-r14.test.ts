@@ -13,10 +13,11 @@ function world() {
   const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
   let queue: Promise<unknown> = Promise.resolve();
   const locks: Deps["locks"] = { request: (_n, task) => { const run = queue.then(task); queue = run.catch(() => {}); return run; } };
-  const s = { n: 0, uid: "alice", calls: [] as { path: string; method: string; token?: string | undefined }[] };
+  const s = { n: 0, uid: "alice", mfa: false, calls: [] as { path: string; method: string; token?: string | undefined }[] };
   const call: Call = async (path, { method, token }) => {
     s.calls.push({ path, method, token });
-    if (path.endsWith("/login") || path.endsWith("/refresh")) return { state: "AUTHENTICATED", accessToken: `t${++s.n}`, expiresIn: 600, user: user(s.uid) };
+    if (path.endsWith("/login") && s.mfa) return { state: "MFA_REQUIRED", challengeToken: "chal-" + s.uid, expiresIn: 300 };
+    if (path.endsWith("/login") || path.endsWith("/refresh") || path.endsWith("/mfa/verify")) return { state: "AUTHENTICATED", accessToken: `t${++s.n}`, expiresIn: 600, user: user(s.uid) };
     if (path.endsWith("/me")) return { user: user(s.uid), session: { id: "s" } };
     return { displayName: "x" };
   };
@@ -144,4 +145,58 @@ test("R15 a bound confirm in the flow's own session ends that session once the b
   await a.session.sessionEnding("/api/v1/auth/mfa/enroll/confirm", { challengeToken: "c", code: "1" }, false, { bound });
   assert.equal(a.state.status, "anonymous");
   assert.equal(a.state.notice, "reauthenticate");
+});
+
+/** Tab A holds alice's MFA challenge; bob then signs in through tab B; A missed every notification. */
+async function staleChallenge() {
+  const w = world();
+  const a = w.tab();
+  await a.session.restore();
+  w.s.mfa = true;
+  const challenge = await a.session.login("alice@redline.test", "pw");
+  w.s.mfa = false;
+  w.s.uid = "bob";
+  const b = w.tab();
+  await b.session.restore();
+  await b.session.login("bob@redline.test", "pw");
+  return { w, a, b, challenge: challenge! };
+}
+
+test("R15 a challenge records the generation it was issued in", async () => {
+  const w = world();
+  const a = w.tab();
+  await a.session.restore();
+  w.s.mfa = true;
+  const challenge = await a.session.login("alice@redline.test", "pw");
+  assert.equal(challenge?.gen, JSON.parse(w.data.get("redline-auth-meta")!).gen);
+});
+
+test("R15 a stale recovery submission never ends the replacement customer's session and sends nothing", async () => {
+  const { w, a, b, challenge } = await staleChallenge();
+  await assert.rejects(a.session.sessionEnding("/api/v1/auth/mfa/recover", { challengeToken: challenge.challengeToken, recoveryCode: "x" }, false, { bound: challenge.gen }), StaleSessionError);
+  assert.equal(w.sent("/api/v1/auth/mfa/recover").length, 0);
+  assert.equal(b.state.status, "authenticated");
+  assert.equal(JSON.parse(w.data.get("redline-auth-meta")!).state, "active");
+});
+
+test("R15 a stale MFA verify sends nothing and does not replace the replacement customer's session", async () => {
+  const { w, a, b, challenge } = await staleChallenge();
+  const before = JSON.parse(w.data.get("redline-auth-meta")!).gen;
+  await assert.rejects(a.session.verifyMfa(challenge.challengeToken, "123456", challenge.gen), StaleSessionError);
+  assert.equal(w.sent("/api/v1/auth/mfa/verify").length, 0);
+  assert.equal(JSON.parse(w.data.get("redline-auth-meta")!).gen, before);
+  assert.equal(b.state.user?.id, "bob");
+});
+
+test("R15 a legitimate challenge still verifies and recovers when nothing replaced it", async () => {
+  const w = world();
+  const a = w.tab();
+  await a.session.restore();
+  w.s.mfa = true;
+  const challenge = (await a.session.login("alice@redline.test", "pw"))!;
+  await a.session.sessionEnding("/api/v1/auth/mfa/recover", { challengeToken: challenge.challengeToken, recoveryCode: "x" }, false, { bound: challenge.gen });
+  assert.equal(w.sent("/api/v1/auth/mfa/recover").length, 1);
+  await a.session.verifyMfa(challenge.challengeToken, "123456", challenge.gen);
+  assert.equal(w.sent("/api/v1/auth/mfa/verify").length, 1);
+  assert.equal(a.state.user?.id, "alice");
 });

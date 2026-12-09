@@ -4,7 +4,7 @@ export interface SessionInfo {
   lastRefreshedAt: string; idleExpiresAt: string; expiresAt: string;
 }
 export interface Grant { state: "AUTHENTICATED"; accessToken: string; expiresIn: number; user: User }
-export interface MfaChallenge { state: "MFA_REQUIRED"; challengeToken: string; expiresIn: number }
+export interface MfaChallenge { state: "MFA_REQUIRED"; challengeToken: string; expiresIn: number; gen: string }
 export interface Me { user: User; session: SessionInfo }
 export interface ListedSession extends SessionInfo { isCurrent: boolean }
 export interface Profile { displayName: string | null }

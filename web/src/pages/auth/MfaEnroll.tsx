@@ -17,7 +17,7 @@ interface Pending { challengeToken: string; secret: string; otpauthUri: string; 
  * in this component's state only; leaving the page, expiry or "Done" discards them. The setup secret is shown as
  * text for manual entry: nothing is sent to a QR service, and no QR library is installed.
  */
-export default function MfaEnroll({ proof, onDone }: { proof?: string; onDone?: () => void }) {
+export default function MfaEnroll({ proof, bound, onDone }: { proof?: string; bound?: string; onDone?: () => void }) {
   const auth = authSession();
   const [pending, setPending] = useState<Pending | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -83,7 +83,7 @@ export default function MfaEnroll({ proof, onDone }: { proof?: string; onDone?: 
       if (problem) return setError(problem);
     }
     const body = proof ? { challengeToken: proof } : { password, ...(current.trim() ? { code: current.trim() } : {}) };
-    owner.current = { id: proof ? "" : uid!, gen: auth.generation() };
+    owner.current = { id: proof ? "" : uid!, gen: proof && bound ? bound : auth.generation() };
     const res = await run(() => guarded(() => (proof ? auth.publicPost("/api/v1/auth/mfa/enroll/start", body) : auth.authedWrite("/api/v1/auth/mfa/enroll/start", "POST", body, uid))));
     const data = res?.value;
     setPassword("");
