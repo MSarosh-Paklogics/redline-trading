@@ -200,3 +200,26 @@ test("R15 a legitimate challenge still verifies and recovers when nothing replac
   assert.equal(w.sent("/api/v1/auth/mfa/verify").length, 1);
   assert.equal(a.state.user?.id, "alice");
 });
+
+test("R15 a stale recovery challenge never touches a replacement generation that is itself pending", async () => {
+  const { w, a, challenge } = await staleChallenge();
+  const key = "redline-auth-meta";
+  w.data.set(key, JSON.stringify({ ...JSON.parse(w.data.get(key)!), pending: true }));
+  const before = w.data.get(key);
+  await assert.rejects(a.session.sessionEnding("/api/v1/auth/mfa/recover", { challengeToken: challenge.challengeToken, recoveryCode: "x" }, false, { bound: challenge.gen }), StaleSessionError);
+  assert.equal(w.sent("/api/v1/auth/mfa/recover").length, 0);
+  assert.equal(w.data.get(key), before, "the replacement's shared metadata is unchanged (not invalidated, pending flag kept)");
+});
+
+test("R15 a current-generation pending marker still fails closed", async () => {
+  const w = world();
+  const a = w.tab();
+  await a.session.restore();
+  w.s.mfa = true;
+  const challenge = (await a.session.login("alice@redline.test", "pw"))!;
+  const key = "redline-auth-meta";
+  w.data.set(key, JSON.stringify({ ...JSON.parse(w.data.get(key)!), pending: true }));
+  await assert.rejects(a.session.sessionEnding("/api/v1/auth/mfa/recover", { challengeToken: challenge.challengeToken, recoveryCode: "x" }, false, { bound: challenge.gen }), StaleSessionError);
+  assert.equal(w.sent("/api/v1/auth/mfa/recover").length, 0);
+  assert.equal(JSON.parse(w.data.get(key)!).state, "none");
+});

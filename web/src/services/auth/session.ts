@@ -234,6 +234,10 @@ export function createSession(deps: Deps) {
   function sessionEnding<T>(path: AuthPath, body: object, bearer: boolean, opts: { as?: string; bound?: string } = {}): Promise<T> {
     const intended = gen;
     return locks.request(LOCK_NAME, async () => {
+      // first, on the shared state as it is: a flow bound to another generation must not even look at (let alone
+      // invalidate) a replacement session's pending marker
+      const shared = current();
+      if (opts.bound !== undefined && shared.gen !== opts.bound && shared.state === "active") throw new StaleSessionError();
       sync();
       const m = current();
       if (bearer && (m.gen !== intended || m.state !== "active")) throw new StaleSessionError();
@@ -241,7 +245,6 @@ export function createSession(deps: Deps) {
         invalidate("outcome-unknown");
         throw new StaleSessionError();
       }
-      if (opts.bound !== undefined && m.gen !== opts.bound && m.state === "active") throw new StaleSessionError();
       const active = m.state === "active";
       if (bearer && !fresh()) await refreshLocked();
       if (bearer && opts.as && token!.userId !== opts.as) throw new StaleSessionError();

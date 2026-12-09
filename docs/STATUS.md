@@ -2,7 +2,16 @@
 
 Updated: 2026-12-08 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
-## Current checkpoint (newest): FE-AUTH-01 R15 residual: stale MFA challenge (2026-12-10)
+## Current checkpoint (newest): FE-AUTH-01 final guard correction (2026-12-11)
+
+Synthetic mode only. Start HEAD `32fec9f10eb0444501137cb96785b034f89a4177`. No claim of final acceptance, B4 or production readiness; S1, market-request suppression, non-synthetic regression and entitlement gates remain open.
+
+- **Gap (reproduced by ChatGPT, then here).** `sessionEnding` called `sync()` and handled the replacement generation's `pending` marker before checking the bound generation, so a stale recovery challenge could invalidate a replacement session that was mid-operation. The bound check now runs first, on the shared state, inside the existing lock. A current-generation pending marker still fails closed (test added to prove it).
+- **Restricted enrollment.** `MfaEnroll` chose the proof flow's binding with a truthiness test, which would drop an empty-string generation and fall back to the tab's local generation. It now tests `!== undefined`. Not independently reproducible in a browser (the local and issued generations coincide in the tested case); changed for consistency with the guard above. PHASE 5 gained a stale proof-flow case (0 confirm requests, replacement session intact) that passes.
+- **Evidence.** Unit 69/69; the new pending-replacement test fails on the previous source and passes after. PHASE 2 33/33, PHASE 3 18/18, PHASE 5 6/6, real app 24/24, faults 50/50, races 19/19, `refresh-trace --quick` 36/36 (one run). Typecheck, harness typecheck, build, ESLint (3 errors / 30 warnings baseline), root `npm test` 35/35, `npm run check`, `strategies-live.js` pass.
+- **Open observation.** The four intermittent P4b refresh-trace failures are unresolved; nothing in this change touches refresh. They did not reproduce in this run.
+
+## Previous checkpoint: FE-AUTH-01 R15 residual: stale MFA challenge (2026-12-10)
 
 Synthetic mode only. Start HEAD `49762235e8c4b6916a01a6db188892b50bfee087`. Not final B1/B2 acceptance, not B4, not production readiness; S1, application-level market-request suppression, non-synthetic regression and entitlement gates remain open.
 

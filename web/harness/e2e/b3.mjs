@@ -385,6 +385,20 @@ if (PHASE === '5') {
   rec('R15', 'REAL: the replacement customer\'s session survives the stale recovery submission', (await meta(P))?.state === 'active' && (await text(P)).includes(pam.email));
   await signOut(P); await discard(P); await discard(Sc);
 
+  // restricted proof from a recovery done in the stale tab (binding generation is the empty string of a fresh profile)
+  const Sd = await Tab.open(b, null, { name: 'Sd', init: { bcRecv: 'drop', noStorageEvents: true } }); tabs.push(Sd);
+  await Sd.go(APP + '/login'); await Sd.login(oli.email, oli.password); await Sd.waitText(/Two-step verification/);
+  await Sd.click('Lost your authenticator? Use a recovery code'); await fill(Sd, 'Recovery code', oliFactor.codes[1]); await Sd.click('Use recovery code');
+  await Sd.waitText(/Set up a new authenticator/);
+  const P2 = await open('P2', APP + '/login'); await P2.signIn(pam);
+  await Sd.click('Continue'); await Sd.waitText(/Set up your authenticator/);
+  const sdKey = keep(await Sd.ev(`document.querySelector('[data-testid=setup-key]').innerText`));
+  Sd.resetCounts();
+  await fill(Sd, 'Authenticator code', await code(sdKey)); await Sd.click('Confirm'); await sleep(1500);
+  rec('R15', 'INJECTED: the stale tab holding a recovery proof sends no enrollment confirm after another customer signed in', Sd.count(/enroll\/confirm/) === 0);
+  rec('R15', 'REAL: the replacement customer\'s session survives, and the stale tab discarded the setup key', (await meta(P2))?.state === 'active' && (await text(P2)).includes(pam.email) && !(await text(Sd)).includes(sdKey));
+  await signOut(P2); await discard(P2); await discard(Sd);
+
 }
 
 if (PHASE === '4') {

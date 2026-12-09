@@ -83,7 +83,7 @@ export default function MfaEnroll({ proof, bound, onDone }: { proof?: string; bo
       if (problem) return setError(problem);
     }
     const body = proof ? { challengeToken: proof } : { password, ...(current.trim() ? { code: current.trim() } : {}) };
-    owner.current = { id: proof ? "" : uid!, gen: proof && bound ? bound : auth.generation() };
+    owner.current = { id: proof ? "" : uid!, gen: proof && bound !== undefined ? bound : auth.generation() };
     const res = await run(() => guarded(() => (proof ? auth.publicPost("/api/v1/auth/mfa/enroll/start", body) : auth.authedWrite("/api/v1/auth/mfa/enroll/start", "POST", body, uid))));
     const data = res?.value;
     setPassword("");
