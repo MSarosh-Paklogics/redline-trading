@@ -30,6 +30,7 @@ import { getDashboardSnapshot } from "@/services/market/snapshot.service";
 import { L, readLanes, toneOf } from "@/pages/signals/lanes";
 import { ROUTES } from "@/shared/constants/routes";
 import TopBar from "./TopBar";
+import EnzoDock from "@/components/enzo/EnzoDock";
 import { usePrefsStore } from "@/store/prefs.store";
 import { cn } from "@/shared/lib/cn";
 
@@ -219,6 +220,7 @@ export default function AppShell() {
           <Outlet />
         </main>
       </div>
+      <EnzoDock />
     </div>
   );
 }

@@ -39,11 +39,11 @@ function ZoneLayer({ chart, zones, last, e18 }: { chart: React.RefObject<CandleC
   const W = el.clientWidth, H = el.clientHeight;
   const x0 = 0, x1 = Math.max(0, W - a.chart.priceScale("right").width()), yBot = Math.max(0, H - a.chart.timeScale().height());
   const Y = (p: number) => a.series.priceToCoordinate(p) ?? NaN;
+  // one zone of each kind — the one price is in, or the nearest — so the snapshot stays readable
   const pick = (list: Zone[], p: number) => {
-    const inside = list.find((z) => z.lo <= p && p <= z.hi);
-    const above = list.filter((z) => z.lo > p && z !== inside).sort((m, q) => m.lo - q.lo)[0];
-    const below = list.filter((z) => z.hi < p && z !== inside).sort((m, q) => q.hi - m.hi)[0];
-    return [inside, above, below].filter((z): z is Zone => !!z);
+    const dist = (z: Zone) => (z.lo <= p && p <= z.hi ? 0 : Math.min(Math.abs(z.lo - p), Math.abs(z.hi - p)));
+    const best = [...list].sort((m, q) => dist(m) - dist(q))[0];
+    return best ? [best] : [];
   };
   const p = last ?? NaN;
   const shown = Number.isFinite(p) ? [...pick(zones.filter((z) => !z.neg), p), ...pick(zones.filter((z) => z.neg), p)] : [];
@@ -52,7 +52,7 @@ function ZoneLayer({ chart, zones, last, e18 }: { chart: React.RefObject<CandleC
     const ya = Math.max(0, Y(z.hi)), yb = Math.min(yBot, Y(z.lo));
     if (!Number.isFinite(ya) || !Number.isFinite(yb) || !(yb > ya)) return null;
     const cls = z.neg ? "neg" : "inst", ym = Y(z.mid);
-    tags.push({ y: (ya + yb) / 2, cls, text: `${z.neg ? "NEG" : "INSTITUTIONAL"} ${z.lo.toFixed(0)}–${z.hi.toFixed(0)}` });
+    tags.push({ y: (ya + yb) / 2, cls, text: `${z.neg ? "Negotiated" : "Institutional"} ${z.lo.toFixed(0)}–${z.hi.toFixed(0)}` });
     return (
       <g key={i} className={`lp-z ${cls}`}>
         <rect x={x0} y={ya} width={x1 - x0} height={yb - ya} />
@@ -64,15 +64,15 @@ function ZoneLayer({ chart, zones, last, e18 }: { chart: React.RefObject<CandleC
   // zone tags on the left edge (the liquidity labels use the right), pushed apart so they never overlap
   let prev = -Infinity;
   for (const tg of tags.sort((m, q) => m.y - q.y)) {
-    const y = Math.max(tg.y, prev + 22);
+    const y = Math.max(tg.y, prev + 20);
     prev = y;
-    const w = tg.text.length * 6.4 + 16;
-    out.push(<g key={`t${tg.text}`} className={`lp-ztag ${tg.cls}`}><rect x={x0 + 10} y={y - 9} width={w} height={18} rx={4} /><text x={x0 + 10 + w / 2} y={y + 4}>{tg.text}</text></g>);
+    const w = tg.text.length * 5.6 + 14;
+    out.push(<g key={`t${tg.text}`} className={`lp-ztag ${tg.cls}`}><rect x={x0 + 10} y={y - 8} width={w} height={16} rx={8} /><text x={x0 + 10 + w / 2} y={y + 3.5}>{tg.text}</text></g>);
   }
   return (
     <svg className="lp-pc-svg" width={W} height={H} aria-hidden="true">
       <defs><clipPath id="lpPcClip"><rect x={x0} y={0} width={x1 - x0} height={yBot} /></clipPath></defs>
-      <g clipPath="url(#lpPcClip)">{out}{e18 ? <E18Layer s={e18} Y={Y} x0={x0} x1={x1} yBot={yBot} opts={{ profile: true, watched: true, zones: false, zonesAll: false, finder: false, finderAll: false, compact: true }} /> : null}</g>
+      <g clipPath="url(#lpPcClip)">{out}{e18 ? <E18Layer s={e18} Y={Y} x0={x0} x1={x1} yBot={yBot} opts={{ profile: true, watched: false, zones: false, zonesAll: false, finder: false, finderAll: false, compact: true }} /> : null}</g>
     </svg>
   );
 }

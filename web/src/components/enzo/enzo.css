@@ -1,0 +1,46 @@
+/* ENZO dock (in-app assistant) */
+.ez-launch { position: fixed; right: 22px; bottom: 22px; z-index: 60; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px 0 6px; border-radius: 999px; color: #fff;
+  background: linear-gradient(180deg, #1a1a1e, #0b0b0d); border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: 0 16px 40px -12px #000, 0 0 28px -10px var(--primary); transition: transform .2s, box-shadow .2s; }
+.ez-launch:hover { transform: translateY(-2px); box-shadow: 0 18px 44px -12px #000, 0 0 36px -8px var(--primary); }
+.ez-launch.open { width: 48px; padding: 0; justify-content: center; }
+.ez-launch-e { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font: 800 15px Bahnschrift, "Arial Narrow", sans-serif;
+  background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 55%, #000)); }
+.ez-launch-e::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--primary); opacity: 0; animation: ez-ring 2.4s ease-out infinite; }
+.ez-launch-t { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.ez-panel { position: fixed; right: 22px; bottom: 82px; z-index: 60; display: flex; flex-direction: column; width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100vh - 120px));
+  border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #121215, #09090b); border: 1px solid color-mix(in srgb, #fff 10%, transparent);
+  box-shadow: 0 30px 80px -20px #000, 0 0 50px -24px var(--primary); animation: ez-in .2s ease-out; }
+.ez-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px 16px; border-bottom: 1px solid color-mix(in srgb, #fff 8%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%); }
+.ez-head b { display: block; font-size: 14px; letter-spacing: .24em; color: #fff; }
+.ez-head small { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted-foreground); }
+.ez-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font: 800 15px Bahnschrift, "Arial Narrow", sans-serif; color: #fff;
+  background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 55%, #000)); }
+.ez-live { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
+.ez-x { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--muted-foreground); }
+.ez-x:hover { color: #fff; background: color-mix(in srgb, #fff 8%, transparent); }
+.ez-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.ez-msg { max-width: 88%; }
+.ez-msg p { margin: 0; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+.ez-msg.enzo p { background: color-mix(in srgb, #fff 6%, transparent); color: #e4e4e7; border-top-left-radius: 4px; }
+.ez-msg.me { align-self: flex-end; }
+.ez-msg.me p { background: var(--primary); color: #fff; border-top-right-radius: 4px; }
+.ez-msg small { display: block; margin: 4px 2px 0; font-size: 10px; color: var(--muted-foreground); }
+.ez-typing { display: flex; gap: 4px; }
+.ez-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-foreground); animation: ez-dot 1s ease-in-out infinite; }
+.ez-typing i:nth-child(2) { animation-delay: .15s; } .ez-typing i:nth-child(3) { animation-delay: .3s; }
+.ez-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+.ez-chips button { padding: 5px 10px; border-radius: 999px; font-size: 11.5px; color: #d4d4d8; border: 1px solid color-mix(in srgb, #fff 12%, transparent); transition: border-color .2s, color .2s; }
+.ez-chips button:hover { color: #fff; border-color: var(--primary); }
+.ez-form { display: flex; gap: 8px; margin: 0 12px; padding: 6px 6px 6px 14px; border-radius: 12px; background: color-mix(in srgb, #fff 5%, transparent); border: 1px solid color-mix(in srgb, #fff 10%, transparent); }
+.ez-form:focus-within { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
+.ez-form input { flex: 1; min-width: 0; background: transparent; font-size: 13px; color: #fff; outline: none; }
+.ez-form button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: #fff; background: var(--primary); }
+.ez-form button:disabled { opacity: .4; }
+.ez-foot { margin: 8px 0 10px; text-align: center; font-size: 10px; color: var(--muted-foreground); }
+@keyframes ez-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ez-ring { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes ez-dot { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ez-launch-e::after, .ez-panel, .ez-typing i { animation: none; } }
+@media (max-width: 640px) { .ez-launch-t { display: none; } .ez-launch { padding: 0; width: 48px; justify-content: center; } }
