@@ -7,4 +7,8 @@ export const QUERY_KEYS = {
     quotes: (symbols: readonly string[]) => ["market", "quotes", symbols.join(",")] as const,
     sectors: ["market", "sectors"] as const,
   },
+  learning: {
+    engines: ["learning", "engines"] as const,
+    engine: (id: string) => ["learning", "engine", id] as const,
+  },
 } as const;

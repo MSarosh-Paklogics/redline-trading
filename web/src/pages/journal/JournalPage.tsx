@@ -12,7 +12,6 @@ import { cn } from "@/shared/lib/cn";
 import { usePaperStore } from "@/store/paper.store";
 import "@/styles/legacy-sections.css";
 
-const L = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v).replace(/_/g, " ").toUpperCase());
 const px = (v: unknown) => { const x = n(v); return x === null ? "—" : x.toFixed(2); };
 const az = (t?: string) => { const d = Date.parse(t || ""); return Number.isFinite(d) ? new Date(d).toLocaleString("en-US", { timeZone: "America/Phoenix", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—"; };
 

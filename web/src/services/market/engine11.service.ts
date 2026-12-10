@@ -2,7 +2,8 @@ import { apiClient } from "@/services/http/apiClient";
 import type { Bar, Timeframe } from "@/shared/types/market";
 
 /*
- * Engine 11 ES history (owner-only archive GET /engine2c-private-history/page), the same archive Frye-Dashboard's
+ * Engine 11 ES history (GET /engine2c-private-history/page, history v2, open without a key since 2026-12-05), the
+ * same archive Frye-Dashboard's
  * RowChart reads. The contract checks, duplicate refusal and live merge are the repo-root engine11-history.js
  * helpers (unit-tested in tests/engine11-history.test.cjs), used here unchanged. Archive candles stay exactly as
  * served; live candles are only added after the archive's last candle.
@@ -64,11 +65,12 @@ export interface HistoryStatus { state: HistoryState; frame: string; pages: numb
 function friendly(e: unknown): [HistoryState, string] {
   const err = e as { status?: number; message?: string } | null;
   const status = err?.status ?? 0, m = String(err?.message ?? e ?? "");
-  if (status === 401) return ["rejected", "The archive rejected this key. Check it and unlock again."];
+  if (status === 401) return ["locked", "The archive asks for the owner key again (Brian turned the history lock back on). Paste it below to load 2020+ history."];
   if (status === 403) return ["rejected", "The archive refused access for this key (403)."];
   if (/CONTRACT|DUPLICATE|INVALID|CURSOR|PAGE_LIMIT/.test(m)) return ["error", `Archive data failed Redline's contract check (${m}). Nothing was shown from it.`];
   if (/timeout|abort/i.test(m)) return ["error", "The archive took too long to answer. Try again."];
-  if (status === 0) return ["blocked", "The archive is not reachable from this site yet. Brian's backend must allow Redline's address on the history route (branch engine2c/redline-owner-history-cors-20261124, not deployed yet), or the backend is waking up."];
+  if (status === 503) return ["error", "The archive answered RESEARCH_UNAVAILABLE (503): this dataset is not being served right now. Retrying every minute."];
+  if (status === 0) return ["blocked", "The archive is not reachable right now (the backend may be waking up). Retrying every minute."];
   return ["error", `Archive unavailable (${m || "unknown error"}).`];
 }
 
@@ -93,7 +95,7 @@ export async function loadArchive(frame: string, key: string, onProgress: (bars:
       try {
         const params: Record<string, string> = { view: "UNADJUSTED", frame, limit: "1000", direction: "DESC", datasetVersion: ds.datasetVersion, priceBasisVersion: ds.priceBasisVersion };
         if (cursor !== null) params.cursor = cursor;
-        const { data } = await apiClient.get("/engine2c-private-history/page", { params, timeout: 30_000, headers: { "X-Engine2C-Access": key } });
+        const { data } = await apiClient.get("/engine2c-private-history/page", { params, timeout: 30_000, headers: key ? { "X-Engine2C-Access": key } : {} });
         page = core.validatePage(data, frame, ds);
       } catch (e) {
         if (ds === core.DATASET_2020 && cursor === null && /CONTRACT/.test(String((e as Error)?.message))) {
@@ -116,6 +118,6 @@ export async function loadArchive(frame: string, key: string, onProgress: (bars:
     return { bars: acc.bars, status: st };
   } catch (e) {
     const [state, text] = friendly(e);
-    return { bars: state === "rejected" ? [] : acc.bars, status: { ...st, state, text } };
+    return { bars: state === "rejected" || state === "locked" ? [] : acc.bars, status: { ...st, state, text } };
   }
 }

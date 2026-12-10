@@ -26,7 +26,8 @@ import { cn } from "@/shared/lib/cn";
 import { TIMEFRAMES, BUILT_FROM, baseTimeframe, type Bar, type Timeframe } from "@/shared/types/market";
 import { aggregateBars, lastBucket, upsertLive } from "@/shared/lib/aggregateBars";
 
-const SYMBOLS = ["ES", "MES", "SPY", "QQQ", "IWM"] as const;
+// Same list and order as Brian's chart (Frye RowChart/constants.js), plus MES next to ES.
+const SYMBOLS = ["SPY", "QQQ", "IWM", "DIA", "MDY", "UVXY", "ES", "MES", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "TSLA", "NVDA", "I:SPX", "I:VIX"] as const;
 const RANGES = ["all", 50, 100, 200] as const;
 const TF_LABEL: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "3h": "3h", "4h": "4h", "1D": "D", "1W": "W", "1M": "M" };
 const NO_EMAS: number[] = [];

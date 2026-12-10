@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Cpu,
   Gauge,
+  GraduationCap,
   Home,
   LogOut,
   UserRound,
@@ -62,6 +63,7 @@ const GROUPS: { label: string; n: string; items: NavItem[] }[] = [
     items: [
       { label: "Performance meters", to: ROUTES.METERS, icon: Gauge },
       { label: "Engine Room", to: ROUTES.ENGINES, icon: Cpu },
+      { label: "Engine learning", to: ROUTES.ENGINE_LEARNING, icon: GraduationCap },
       { label: "Strategy section", to: ROUTES.STRATEGIES, icon: Target },
     ],
   },

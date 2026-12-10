@@ -1,6 +1,7 @@
 'use strict';
 /* Engine 22 seven-degree cards for the Strategies page, MIRRORED from Brian's Frye-Dashboard
-   src/pages/rows/RowChart/overlays/Engine22MarketStructureCard.jsx (pulled 2026-12-01, frye commit 6b6c77fe).
+   src/pages/rows/RowChart/overlays/Engine22MarketStructureCard.jsx (re-synced 2026-12-08 to frye commit 11467f78:
+   owner recounts 12/03, 12/06, 12/07 and 12/08 for Minor, Minute, Micro and Submicro, and the 12/08 risk-strip boxes).
    Brian builds these cards in his frontend from backend research objects (each gated by its version /
    schema). This file copies his CURRENT priority chain and wording so Redline shows exactly what his
    Strategies page shows; when he adds a newer layer, add it here at the top of `ownerState()`.
@@ -46,10 +47,265 @@
     levels: [], rules: ['No new Elliott Wave decision, target or trade permission until owner-authorized recount.']
   });
 
-  function nov29State(nov29, degree, parentText) {
+  // ---------------------------------------------------------------- owner recounts 12/03 – 12/08 (Brian #271–#298)
+  const MARK_SERIES = [['(1)', '(2)', '(3)', '(4)', '(5)'], ['①', '②', '③', '④', '⑤'], ['(i)', '(ii)', '(iii)', '(iv)', '(v)'], ['1', '2', '3', '4', '5']];
+  // The degree's own wave notation ("(ii)", "③", "2"), taken from the backend's wave list (Brian engine22WaveMark).
+  function waveMark(waves, n) {
+    const list = Array.isArray(waves) ? waves : [];
+    const own = list.find(x => x?.wave === n)?.mark;
+    if (own) return String(own);
+    const ref = list.find(x => x && x.mark);
+    const series = ref ? MARK_SERIES.find(sr => sr[ref.wave - 1] === String(ref.mark)) : null;
+    return series ? series[n - 1] : 'W' + n;
+  }
+  // "12/08 07:10 AZ" from a UTC time (Arizona = UTC-7, no DST); '' when missing.
+  function azShort(iso) {
+    const ms = Date.parse(String(iso || '')); if (!Number.isFinite(ms)) return '';
+    const d = new Date(ms - 7 * 3600000), p = n => String(n).padStart(2, '0');
+    return p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' AZ';
+  }
+  const pos = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
+  const r3 = x => Number.isFinite(Number(x)) ? Number(x).toFixed(3) : '';
+  const U = v => String(v || '').toUpperCase();
+  const livePriceOf = cw => pos(cw?.currentPrice) ? cw.currentPrice : null;
+  const markNearest = (lv, price) => {
+    if (price === null || !lv.length) return lv;
+    const n = lv.reduce((x, y) => Math.abs(y.price - price) < Math.abs(x.price - price) ? y : x);
+    return lv.map(l => l === n ? { ...l, nearest: true } : l);
+  };
+  const atOf = p => !p || !Number.isFinite(p.price) ? 'N/A' : wavePrice(p.price) + (p.dateAz ? ' (' + String(p.dateAz).slice(5).replace('-', '/') + (p.timeAz ? ' ' + p.timeAz + ' AZ' : ' TIME UNKNOWN') + ')' : '');
+  const AUTH = { label: 'Authority', value: 'NO TRADING SIGNAL / NO ENGINE6 PERMISSION' };
+
+  /** Minor / Minute owner recount cards (Brian recountDegreeState): 12/03 generic, 12/06 (iv), 12/07 (ii), 12/08 (iii). */
+  function recountDegreeState(cw, nov29, degree) {
+    const w = nov29?.[degree];
+    if (!w || w.degree !== degree || w.noExecution !== true || typeof w.headline !== 'string') return null;
+    const label = cap(degree), at = atOf;
+    const waves = Array.isArray(w.waves) ? w.waves : [];
+    const mk = n => waveMark(waves, n);
+    const done = waves.filter(x => x?.to && Number.isFinite(x.to.price)).map(x => String(x.mark) + ' ' + at(x.to) + (Number.isFinite(x.length) ? ' (' + wavePrice(x.length) + ' PTS)' : ''));
+    const price = livePriceOf(cw);
+    const w1 = w.w1 && typeof w.w1 === 'object' ? w.w1 : null;
+    const countRow = extra => ({ label: 'Count', value: mk(1) + ' ' + at(w1?.low) + ' → ' + at(w1?.high) + (pos(w1?.length) ? ' (' + wavePrice(w1.length) + ' PTS)' : '') + (extra || '') });
+    const fiveUp = w.confirmRule?.type === 'FIVE_WAVES_UP_AND_CLOSE_ABOVE';
+    const killRow = { label: 'Kill', value: w.killRule && pos(w.killRule.price) ? '10M CLOSE BELOW ' + wavePrice(w.killRule.price) + ' → ' + U(w.killRule.alternate || 'OWNER RECOUNTS') : 'NOT SET' };
+
+    if (w.stage === 'W2_DOWN_CANDIDATE') {
+      const rLv = markNearest([...(Array.isArray(w.levels) ? w.levels : [])].filter(l => pos(l?.price) && l?.levelType !== 'MINUTE_W2_C_TARGET_FROM_B_HIGH')
+        .sort((a, b) => b.price - a.price).map(l => ({ ...l, label: Number.isFinite(Number(l?.ratio)) ? r3(l.ratio) : String(l?.label || '') })), price);
+      const lim = pos(w.hardLimit?.price) ? w.hardLimit.price : null;
+      const title = mk(2) + ' RETRACE OF ' + mk(1) + ' ' + wavePrice(w1?.low?.price) + ' → ' + wavePrice(w1?.high?.price) + ' — ONE LIST' + (lim !== null ? ' · HARD LIMIT ' + wavePrice(lim) : '');
+      const g = w.abc && typeof w.abc === 'object' ? w.abc : {};
+      const legs = [pos(g.a?.end) ? 'A ' + wavePrice(g.a.end) : null, pos(g.b?.price) ? 'B ' + wavePrice(g.b.price) + (Number.isFinite(g.b?.percentOfA) ? ' (' + g.b.percentOfA + '% OF A)' : '') : null,
+        g.c?.status === 'IN_PROGRESS' ? 'C DOWN' + (pos(g.c?.lowSoFar) ? ' (LOW SO FAR ' + wavePrice(g.c.lowSoFar) + ')' : '') : null].filter(Boolean);
+      return {
+        degree, label, active: true, direction: 'DOWN', badge: mk(2) + ' DOWN — CANDIDATE', hideLegacyFib: true, hideV3Shadow: true,
+        subtitle: 'Owner recount 12/07 — ' + mk(2) + ' down in motion, research only',
+        headline: w.headline || `${degree.toUpperCase()} ${mk(2)} DOWN — CANDIDATE`,
+        fibTitle: title, fibGroups: [{ key: 'r', title, levels: rLv, note: U(w.waveEnd?.label) || null }],
+        rows: [
+          { label: 'Parent', value: U(w.parentLabel) || 'N/A' }, countRow(),
+          ...(legs.length ? [{ label: mk(2) + ' legs', value: legs.join(' · ') }] : []),
+          { label: 'Status', value: U(w.waveEnd?.label || 'DEVELOPING') },
+          { label: 'Confirm', value: w.confirmRule && pos(w.confirmRule.price) ? (fiveUp ? '5 WAVES UP + ' : '') + '10M CLOSE ABOVE ' + wavePrice(w.confirmRule.price) : 'NOT SET' },
+          killRow,
+          { label: 'Hard limit', value: lim !== null ? wavePrice(lim) + ' — ' + U(w.hardLimit?.label) : 'NOT SET' },
+          { label: 'Next', value: U(w.next?.label) || 'N/A' }, AUTH
+        ], levels: rLv,
+        rules: [String(w.completionRule || (mk(2) + " is complete only when C's inner a-b-c is done (owner confirms)."))]
+      };
+    }
+    if (w.stage === 'W3_UP_CANDIDATE_AFTER_W2_C_END') {
+      const tLv = [...(Array.isArray(w.levels) ? w.levels : [])].filter(l => pos(l?.price)).sort((a, b) => a.price - b.price).map(l => ({ ...l, label: mk(3) + ' ' + r3(l.ratio) }));
+      const hLv = (Array.isArray(w.hurdles) ? w.hurdles : []).filter(h => pos(h?.price)).sort((a, b) => a.price - b.price)
+        .map(h => ({ key: 'h-' + String(h.key), label: U(String(h.label || '').replace(/^[0-9.]+:\s*/, '')), price: h.price, status: 'WATCH' }));
+      const bk = w.w2Backstop && Array.isArray(w.w2Backstop.levels) ? w.w2Backstop : null;
+      const c = w.w2CLow && pos(w.w2CLow.price) ? w.w2CLow : null;
+      const mh = w.mustHold && typeof w.mustHold === 'object' ? w.mustHold : null, cBroken = mh?.status === 'BROKEN';
+      const flagTxt = (Array.isArray(w.flags) ? w.flags : []).map(x => U(x?.label || x?.type)).filter(Boolean);
+      const groups = [
+        { key: 'iii', title: U(w.levelsLabel || (mk(3) + ' TARGETS')) + (cBroken ? '' : ' (CANDIDATE)'), levels: tLv },
+        ...(hLv.length ? [{ key: 'hurdles', title: 'HURDLES ON THE WAY UP', levels: hLv }] : [])];
+      const mustHold = !mh || !pos(mh.price) ? 'NOT SET' : cBroken
+        ? 'BROKEN ' + azShort(mh.brokenAtUtc) + ' — 10M CLOSE ' + wavePrice(mh.brokenBar?.close) + ' BELOW ' + (mh.ownerOverride ? 'OWNER INVALIDATION ' : '') + wavePrice(mh.price) + ' → ' + (mh.ownerOverride ? U(mh.result) : mk(2) + ' C NOT DONE')
+        : U(String(mh.label || ('10M CLOSE BELOW ' + wavePrice(mh.price))).replace(/->/g, '→')) + (mh.status === 'BREACHED_BY_WICK' ? ' · WICK BELOW ' + azShort(mh.wickBreach?.closeUtc) + ' (LOW ' + wavePrice(mh.wickBreach?.low) + ', CLOSE HELD)' : '');
+      return {
+        degree, label, active: true, direction: cBroken ? 'DOWN' : 'UP', badge: cBroken ? mk(2) + ' C NOT DONE' : mk(3) + ' UP — CANDIDATE', hideLegacyFib: true, hideV3Shadow: true,
+        subtitle: 'Owner 12/08 06:12 AZ — ' + mk(2) + ' C end candidate, ' + mk(3) + ' up candidate, research only',
+        headline: w.headline || `MINUTE ${mk(3)} UP — CANDIDATE`,
+        fibTitle: groups[0].title, fibGroups: groups,
+        rows: [
+          { label: 'Parent', value: U(w.parentLabel) || 'N/A' }, countRow(c ? ' · ' + mk(2) + ' C END CANDIDATE ' + at(c) : ''),
+          { label: 'Must hold', value: mustHold },
+          ...(flagTxt.length ? [{ label: 'Flag', value: flagTxt.join(' · ') }] : []),
+          ...(cBroken ? [{ label: mk(3) + ' targets', value: U(w.levelsLabel || 'NOT VALID UNTIL A NEW C LOW') }] : []),
+          { label: 'Confirm', value: w.confirmRule && pos(w.confirmRule.price) ? (fiveUp ? '5 WAVES UP + ' : '') + '10M CLOSE ABOVE ' + wavePrice(w.confirmRule.price) + ' = ' + mk(2) + ' DONE' : 'NOT SET' },
+          killRow,
+          ...(bk ? [{ label: mk(2) + ' backstop', value: bk.levels.filter(l => pos(l?.price)).map(l => r3(l.ratio) + ' ' + wavePrice(l.price)).join(' · ') + (pos(bk.hardLimit) ? ' · HARD LIMIT ' + wavePrice(bk.hardLimit) : '') }] : []),
+          { label: 'Status', value: cBroken ? U(w.waveEnd?.label || (mk(2) + ' C NOT DONE')) : String(w.status || 'CANDIDATE').replace(/_/g, ' ') + ' — OWNER CONFIRMS' },
+          AUTH
+        ], levels: tLv,
+        rules: [String(w.completionRule || (mk(2) + ' is done only on 5 waves up + a 10m close above the confirm line (owner confirms).'))]
+      };
+    }
+    if (w.stage === 'W4_DOWN_END_CANDIDATE') {
+      const desc = ls => [...(ls || [])].filter(l => pos(l?.price)).sort((a, b) => b.price - a.price);
+      const rLv = markNearest(desc(w.levels).map(l => ({ ...l, label: Number.isFinite(Number(l?.ratio)) ? r3(l.ratio) : String(l?.label || ''), ...(l.cConfirms?.label ? { priority: U(l.cConfirms.label) } : {}) })), price);
+      const vLv = desc(w.next?.levels).map(l => ({ ...l, label: String(l.basisLabel || '') + ' × ' + r3(l.ratio) }));
+      const w3 = waves.find(x => x?.wave === 3), lim = pos(w.hardLimit?.price) ? w.hardLimit.price : null;
+      const flo = w.floor && pos(w.floor.price) ? w.floor : null, top = w.w1TopLimit && pos(w.w1TopLimit.price) ? w.w1TopLimit : null;
+      const groups = [
+        { key: 'r', title: mk(4) + ' RETRACE OF ' + mk(3) + ' ' + wavePrice(w3?.from?.price) + ' → ' + wavePrice(w3?.to?.price) + ' — ONE LIST' + (flo ? ' · FLOOR ' + wavePrice(flo.price) + ' (COUNT DEAD BELOW)' : lim !== null ? ' · HARD LIMIT ' + wavePrice(lim) : ''),
+          levels: rLv, note: U(w.waveEnd?.label) || null },
+        ...(vLv.length ? [{ key: 'v', title: 'NEXT IF ' + mk(4) + ' HOLDS: ' + mk(5) + ' UP — TARGETS FROM THE ' + mk(4) + ' LOW ' + wavePrice(w.next?.cLow) + ' (PROVISIONAL)', levels: vLv }] : [])];
+      const g = w.abc || {};
+      return {
+        degree, label, active: true, direction: 'DOWN', badge: mk(4) + ' DOWN — CANDIDATE', hideLegacyFib: true,
+        subtitle: 'Owner recount 12/06 — ' + mk(4) + ' ' + String(w.patternLabel || 'ABC').toLowerCase() + ', might be done (CANDIDATE), research only',
+        headline: w.headline, fibTitle: groups[0].title, fibGroups: groups,
+        rows: [
+          { label: 'Parent', value: U(w.parentLabel) },
+          ...(done.length ? [{ label: 'Waves', value: done.join(' · ') }] : []),
+          { label: 'A', value: pos(g.a?.end) ? wavePrice(g.a.start) + ' → ' + at(w.w4ALow) + ' (' + wavePrice(g.a.length) + ' PTS)' : 'N/A' },
+          { label: 'B', value: w.w4BHigh ? at(w.w4BHigh) + (Number.isFinite(g.b?.percentOfA) ? ' (' + g.b.percentOfA + '% OF A)' : '') + (w.w4Pattern ? ' · ' + (String(w.w4Pattern) === 'FLAT' ? 'REGULAR FLAT' : String(w.w4Pattern).replace(/_/g, ' ')) : '') : 'N/A' },
+          { label: 'C', value: w.w4CLow ? at(w.w4CLow) + (pos(g.c?.length) ? ' (' + wavePrice(g.c.length) + ' PTS = ' + Number(g.c.ratioOfA).toFixed(2) + ' × A)' : '') + ' — END CANDIDATE' : 'N/A' },
+          { label: 'Status', value: U(w.waveEnd?.label || 'CANDIDATE') },
+          { label: 'Confirm', value: w.confirmRule ? '10M CLOSE ABOVE ' + wavePrice(w.confirmRule.price) : 'NOT SET' },
+          { label: 'Kill', value: w.killRule ? '10M CLOSE BELOW ' + wavePrice(w.killRule.price) + ' → ' + U(w.killRule.alternate) : 'NOT SET' },
+          ...(flo ? [{ label: 'Hard limit', value: top ? U(top.label) : '(I) TOP' }, { label: 'Floor', value: wavePrice(flo.price) + ' — 10M CLOSE BELOW = COUNT DEAD, OWNER RECOUNTS' }]
+            : [{ label: 'Hard limit', value: lim !== null ? wavePrice(lim) + ' — ' + U(w.hardLimit?.label) : 'NOT SET' }]),
+          { label: 'Next', value: U(w.next?.label) }, AUTH
+        ], levels: rLv,
+        rules: ['Owner recount 12/06: ' + mk(4) + ' end is a CANDIDATE until a 10m close above B; nothing auto-confirms.']
+      };
+    }
+    return {
+      degree, label, active: true, direction: 'UP', badge: degree === 'minor' ? '1 UP' : String(waves.find(x => x?.status === 'IN_PROGRESS')?.mark || '') + ' UP', hideLegacyFib: true,
+      subtitle: 'Owner degree recount 12/03 — research only',
+      headline: w.headline,
+      rows: [
+        { label: 'Parent', value: U(w.parentLabel) },
+        ...(w.start ? [{ label: 'Start', value: at(w.start) }] : []),
+        ...(done.length ? [{ label: 'Waves', value: done.join(' · ') }] : []),
+        ...(w.innerDegree?.label ? [{ label: 'Inside', value: U(w.innerDegree.label) }] : []),
+        ...(w.endNote ? [{ label: 'Ends', value: U(w.endNote) }] : []),
+        ...(w.note ? [{ label: 'Next', value: U(w.note) }] : []),
+        { label: 'Targets', value: 'NONE PUBLISHED (OWNER GAVE NO LEVELS FOR THIS DEGREE)' }, AUTH
+      ], levels: [],
+      rules: ['Owner degree recount 12/03: Primary > Intermediate > Minor > Minute > Micro > Submicro; five waves make one wave of the next degree.']
+    };
+  }
+
+  /** Micro / Submicro owner cards (Brian nov29State): stages with a published layout, else the backend's own headline and levels. */
+  function nov29State(cw, nov29, degree, parentText) {
     const w = nov29?.[degree]; if (!w) return null;
-    const label = cap(degree);
-    const at = p => wavePrice(p?.price) + ' (' + String(p?.dateAz || '').slice(5).replace('-', '/') + (p?.timeAz ? ' ' + p.timeAz : '') + ' AZ)';
+    const label = cap(degree), at = atOf, price = livePriceOf(cw);
+    const parentOf = fallback => typeof w.parentLabel === 'string' && w.parentLabel ? w.parentLabel.toUpperCase() : fallback;
+
+    if ((w.stage === 'W5_COMPLETE_PARENT_W3_END' || w.stage === 'W5_COMPLETE_PARENT_W1_END') && Array.isArray(w.waves)) {
+      const mk = n => waveMark(w.waves, n);
+      const w1End = w.stage === 'W5_COMPLETE_PARENT_W1_END';
+      const wRow = n => { const x = w.waves.find(y => y?.wave === n); return x && x.to && Number.isFinite(x.to.price) ? mk(n) + ' ' + at(x.to) + (Number.isFinite(x.length) ? ' (' + wavePrice(x.length) + ' PTS)' : '') : mk(n) + ' N/A'; };
+      return {
+        degree, label, active: true, direction: 'NEUTRAL', badge: mk(5) + ' DONE', hideLegacyFib: true,
+        subtitle: 'Owner recount ' + (w1End ? '12/07' : '12/06') + ' — red count = what happened, research only',
+        headline: typeof w.headline === 'string' ? w.headline : `${degree.toUpperCase()} ${mk(5)} COMPLETE`,
+        fibTitle: 'NO MICRO LEVELS — THE COUNT IS COMPLETE',
+        rows: [
+          { label: 'Parent', value: parentOf(w1End ? 'MINUTE (I)' : 'MINUTE (III)') },
+          { label: 'Waves', value: [1, 2, 3, 4, 5].map(wRow).join(' · ') },
+          { label: 'Rules', value: U(w.ruleNote) },
+          { label: 'Status', value: U(w.waveEnd?.label) },
+          { label: 'Next', value: U(w.next?.label) }, AUTH
+        ], levels: [],
+        rules: [w1End ? 'Owner recount 12/07: Micro ①-⑤ = ' + String(w.parentLabel || 'Minute (i)') + '.' : 'Owner recount 12/06: Micro ①-⑤ = Minute (iii). The black ⑤ from 7318 is retired.']
+      };
+    }
+    if (w.stage === 'W2_DOWN_AFTER_W1_UP_CANDIDATE') {
+      const lv = markNearest([...(Array.isArray(w.levels) ? w.levels : [])].filter(l => pos(l?.price)).sort((a, b) => b.price - a.price).map(l => ({ ...l, label: r3(l.ratio) })), price);
+      const lim = pos(w.hardLimit?.price) ? w.hardLimit.price : null;
+      const nx = w.next && typeof w.next === 'object' ? w.next : {};
+      const nLv = (Array.isArray(nx.levels) ? nx.levels : []).filter(l => pos(l?.price)).map(l => r3(l.ratio) + ' ' + wavePrice(l.price));
+      const lo = w.w2LowRunning && pos(w.w2LowRunning.price) ? w.w2LowRunning.price : pos(w.w2LowSoFar?.price) ? w.w2LowSoFar.price : null;
+      const ovr = w.hardLimit?.ownerOverride ? w.hardLimit : null, rb = ovr && pos(ovr.ruleBasedLimit?.price) ? ovr.ruleBasedLimit.price : null;
+      const title = 'SUBMICRO 2 RETRACE OF 1 ' + wavePrice(w.w1?.low?.price) + ' → ' + wavePrice(w.w1?.high?.price) + (lim !== null ? (ovr ? ' · OWNER INVALIDATION ' + wavePrice(lim) + (rb !== null ? ' (C LOW ' + wavePrice(rb) + ')' : '') : ' · HARD LIMIT ' + wavePrice(lim)) : '');
+      const fired = w.killRule?.firedAtUtc;
+      return {
+        degree, label, active: true, direction: 'DOWN',
+        badge: fired ? (ovr ? 'OWNER INVALIDATION BROKEN' : 'SUBMICRO 1 BROKEN') : w.countVoid ? 'SUBMICRO COUNT VOID — C EXTENDING' : w.cExtending ? 'C EXTENDING — OWNER TO CONFIRM' : w.status === 'HARD_LIMIT_BREACHED_BY_WICK' ? 'SUBMICRO 2 — WICK BELOW LIMIT' : 'SUBMICRO 2 DOWN',
+        hideLegacyFib: true,
+        subtitle: 'Owner 12/08 06:12 AZ — Submicro 1 up (candidate), Submicro 2 down in motion, research only',
+        headline: w.headline || `${degree.toUpperCase()} 2 DOWN IN MOTION`,
+        fibTitle: title, fibGroups: [{ key: 's2', title, levels: lv }],
+        rows: [
+          { label: 'Parent', value: U(w.parentLabel) || 'N/A' },
+          { label: 'Submicro 1', value: at(w.w1?.low) + ' → ' + at(w.w1?.high) + (pos(w.w1?.length) ? ' (' + wavePrice(w.w1.length) + ' PTS) — CANDIDATE' : '') },
+          { label: 'Submicro 2', value: w.countVoid ? 'VOID — ' + U(w.countVoid.label) : 'DOWN IN MOTION' + (lo !== null ? ' — LOW SO FAR ' + wavePrice(lo) : '') },
+          { label: 'Status', value: String(w.status || 'W2_IN_PROGRESS').replace(/_/g, ' ') + (fired ? ' — FIRED ' + azShort(fired) + ' (10M CLOSE ' + wavePrice(w.killRule.firedBar?.close) + ')' : '') },
+          ...((Array.isArray(w.flags) ? w.flags : []).length ? [{ label: 'Flag', value: w.flags.map(x => U(x?.label || x?.type)).join(' · ') }] : []),
+          { label: ovr ? 'Owner invalidation' : 'Hard limit', value: lim !== null ? (fired ? 'FIRED ' + azShort(fired) + ' — ' : '') + '10M CLOSE BELOW ' + wavePrice(lim) + (ovr ? ' → ' + U(w.killRule?.alternate) : ' → SUBMICRO 1 BROKEN: ' + U(String(w.killRule?.alternate || '').replace(/->/g, '→'))) : 'NOT SET' },
+          ...(ovr && rb !== null ? [{ label: 'C low', value: U(ovr.ruleBasedLimit.label || (wavePrice(rb) + ' = RULE-BASED WAVE-2 LIMIT')) }] : []),
+          ...(w.submicroRestart?.label ? [{ label: 'C extending', value: U(w.submicroRestart.label) }] : []),
+          { label: 'Next', value: nx.notValid ? U(nx.notValidLabel || 'NO SUBMICRO 3 TARGETS') : 'SUBMICRO 3 UP FROM ' + (pos(nx.fromLow) ? wavePrice(nx.fromLow) : 'THE 2 LOW') + (nLv.length ? ': ' + nLv.join(' · ') : '') + (pos(nx.mustExceed?.price) ? ' — MUST EXCEED ' + wavePrice(nx.mustExceed.price) : '') },
+          ...(nx.note ? [{ label: 'Note', value: U(nx.note) }] : []),
+          ...(w.waveEnd?.label ? [{ label: '(ii) C end', value: U(w.waveEnd.label) }] : []),
+          AUTH
+        ], levels: lv,
+        rules: [w.countVoid ? String(w.countVoid.label || 'Submicro count void: owner to set the new Submicro 1 start.') : String(w.completionRule || 'Submicro 2 is done only when the owner confirms its low.')]
+      };
+    }
+    if ((w.stage === 'PARENT_W4_C_TARGETS' || w.stage === 'PARENT_W2_C_TARGETS') && w.parentLegs && typeof w.parentLegs === 'object') {
+      const p2 = w.stage === 'PARENT_W2_C_TARGETS', pm = p2 ? '(II)' : '(IV)';
+      const all = [...(w.levels || []), ...(Array.isArray(w.belowFloorLevels) ? w.belowFloorLevels : [])].filter(l => pos(l?.price)).sort((a, b) => b.price - a.price)
+        .map(l => ({ ...l, label: 'C ' + (Number.isFinite(Number(l?.ratio)) ? r3(l.ratio) : String(l?.label || '')), ...(l.hit === true ? { priority: U(l.hitLabel || 'HIT') } : {}) }));
+      const live = all.filter(l => l.belowFloor !== true);
+      const near = price !== null && live.length ? live.reduce((x, y) => Math.abs(y.price - price) < Math.abs(x.price - price) ? y : x) : null;
+      const lv = all.map(l => l === near ? { ...l, nearest: true } : l);
+      const flo = w.floor && pos(w.floor.price) ? w.floor : null;
+      const L = w.parentLegs, g = w.abc || {}, pl = U(w.parentLabel || ('MINUTE ' + pm + ' C'));
+      const cSoFar = !L.cLow && L.cLowSoFar && pos(L.cLowSoFar.price) ? L.cLowSoFar : null;
+      const fiveUp = w.confirmRule?.type === 'FIVE_WAVES_UP_AND_CLOSE_ABOVE';
+      const own = { key: 'c', title: 'C TARGETS — ' + U(w.levelsLabel), levels: lv, note: U(w.waveEnd?.label) || null };
+      return {
+        degree, label, active: true, direction: 'DOWN', badge: pm + ' C TARGETS', hideLegacyFib: true,
+        subtitle: p2 ? "Owner 12/07 08:34 AZ — Submicro card = all the C fibs of Minute (ii)'s C leg, research only" : "Owner 12/06 14:01 AZ — Submicro card = the C targets of Minute (iv)'s C leg, research only",
+        headline: typeof w.headline === 'string' ? w.headline : `${degree.toUpperCase()} — ${pl} TARGETS`,
+        fibTitle: own.title, fibGroups: [own],
+        rows: [
+          { label: 'Parent', value: pl },
+          { label: 'A', value: pos(g.a?.start) ? wavePrice(g.a.start) + ' → ' + at(L.aLow) + ' (' + wavePrice(g.a.length) + ' PTS)' : 'N/A' },
+          { label: 'B', value: at(L.bHigh) + (Number.isFinite(g.b?.percentOfA) ? ' (' + g.b.percentOfA + '% OF A)' : '') + (w.parentPattern === 'FLAT' ? ' · REGULAR FLAT' : '') },
+          { label: 'C', value: cSoFar ? 'DOWN IN PROGRESS — LOW SO FAR ' + at(cSoFar) : at(L.cLow) + (pos(g.c?.length) ? ' (' + wavePrice(g.c.length) + ' PTS = ' + Number(g.c.ratioOfA).toFixed(2) + ' × A)' : '') + ' — END CANDIDATE' },
+          { label: 'Confirm', value: w.confirmRule ? (fiveUp ? '5 WAVES UP + ' : '') + '10M CLOSE ABOVE ' + wavePrice(w.confirmRule.price) : 'NOT SET' },
+          { label: 'Kill', value: w.killRule ? '10M CLOSE BELOW ' + wavePrice(w.killRule.price) + ' → ' + U(w.killRule.alternate) : 'NOT SET' },
+          ...(flo ? [{ label: 'Floor', value: wavePrice(flo.price) + ' — 10M CLOSE BELOW = COUNT DEAD, OWNER RECOUNTS' }, ...(w.w1TopLimit?.label ? [{ label: 'Hard limit', value: U(w.w1TopLimit.label) }] : [])]
+            : [{ label: 'Hard limit', value: w.hardLimit ? wavePrice(w.hardLimit.price) + ' — ' + U(w.hardLimit.label) : 'NOT SET' }]),
+          { label: 'Next', value: U(w.next?.label) }, AUTH
+        ], levels: lv,
+        rules: [p2 ? "Owner 12/07: this card shows all the C fibs of Minute (ii)'s C leg (B − A × ratio); no C end until C's inner a-b-c completes." :
+          "Owner 12/06: Submicro (1)/(2) retired; this card shows the C targets of Minute (iv)'s C leg (B − A × ratio)."]
+      };
+    }
+    // Brian 12/07: a stage without a published layout here (or a packet without W1) never falls into the old Nov 29
+    // "W2 DOWN DEVELOPING" layout — the backend's headline and owner levels are shown as sent.
+    const knownGeneric = !w.stage || w.stage === 'W2_DOWN_DEVELOPING' || w.stage === 'W2_DOWN_DEVELOPING_NOT_COMPLETE';
+    if (!knownGeneric || !w.w1 || typeof w.w1 !== 'object') {
+      const lv = (Array.isArray(w.levels) ? w.levels : []).filter(l => pos(l?.price));
+      return {
+        degree, label, active: true, direction: w.direction === 'UP' ? 'UP' : w.direction === 'DOWN' ? 'DOWN' : 'NEUTRAL', badge: String(w.activeWave || 'OWNER') + ' (RESEARCH)', hideLegacyFib: true,
+        subtitle: 'Owner research — card layout not published for this stage, research only',
+        headline: typeof w.headline === 'string' && w.headline ? w.headline : `${degree.toUpperCase()} — OWNER COUNT (STAGE ${String(w.stage || 'UNKNOWN').replace(/_/g, ' ')})`,
+        fibTitle: U(w.levelsLabel || (degree.toUpperCase() + ' OWNER LEVELS')),
+        rows: [
+          { label: 'Parent', value: parentOf(parentText) },
+          ...(w.w1 && typeof w.w1 === 'object' ? [{ label: 'Origin', value: 'W1 ' + at(w.w1.low) + ' → ' + at(w.w1.high) }] : []),
+          ...(w.waveEnd?.label ? [{ label: 'Status', value: U(w.waveEnd.label) }] : []),
+          ...(w.next?.label ? [{ label: 'Next', value: U(w.next.label) }] : []),
+          AUTH
+        ], levels: lv,
+        rules: ['Owner count shown as sent by the backend; nothing auto-confirms.']
+      };
+    }
     return {
       degree, label, active: true, direction: 'DOWN', badge: 'W2 DOWN?', hideLegacyFib: true,
       subtitle: 'Owner Nov 29 research — W2 pullback developing, research only',
@@ -60,11 +316,59 @@
         { label: 'Origin', value: 'W1 ' + at(w.w1?.low) + ' → ' + at(w.w1?.high) },
         { label: 'Method', value: 'RETRACE ' + label.toUpperCase() + ' W1 (' + wavePrice(w.w1?.length) + ' PTS); WICK EXTREMES' },
         { label: 'Current', value: 'W2 DOWN DEVELOPING — NOT COMPLETE (OWNER 11/29)' },
-        { label: 'Next', value: 'CONFIRM W2 LOW BEFORE ANY W3 PROJECTION' },
-        { label: 'Authority', value: 'NO TRADING SIGNAL / NO ENGINE6 PERMISSION' }
+        { label: 'Next', value: 'CONFIRM W2 LOW BEFORE ANY W3 PROJECTION' }, AUTH
       ],
       levels: w.levels || [], rules: ['Potential support only; completed ' + label + ' W2 low is unknown.']
     };
+  }
+
+  /** Brian's 12/06–12/08 multi-box invalidation strips (Minute (ii)/(iii)/(iv), Submicro 2 / C targets, Minor/Minute reference, Micro done). */
+  function recountRisk(ws, degree) {
+    const wl = ws?.currentWavelength;
+    const root = wl?.ownerNov29LowerDegree?.schema === 'engine22.ownerNov29LowerDegreeResearch.v1' && wl.ownerNov29LowerDegree.noExecution === true ? wl.ownerNov29LowerDegree : null;
+    if (!root) return null;
+    const rc = (degree === 'minor' || degree === 'minute') && root[degree]?.degree === degree && root[degree].noExecution === true ? root[degree] : null;
+    const sub = degree === 'submicro' && root.submicro?.noExecution === true ? root.submicro : null;
+    const box = (title, price, text, red) => ({ title, price: fin(price) ? wavePrice(price) : 'NOT SET', text, red });
+    const out = (tag, boxes) => ({ status: tag, statusTone: 'muted', warnValue: '', warnDetail: '', refTitle: '', refText: '', refBasis: '', evidence: '', tag, boxes });
+    const m3 = degree === 'minute' && rc?.stage === 'W3_UP_CANDIDATE_AFTER_W2_C_END' ? rc : null;
+    const s2 = sub?.stage === 'W2_DOWN_AFTER_W1_UP_CANDIDATE' ? sub : null;
+    if (m3) {
+      const mh = m3.mustHold || {};
+      return out('MINUTE (III) UP CANDIDATE — OWNER 12/08', [
+        box('CONFIRM (II) DONE', m3.confirmRule?.price, String(m3.confirmRule?.rule || '5 waves up + 10m close above'), false),
+        box((mh.ownerOverride ? 'MUST HOLD — OWNER INVALIDATION' : 'MUST HOLD') + (mh.status === 'BROKEN' ? ' — BROKEN ' + azShort(mh.brokenAtUtc) : mh.status === 'BREACHED_BY_WICK' ? ' — WICK BELOW ' + azShort(mh.wickBreach?.closeUtc) : ''),
+          mh.price, '10m close below: ' + String(mh.result || 'C not done').replace(/->/g, '→'), true),
+        box('KILL — COUNT DEAD', m3.killRule?.price, '10m close below: ' + String(m3.killRule?.alternate || 'count dead: owner to recount'), true)]);
+    }
+    if (s2) {
+      const ovr = s2.hardLimit?.ownerOverride;
+      return out('SUBMICRO 2 DOWN — OWNER 12/08', [
+        box((ovr ? 'OWNER INVALIDATION' : 'HARD LIMIT') + (s2.killRule?.firedAtUtc ? ' — FIRED ' + azShort(s2.killRule.firedAtUtc) : s2.status === 'HARD_LIMIT_BREACHED_BY_WICK' ? ' — BREACHED BY WICK' : ''),
+          s2.killRule?.price ?? s2.hardLimit?.price,
+          ovr ? '10m close below: ' + String(s2.killRule?.alternate || '') + (fin(s2.hardLimit?.ruleBasedLimit?.price) ? ' · C low ' + wavePrice(s2.hardLimit.ruleBasedLimit.price) + ' = rule-based limit' : '')
+            : '10m close below: Submicro 1 broken, ' + String(s2.killRule?.alternate || '').replace(/->/g, '→'), true),
+        s2.countVoid ? box('SUBMICRO COUNT VOID', s2.countVoid.cLowSoFar, String(s2.countVoid.label || 'owner to set the new Submicro 1 start'), false)
+          : box('SUBMICRO 3 MUST EXCEED', s2.next?.mustExceed?.price, String(s2.next?.mustExceed?.label || 'Submicro 1 high'), false)]);
+    }
+    const w2c = degree === 'minute' && rc?.stage === 'W2_DOWN_CANDIDATE' ? rc : sub?.stage === 'PARENT_W2_C_TARGETS' ? sub : null;
+    const w4c = w2c || (degree === 'minute' && rc?.stage === 'W4_DOWN_END_CANDIDATE' ? rc : sub?.stage === 'PARENT_W4_C_TARGETS' ? sub : null);
+    if (w4c) {
+      return out(w2c ? 'MINUTE (II) DOWN — OWNER 12/07' : 'MINUTE (IV) END CANDIDATE — OWNER 12/06', [
+        box('CONFIRM (ABOVE)', w4c.confirmRule?.price, String(w4c.confirmRule?.label || '10m close above B'), false),
+        w2c ? box('KILL — COUNT DEAD', w4c.killRule?.price, '10m close below: ' + String(w4c.killRule?.alternate || 'count dead: owner to recount'), true)
+          : w4c.floor ? box('FLOOR — COUNT DEAD BELOW', w4c.floor.price, '10m close below: ' + String(w4c.killRule?.alternate || 'count dead: owner to recount'), true)
+            : box('KILL — (IV) DONE', w4c.killRule?.price, '10m close below: ' + String(w4c.killRule?.alternate || 'C extending'), true),
+        w4c.w1TopLimit ? box('(I) TOP — PASSED', w4c.w1TopLimit.price, String(w4c.w1TopLimit.label || ''), false) : box('HARD LIMIT', w4c.hardLimit?.price, String(w4c.hardLimit?.label || ''), true)]);
+    }
+    if (rc && fin(rc.structuralReference)) {
+      const w2m = Array.isArray(rc.waves) ? rc.waves.find(x => x?.wave === 2)?.mark : null;
+      return out('OWNER RECOUNT 12/03', [box('STRUCTURAL REFERENCE', rc.structuralReference,
+        w2m ? w2m + ' must hold above ' + wavePrice(rc.structuralReference) : String(rc.structuralReferenceLabel || 'Start ' + wavePrice(rc.structuralReference)), true)]);
+    }
+    const mic = degree === 'micro' ? root.micro : null;
+    if (mic && (mic.stage === 'W5_COMPLETE_PARENT_W3_END' || mic.stage === 'W5_COMPLETE_PARENT_W1_END')) return { ...out('', []), evidence: String(mic.structuralReferenceLabel || 'Micro count complete') };
+    return null;
   }
 
   const recountedMicro = r => ({
@@ -173,9 +477,10 @@
   /** The newest owner layer for this degree, in Brian's order; null = use the older card logic. */
   function ownerState(cw, degree) {
     const { recount, nov29, roadmap, nov23 } = layers(cw);
+    if (degree === 'minor' || degree === 'minute') { const r = recountDegreeState(cw, nov29, degree); if (r) return r; }
     if (['minor', 'minute', 'subminute'].includes(degree) && recount?.[degree]) return cleared(degree);
-    if (degree === 'micro' && nov29?.micro) return nov29State(nov29, 'micro', 'MINOR W3 UP (FROM MINOR W2 LOW 6982.75)');
-    if (degree === 'submicro' && nov29?.submicro) return nov29State(nov29, 'submicro', 'MICRO W2 DOWN');
+    if (degree === 'micro' && nov29?.micro) return nov29State(cw, nov29, 'micro', 'MINOR W3 UP (FROM MINOR W2 LOW 6982.75)');
+    if (degree === 'submicro' && nov29?.submicro) return nov29State(cw, nov29, 'submicro', 'MICRO W2 DOWN');
     if (degree === 'micro' && recount?.micro) return recountedMicro(recount);
     if (degree === 'submicro' && recount?.submicro) return recountedSubmicro();
     if (degree === 'primary' && roadmap) return primaryRoadmap(roadmap);
@@ -271,6 +576,8 @@
 
   /** Invalidation strip, exactly as Brian's Engine22WaveRiskStrip (all branches and wording). */
   function riskStrip(ws, degree) {
+    const recounted = recountRisk(ws, degree);
+    if (recounted) return recounted;
     const wavelength = ws?.currentWavelength, protection = ws?.higherDegreeBearishProtection, invalidations = ws?.sevenDegreeInvalidations;
     const nov29 = (degree === 'micro' || degree === 'submicro') && wavelength?.ownerNov29LowerDegree?.schema === 'engine22.ownerNov29LowerDegreeResearch.v1' ? wavelength.ownerNov29LowerDegree[degree] : null;
     if (nov29 && fin(nov29.structuralReference)) {

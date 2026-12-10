@@ -11,6 +11,14 @@ export interface E22Level {
   key?: string;
   price?: number | string | null;
   status?: string;
+  nearest?: boolean;
+  priority?: string;
+}
+export interface E22FibGroup {
+  key: string;
+  title: string;
+  levels: E22Level[];
+  note?: string | null;
 }
 export interface E22State {
   degree: string;
@@ -21,7 +29,9 @@ export interface E22State {
   subtitle: string;
   headline: string;
   fibTitle?: string;
+  fibGroups?: E22FibGroup[];
   hideLegacyFib?: boolean;
+  hideV3Shadow?: boolean;
   rows: E22Row[];
   levels: E22Level[];
   rules: string[];
@@ -35,6 +45,8 @@ export interface E22Risk {
   refText: string;
   refBasis: string;
   evidence: string;
+  tag?: string;
+  boxes?: { title: string; price: string; text: string; red: boolean }[];
 }
 export interface E22V3 {
   activeWave?: string;

@@ -35,6 +35,17 @@ export default defineConfig(({ mode }) => {
         "@": path.resolve(__dirname, "./src"),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Long-cached vendor files: they change only when a dependency is upgraded, not on every deploy.
+          manualChunks: {
+            react: ["react", "react-dom", "react-router-dom"],
+            data: ["@tanstack/react-query", "axios", "zustand"],
+          },
+        },
+      },
+    },
     server: persistent
       ? { host: "127.0.0.1", port: 5173, strictPort: true, fs: { allow: [".."] } }
       : {

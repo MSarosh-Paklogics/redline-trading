@@ -10,6 +10,8 @@ export const ROUTES = {
   STRATEGIES_FULL: "/strategies/full",
   JOURNAL: "/journal",
   ENGINES: "/engines",
+  ENGINE_LEARNING: "/engine-learning",
+  ENGINE_LEARNING_DETAIL: "/engine-learning/:engineId",
   METERS: "/meters",
   SETTINGS: "/settings",
   PAPER: "/paper",

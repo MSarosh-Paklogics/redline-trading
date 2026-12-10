@@ -18,6 +18,7 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.SECTORS]: "Sectors",
   [ROUTES.METERS]: "Performance meters",
   [ROUTES.ENGINES]: "Engine Room",
+  [ROUTES.ENGINE_LEARNING]: "Engine learning",
   [ROUTES.STRATEGIES]: "Strategy section",
   [ROUTES.SIGNALS]: "Signal center",
   [ROUTES.STRATEGIES_FULL]: "Strategies full",
@@ -41,7 +42,7 @@ export default function TopBar() {
     return () => window.clearInterval(id);
   }, []);
 
-  const page = PAGE_NAMES[pathname] ?? "Workspace";
+  const page = PAGE_NAMES[pathname] ?? (pathname.startsWith(`${ROUTES.ENGINE_LEARNING}/`) ? "Engine learning" : "Workspace");
 
   return (
     <header className="shrink-0">

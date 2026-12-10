@@ -50,14 +50,31 @@ export const VIEWS: { id: "chart" | "xray" | "wave"; label: string; title: strin
 
 /* Order of authority, as the backend defines it: evidence never grants permission, ready is not authorized. */
 export const PIPELINE: [string, string, string][] = [
-  ["Structure", "Engine 22", "The sole Elliott Wave authority: seven degrees, fib levels and invalidation."],
-  ["Interpretation", "Engine 27", "Reads the structure in plain language. Read-only — it never overrides Engine 22."],
-  ["Market evidence", "Engines 25 · 29 · 3 · 4", "Health, character and confirmation. Independent evidence that never grants permission."],
-  ["Location", "Engine 26", "Proposes where a setup sits and its geometry — a location, not a trade."],
-  ["Permission", "Engine 6", "The final word on whether a trade is permitted. Ready is never the same as authorized."],
+  ["Structure", "Engine 22", "Elliott Wave structure across seven wave degrees, with Fibonacci levels and invalidation. The sole wave-count authority."],
+  ["Interpretation", "Engine 27", "Explains the Elliott Wave count in plain language. Read-only — it never overrides Engine 22."],
+  ["Market evidence", "Engines 25 · 29 · 3 · 4", "Market breadth, market health and market character for the S&P 500. Independent evidence that never grants permission."],
+  ["Location", "Engine 26", "Marks where a setup sits — entry location and trade geometry, never an order."],
+  ["Permission", "Engine 6", "The final word on whether a trade is permitted. A ready setup is never the same as an authorized trade."],
 ];
 
-export const HUB: string[] = ["E22", "E27", "E25", "E29", "E3", "E4", "E18", "E26", "E6"];
+/* The V12 in "How it works": twelve engines Redline reads. Bank A is the decision chain in order, bank B the
+ * evidence and tools around it. `stage` is the PIPELINE step the engine belongs to (null = outside the chain). */
+export interface Cylinder { id: string; name: string; text: string; stage: number | null }
+export const CYLINDERS: Cylinder[] = [
+  { id: "E22", name: "Elliott Wave structure", text: "Counts Elliott Wave structure on ES futures across seven wave degrees, with Fibonacci retracement levels and the invalidation price.", stage: 0 },
+  { id: "E27", name: "Wave interpretation", text: "Turns the Elliott Wave count into a plain-language market story and direction check. Read-only — it never overrides Engine 22.", stage: 1 },
+  { id: "E25", name: "Market health", text: "The Market X-Ray: market breadth, participation, buying volume and distribution across thousands of US stocks every hour.", stage: 2 },
+  { id: "E29", name: "Market character", text: "The tactical state of the S&P 500, Nasdaq, Dow, small caps and VIX — read as market evidence, never as permission.", stage: 2 },
+  { id: "E26", name: "Trade location", text: "Proposes where an ES setup sits and its trade geometry — a location on the chart, never an order.", stage: 3 },
+  { id: "E6", name: "Trade permission", text: "The final trade-permission gate. It weighs structure, location and evidence and decides whether a trade is allowed.", stage: 4 },
+  { id: "E3", name: "Confirmation", text: "Independent confirmation evidence for ES futures. It can support or contradict a setup but never grants permission.", stage: 2 },
+  { id: "E4", name: "Confirmation", text: "A second independent confirmation read. Contradictions with other engines stay visible instead of being averaged away.", stage: 2 },
+  { id: "E16", name: "Premarket Fibonacci", text: "Premarket Fibonacci pullback bands and 38.2 / 50 / 61.8 / 78.6 levels drawn on the chart each morning.", stage: null },
+  { id: "E17", name: "Trend bias", text: "Live ES trend bias across timeframes, pinned to the chart as pills so the direction is always in view.", stage: null },
+  { id: "E18", name: "Liquidity map", text: "Order-flow liquidity map: where buy-side and sell-side liquidity sits on ES, with a live volume profile.", stage: null },
+  { id: "E8", name: "Paper trading journal", text: "Paper trading fills and results in dollars, with win / loss stats — practice the process without a real account.", stage: null },
+];
+export const HUB: string[] = CYLINDERS.map((c) => c.id);
 
 /* Secure data card: each line is a rule this app actually keeps (see CLAUDE.md rules 1, 4, 5, 6). */
 export const SECURITY: [string, string][] = [
@@ -67,3 +84,42 @@ export const SECURITY: [string, string][] = [
   ["Encrypted in transit", "Every market read travels over HTTPS from Redline’s own backend."],
   ["No invented numbers", "A missing reading shows “—” or UNAVAILABLE — never a zero or a guess."],
 ];
+
+/* ------------------------------------------------------------------ client copy, from the client's own landing page
+ * (redline-trading.onrender.com, 2026-12-09). Statuses are the client's: LIVE = available now, BETA = in testing,
+ * COMING = on the roadmap. Nothing here is presented as shipped unless the client marked it LIVE. */
+export type Status = "LIVE" | "BETA" | "COMING";
+
+export const EDGE: { n: string; kicker: string; title: string; text: string; tools: string }[] = [
+  { n: "01", kicker: "Control risk", title: "Know your loss before you enter.", text: "Every setup carries a stop, a size and an invalidation level before you commit, with your daily limit always in view.", tools: "Risk plan + invalidation" },
+  { n: "02", kicker: "When to act", title: "Act when the evidence lines up.", text: "Price reaches an institutional zone, the wave structure agrees and the broad market confirms. Only then does Redline show GO.", tools: "Zones + Engine 22 + confirmation" },
+  { n: "03", kicker: "When to wait", title: "WAIT is a position too.", text: "When thousands of stocks underneath disagree with the index, Redline tells you. The chart can look strong while the market quietly weakens.", tools: "Engine 25 breadth + gear state" },
+  { n: "04", kicker: "What not to do", title: "The best trade is often no trade.", text: "No-trade states and rules you set in advance stop impulse, revenge and boredom trades before they start.", tools: "Trade-readiness states" },
+];
+
+export const ESSENTIALS: { n: string; area: string; status: Status; title: string; question: string; how: string; text: string }[] = [
+  { n: "01", area: "Strategy", status: "BETA", title: "Trade a plan, not a hunch.", question: "Do you have a written strategy with a measurable edge, or are you hoping the next trade works?", how: "Strategy framework + Engine 22", text: "Define setups, triggers, targets and invalidation once, then see them alongside wave structure on every chart." },
+  { n: "02", area: "Risk", status: "COMING", title: "Protect capital first.", question: "Do you know exactly what you can lose before you enter, on the trade and for the day?", how: "Risk budget + position plan", text: "Turn stop distance into contract size, set per-trade and daily loss limits, and see invalidation before you commit." },
+  { n: "03", area: "Direction", status: "LIVE", title: "Trade with the market.", question: "Is the market trending, weakening or ranging, and does your setup fit that environment?", how: "Engine 29 + gear state", text: "A live read of market character, from supported to unconfirmed, across 10-minute to end-of-day timeframes." },
+  { n: "04", area: "Discipline", status: "LIVE", title: "Take emotion out of the trade.", question: "Fear cuts winners short. Greed holds losers too long. Who is really making your decisions?", how: "Cockpit + trade-readiness states", text: "Objective evidence and clear go, wait and no-trade states replace impulse with rules you set in advance." },
+  { n: "05", area: "Structure", status: "LIVE", title: "Know the structure first.", question: "Are you trading with the larger wave and trend, or fighting a move you don't understand?", how: "Engine 22 + institutional zones", text: "Elliott Wave degrees, Fibonacci levels and negotiated institutional zones together in chart context." },
+  { n: "06", area: "Entry & exit", status: "BETA", title: "Know when to strike and when to leave.", question: "Is your entry confirmed, and is your exit planned before fear or hope decides for you?", how: "Zones + targets + confirmation", text: "Align entries with waves, zones and broad-market confirmation; manage exits with targets and invalidation." },
+  { n: "07", area: "Journal", status: "BETA", title: "Every trade has a story.", question: "If you aren't recording your decisions and results, how do you know what actually works?", how: "Transaction journal", text: "Trades, fees and decisions, each recorded with the strategy and market conditions at entry." },
+  { n: "08", area: "Learning", status: "COMING", title: "Learn from every trade.", question: "Your trading history holds the answers. Are you actually using it?", how: "Your personal strategy AI", text: "Studies your trades by setup and market condition: what to keep, what to change and what to stop." },
+  { n: "09", area: "Under the hood", status: "LIVE", title: "See what price can't tell you.", question: "Is the index strong, or are thousands of stocks quietly flashing warnings underneath?", how: "Engine 25 + market breadth", text: "Market health, breadth, directional volume, distribution and 11-sector participation in one view." },
+];
+
+export const COACH_STEPS: [string, string, string][] = [
+  ["Bring your rules", "Your strategy and your history.", "Setups, entries, stops, targets and size, plus your past trades if you have them. We turn them into a strategy Redline can replay and measure."],
+  ["We test every trade", "Taken, missed and avoided.", "Each idea is tested against your current rules on past data, with no peeking ahead, alongside the market structure and breadth at every entry."],
+  ["You approve the changes", "A short weekly report.", "One or two tested suggestions, each with the before and after and the trade-off. Approve, ignore, or ask it to test something else."],
+];
+
+export const TRUST: [string, string][] = [
+  ["Evidence, not opinions.", "Every suggestion is tested on your own trades and comes with its trade-off."],
+  ["You stay in control.", "Nothing changes automatically. It never places trades and never edits your rules without your approval."],
+  ["It learns from what didn't happen.", "Missed trades and losses avoided count, not just wins and losses."],
+  ["Honest about uncertainty.", "It tells you when a sample is too small to trust."],
+];
+
+export const IMPROVE_LOOP = ["Analyze", "Plan", "Protect", "Execute", "Journal", "Learn"];

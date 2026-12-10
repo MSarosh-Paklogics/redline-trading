@@ -27,12 +27,11 @@ export function useEngine11(symbol: string, tf: Timeframe, live: Bar[]) {
   const start = useCallback((force = false) => {
     if (!frame) return;
     const key = getKey();
-    if (!key) { setStatus((s) => ({ ...s, [k]: { state: "locked", frame, pages: 0, dataset: "2020+", startedAt: Date.now() } })); return; }
     if (jobs.current[k] && !force) return;
     if (jobs.current[k]) jobs.current[k]!.cancelled = true;
     const job = { cancelled: false };
     jobs.current[k] = job;
-    setStatus((s) => ({ ...s, [k]: { state: "loading", frame, pages: 0, dataset: "2020+", startedAt: Date.now() } }));
+    setStatus((s) => ({ ...s, [k]: { state: "loading", frame, pages: 0, dataset: "2020+ v2", startedAt: Date.now() } }));
     void loadArchive(frame, key, (bars, st) => {
       if (job.cancelled) return;
       setArch((a) => ({ ...a, [k]: bars }));
@@ -51,7 +50,6 @@ export function useEngine11(symbol: string, tf: Timeframe, live: Bar[]) {
     const tick = () => {
       const st = status[k];
       if (!st) start();
-      else if (st.state === "locked") { if (getKey()) start(); }
       else if ((st.state === "blocked" || st.state === "error") && Date.now() - st.startedAt > 60_000) start();
     };
     tick();
@@ -92,7 +90,8 @@ function label(h: Hist, symbol: string, tf: Timeframe) {
   if (!/^(ES|MES)$/.test(symbol.toUpperCase())) return { text: "History: recent", cls: "muted", title: "The Engine 11 archive covers ES futures only." };
   if (!h.frame) return { text: "History: recent", cls: "muted", title: `The archive has no ${tf} candles (5m, 10m, 1H, 4H and Daily only).` };
   const st = h.status;
-  if (!st || st.state === "locked") return { text: "Unlock 2020+ history", cls: "locked" };
+  if (!st) return { text: "History: 2020+", cls: "loading" };
+  if (st.state === "locked") return { text: "Unlock 2020+ history", cls: "locked", title: st.text };
   if (st.state === "loading") return { text: `History: loading ${st.pages} page${st.pages === 1 ? "" : "s"}…`, cls: "loading" };
   if (st.state === "ready") return { text: `History: from ${fmtDay(h.bars[0]?.time)}`, cls: "ready" };
   return { text: st.state === "blocked" ? "History: archive not reachable" : st.state === "rejected" ? "History: key rejected" : "History: unavailable", cls: "warn", title: st.text };
@@ -105,7 +104,7 @@ export function HistoryButton({ h, symbol, tf }: { h: Hist; symbol: string; tf: 
   const s = label(h, symbol, tf);
   return (
     <>
-      <Button size="sm" variant="outline" className="h-8 gap-1.5" title={s.title || "ES history from the Engine 11 archive (owner key required)"} onClick={() => setOpen(true)}>
+      <Button size="sm" variant="outline" className="h-8 gap-1.5" title={s.title || "ES history back to 2020 from the Engine 11 archive"} onClick={() => setOpen(true)}>
         <History className="h-3.5 w-3.5" /><i className={cn("h-1.5 w-1.5 rounded-full", DOT[s.cls])} />{s.text}
       </Button>
       {open && <HistoryDialog h={h} onClose={() => setOpen(false)} />}
@@ -134,7 +133,7 @@ function HistoryDialog({ h, onClose }: { h: Hist; onClose: () => void }) {
     <div role="dialog" aria-modal="true" aria-label="ES history · Engine 11 archive" className="fixed inset-0 z-50 grid place-items-center bg-background/80 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-lg rounded-lg border border-border bg-card p-5 text-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <header className="mb-3 flex items-center justify-between"><h2 className="font-bold">ES history · Engine 11 archive</h2><button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 hover:bg-muted"><X className="h-4 w-4" /></button></header>
-        <p className="text-xs text-muted-foreground">Redline normally shows the recent ES history the live feed keeps (about 3 months on 1H, 2 weeks on 10m). The <b className="text-foreground">Engine 11 archive</b> goes back to 2020. It is licensed research data and opens only with the <b className="text-foreground">owner key</b>.</p>
+        <p className="text-xs text-muted-foreground">Redline normally shows the recent ES history the live feed keeps (about 3 months on 1H, 2 weeks on 10m). The <b className="text-foreground">Engine 11 archive</b> goes back to 2020. It loads automatically for ES and MES (no key needed since Brian&apos;s history v2, Dec 5 2026).</p>
         {st?.text && <p className="mt-3 rounded-md border border-primary/40 bg-primary/10 p-2 text-xs">{st.text}</p>}
         {st && (st.state === "ready" || st.pages > 0) && (
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -142,19 +141,16 @@ function HistoryDialog({ h, onClose }: { h: Hist; onClose: () => void }) {
             {row("Pages loaded", `${st.pages}${st.partial ? " (last ~200 days)" : st.complete ? " (complete)" : ""}`)}
             {row("First candle", fmtDay(h.bars[0]?.time))}
             {row("Archive ends", fmtDay(info?.archiveLast))}
-            {row("Candles on chart", `${h.bars.length.toLocaleString("en-US")}${st.expected && st.complete ? ` of ${st.expected.toLocaleString("en-US")} expected` : ""}`)}
+            {row("Archive candles", `${(h.bars.length - (info?.liveAdded ?? 0)).toLocaleString("en-US")}${st.expected && st.complete ? ` of ${st.expected.toLocaleString("en-US")} expected` : ""}`)}
             {row("Live candles after archive", (info?.liveAdded ?? 0).toLocaleString("en-US"))}
           </div>
         )}
         {info && info.gapSec > 4 * 86400 && <p className="mt-2 text-xs tone-warn">Gap of about {Math.round(info.gapSec / 86400)} days between the archive&apos;s last candle and the live data.</p>}
-        {h.hasKey ? (
-          <>
-            <p className="mt-3 text-xs tone-up">An owner key is unlocked in this browser.</p>
-            <div className="mt-3 flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => { h.lock(); onClose(); }}>Lock (forget key)</Button>
-              <Button size="sm" onClick={() => { h.reload(); onClose(); }}>Reload history</Button>
-            </div>
-          </>
+        {st?.state !== "locked" ? (
+          <div className="mt-3 flex items-center justify-end gap-2">
+            {h.hasKey && <><span className="mr-auto text-xs tone-up">An owner key is saved in this browser.</span><Button size="sm" variant="outline" onClick={() => { h.lock(); onClose(); }}>Forget key</Button></>}
+            <Button size="sm" onClick={() => { h.reload(); onClose(); }}>Reload history</Button>
+          </div>
         ) : (
           <form className="mt-3 grid gap-3" onSubmit={submit}>
             <label className="grid gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Owner key
