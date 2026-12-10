@@ -1,3 +1,5 @@
+> **Not authoritative.** Generic template kept for reference; it is not Redline's approved architecture. See [../CLAUDE.md](../CLAUDE.md).
+
 # Claude Instructions — Node Backend Template
 
 > Copy this file as `CLAUDE.md` into the root of the Node Backend Template repo.

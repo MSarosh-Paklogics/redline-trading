@@ -9,6 +9,8 @@ import {
   Gauge,
   GraduationCap,
   Home,
+  LogOut,
+  UserRound,
   Info,
   LayoutGrid,
   Library,
@@ -30,6 +32,10 @@ import { getDashboardSnapshot } from "@/services/market/snapshot.service";
 import { L, readLanes, toneOf } from "@/pages/signals/lanes";
 import { ROUTES } from "@/shared/constants/routes";
 import TopBar from "./TopBar";
+import { authSession } from "@/services/auth";
+import { errorMessage } from "@/services/auth/messages";
+import { AUTH_ENABLED } from "@/app/config/redline";
+import { useAuthStore } from "@/store/auth.store";
 import { usePrefsStore } from "@/store/prefs.store";
 import { cn } from "@/shared/lib/cn";
 
@@ -117,10 +123,35 @@ function SidebarPermission() {
   );
 }
 
+/** Customer account entry and sign out; synthetic mode only. Sign out ends this session; the guard then returns to the login screen. */
+function AccountLinks({ collapsed }: { collapsed: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const signOut = () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    void authSession()?.logout().catch((e: unknown) => setError(errorMessage(e))).finally(() => setBusy(false));
+  };
+  return (
+    <div className="border-t border-sidebar-border px-[17px] py-2">
+      <SideLink item={{ label: "Account", to: "/account", icon: UserRound }} collapsed={collapsed} />
+      <button type="button" onClick={signOut} disabled={busy} className="rl-link w-full text-left disabled:opacity-60" title="Sign out" aria-label="Sign out">
+        <span className="rl-icon"><LogOut className="h-4 w-4" strokeWidth={1.6} /></span>
+        {!collapsed && <span className="truncate">{busy ? "Signing out…" : "Sign out"}</span>}
+      </button>
+      {error && !collapsed && <p role="alert" className="mt-1 text-[10px] text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 export default function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
-  const name = usePrefsStore((s) => s.displayName) || "Trader";
+  const accountEmail = useAuthStore((s) => s.user?.email);
+  const prefsName = usePrefsStore((s) => s.displayName);
+  // Under customer auth the identity is only the verified account; the local preference name is never shown as the account.
+  const name = AUTH_ENABLED ? accountEmail || "…" : prefsName || "Trader";
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -199,6 +230,7 @@ export default function AppShell() {
             <Info className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
         </div>
+        {AUTH_ENABLED && <AccountLinks collapsed={collapsed} />}
         <NavLink to={ROUTES.SETTINGS} className="rl-profile flex items-center gap-2.5 px-[18px] py-[13px]" aria-label="Profile and preferences">
           <span className="rl-avatar text-foreground">{name.charAt(0).toUpperCase()}</span>
           {!collapsed && (
