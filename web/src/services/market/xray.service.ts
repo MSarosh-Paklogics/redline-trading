@@ -146,7 +146,8 @@ export function buildXrayModel(e25: Obj | null, meter: Obj | null, hourly: Obj |
   };
 }
 
-const get = async (path: string, params?: Record<string, string>, timeout = 8_000) => o((await apiClient.get(path, { params, timeout })).data);
+// Render can take 20 s+ when busy or cold; a late reading beats a blank one (the 60 s poll keeps the last good model meanwhile).
+const get = async (path: string, params?: Record<string, string>, timeout = 25_000) => o((await apiClient.get(path, { params, timeout })).data);
 const settled = (r: PromiseSettledResult<Obj>) => (r.status === "fulfilled" ? r.value : null);
 
 export async function getXrayModel(): Promise<Obj | null> {
