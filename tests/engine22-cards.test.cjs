@@ -89,3 +89,33 @@ test('a Micro/Submicro stage without a layout shows the backend headline, never 
   assert.equal(s.badge, '3 (RESEARCH)');
   assert.equal(s.levels.length, 1);
 });
+
+// Brian #301 (owner 12/08 15:03 AZ): Subminute A-B-C card, neutral Subminute, superseded Submicro, card missing.
+test('#301: Subminute A-B-C card with must-hold, kill and P14 confirm; Submicro superseded is neutral', () => {
+  const cw = { currentPrice: 7100, ownerNov29LowerDegree: { schema: N29, noExecution: true,
+    subminute: { degree: 'subminute', noExecution: true, stage: 'W2_DOWN_AFTER_W1_UP_AFTER_ABC_CANDIDATE', headline: 'SUBMINUTE (2) DOWN in motion',
+      waves: [{ wave: 1, mark: '(1)' }, { wave: 2, mark: '(2)' }], w1: { low: pt(6990.5), high: pt(7140), length: 149.5 },
+      levels: [{ ratio: 0.5, price: 7065.25 }, { ratio: 0.618, price: 7047.75 }], hardLimit: { price: 6990.5 },
+      abc: { a: pt(6990.5), b: pt(7083.25), c: pt(7001), status: 'CANDIDATE', confirm: { price: 7083.25 }, patternDies: { price: 6982.5 } },
+      w1MustHold: { price: 7001, label: '10m close below 7001 = count void' }, killRule: { price: 6982.5, ownerOverride: true, alternate: 'owner recounts' } },
+    submicro: { stage: 'SUPERSEDED_BY_SUBMINUTE_ABC', headline: 'SUBMICRO — SUPERSEDED', supersededBy: { label: 'Superseded by the Subminute A-B-C' } } } };
+  const s = C.ownerState(cw, 'subminute');
+  assert.equal(s.badge, '(2) DOWN — CANDIDATE');
+  assert.equal(s.fibGroups[0].levels.find(l => l.nearest).price, 7065.25);
+  assert.match(s.rows.find(r => r.label === 'Kill').value, /OWNER INVALIDATION/);
+  const risk = C.riskStrip({ currentWavelength: cw }, 'subminute');
+  assert.deepEqual(risk.boxes.map(b => b.title.split(' —')[0]), ['MUST HOLD (C)', 'KILL', 'CONFIRM (P14)']);
+  assert.match(risk.evidence, /Pattern dies on a 10m close below 6982\.50/);
+  const m = C.ownerState(cw, 'submicro');
+  assert.equal(m.badge, 'SUPERSEDED');
+  assert.equal(m.levels.length, 0);
+  assert.equal(C.riskStrip({ currentWavelength: cw }, 'submicro').boxes.length, 0);
+});
+test('#301: other Subminute stages are neutral; an expected but missing Subminute card says the gate is UNKNOWN', () => {
+  const neutral = C.ownerState({ ownerNov29LowerDegree: { schema: N29, noExecution: true, subminute: { degree: 'subminute', noExecution: true, stage: 'NO_OWNER_COUNT', headline: 'Subminute (0)' } } }, 'subminute');
+  assert.equal(neutral.badge, 'NO LIVE LEVELS');
+  assert.equal(neutral.active, false);
+  const missing = C.ownerState({ ownerNov29LowerDegree: { schema: N29, noExecution: true, subminuteExpected: true } }, 'subminute');
+  assert.equal(missing.badge, 'CARD MISSING');
+  assert.match(missing.headline, /COUNT GATE UNKNOWN/);
+});
