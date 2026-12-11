@@ -177,19 +177,28 @@ export function esPrice(live: number | null, x: Obj | null, cm: Obj | null) {
   return live ?? n(cm?.currentPrice) ?? n(o(x?.headline).esClose);
 }
 
+/** The red-face tach (ES Master meter) and the dark speedo (65/20/15 permission score); shared with the landing cockpit. */
+export function MasterDial({ x }: { x: Obj | null }) {
+  const master = n(o(x?.meter).master);
+  return <Dial id="cc-tach" value={master} face="red" step={10} minor={5} labels={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => [i * 10, String(i)])} zones={[[0, 50, "bear"], [50, 65, "mid"], [65, 100, "bull"]]} unit="ES MASTER ×10" title="ES MASTER METER" readout={f(master)} />;
+}
+export function PermissionDial({ x }: { x: Obj | null }) {
+  const perm = n(o(x?.permission).score);
+  return <Dial id="cc-speed" value={perm} face="dark" step={10} minor={5} labels={[0, 20, 40, 60, 80, 100].map((v) => [v, String(v)])} zones={[[0, 35, "bear"], [35, 55, "mid"], [65, 100, "bull"]]} unit="MPH" title="PERMISSION · 65/20/15" readout={f(perm, 0)} />;
+}
+
 export default function Cluster({ x, cm, live }: { x: Obj | null; cm: Obj | null; live: number | null }) {
   if (!x && !cm) return null;
-  const master = n(o(x?.meter).master), perm = n(o(x?.permission).score);
   return (
     <section className="cc-dash" aria-label="Cockpit instrument cluster">
       <div className="cc-hood" />
       <Tft x={x} price={esPrice(live, x, cm)} />
       <div className="cc-gauge cc-big">
-        <Dial id="cc-tach" value={master} face="red" step={10} minor={5} labels={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => [i * 10, String(i)])} zones={[[0, 50, "bear"], [50, 65, "mid"], [65, 100, "bull"]]} unit="ES MASTER ×10" title="ES MASTER METER" readout={f(master)} />
+        <MasterDial x={x} />
       </div>
       <div className="cc-center"><Gate x={x} /></div>
       <div className="cc-gauge">
-        <Dial id="cc-speed" value={perm} face="dark" step={10} minor={5} labels={[0, 20, 40, 60, 80, 100].map((v) => [v, String(v)])} zones={[[0, 35, "bear"], [35, 55, "mid"], [65, 100, "bull"]]} unit="MPH" title="PERMISSION · 65/20/15" readout={f(perm, 0)} />
+        <PermissionDial x={x} />
       </div>
       <DigitalStrip x={x} />
       <p className="cc-note">display only · ES Master and permission score are Engine 25 / market-meter readings; the gear follows the ES Master meter (R &lt;50 · N 50–62 · 1–4 in 7-point steps · TURBO 90+), not a trade. Engine 6 decides.</p>

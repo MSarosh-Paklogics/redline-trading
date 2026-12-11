@@ -924,3 +924,23 @@
 .lp-w-lane.lp-warn { border-left-color: var(--lp-yl); } .lp-w-lane.lp-warn b { color: var(--lp-yl); text-shadow: 0 0 8px color-mix(in srgb, var(--lp-yl) 50%, transparent); }
 .lp-tick-ic.lp-up { color: var(--lp-up); border-color: color-mix(in srgb, var(--lp-up) 55%, transparent); }
 .lp-tick-ic.lp-down { color: var(--lp-dn); border-color: color-mix(in srgb, var(--lp-dn) 55%, transparent); }
+
+/* Landing cockpit typography = the command-centre cluster (client 2026-12-11): Consolas for labels and digital
+   readouts (bold italic, slight slant, glow on values), Bahnschrift kept for the dial numerals. */
+.lp-ck { --ck-mono: Consolas, "Lucida Console", "Cascadia Mono", monospace; }
+.lp-ck-dial text { font-family: var(--ck-mono); }
+.lp-ck-dial .lp-ck-num { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 600; }
+.lp-ck-dial .lp-ck-score { font-family: var(--ck-mono); font-style: italic; font-weight: 700; letter-spacing: 1px; }
+.lp-ck-lk { font: 700 9px var(--ck-mono); letter-spacing: 1.6px; color: #7f93a6; }
+.lp-ck-lrow b { display: inline-block; font: italic 700 20px/1 var(--ck-mono); letter-spacing: 1px; transform: skewX(-6deg); }
+.lp-ck-ldate { font: 700 8.5px var(--ck-mono); letter-spacing: 1px; color: #7f93a6; }
+.lp-ck-title { font: 700 10.5px var(--ck-mono); letter-spacing: 2px; }
+.lp-ck-sym { font-family: var(--ck-mono); letter-spacing: .5px; }
+.lp-ck-sym b { font: italic 800 17px var(--ck-mono); }
+.lp-ck-tf { font: 700 11px var(--ck-mono); letter-spacing: 1px; }
+.lp-ck-px { display: inline-block; font: italic 700 20px/1 var(--ck-mono); letter-spacing: 1px; transform: skewX(-6deg); text-shadow: 0 0 8px rgb(255 255 255 / .35); }
+.lp-ck-chg { font: italic 700 15px var(--ck-mono); }
+.lp-ck-chg.up { text-shadow: 0 0 8px rgb(32 224 122 / .6); } .lp-ck-chg.down { text-shadow: 0 0 8px rgb(255 59 59 / .6); }
+.lp-ck-ax { font: 600 9.5px var(--ck-mono); }
+.lp-ck-tagt { font: 700 10px var(--ck-mono); }
+.lp-ck-foot { font: 700 9.5px var(--ck-mono); letter-spacing: 1.4px; }
