@@ -944,3 +944,7 @@
 .lp-ck-ax { font: 600 9.5px var(--ck-mono); }
 .lp-ck-tagt { font: 700 10px var(--ck-mono); }
 .lp-ck-foot { font: 700 9.5px var(--ck-mono); letter-spacing: 1.4px; }
+
+/* Chart snapshot with the chart page's full Engine 18 read (client 2026-12-11): tall enough for every zone label. */
+.lp-show-chart .lp-show-vis { height: 720px; }
+@media (max-width: 768px) { .lp-show-chart .lp-show-vis { height: 520px; } }

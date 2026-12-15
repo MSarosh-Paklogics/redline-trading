@@ -34,7 +34,7 @@ export function e18Read(packet: unknown, now = Date.now()): { status: E18Status;
 }
 
 /** Status badge + Engine 18's own current read, top-left of the chart while the map is on. */
-function E18Box({ status, s, isES }: { status: E18Status; s: Obj | null; isES: boolean }) {
+export function E18Box({ status, s, isES }: { status: E18Status; s: Obj | null; isES: boolean }) {
   const BADGE: Record<E18Status, [string, string]> = { LIVE: ["Live", "up"], STALE: ["Stale", "warn"], WARMING_UP: ["Warming up", "warn"], DISCONNECTED: ["Disconnected", "down"], OFF: ["Connecting", "warn"] };
   const [txt, tone] = BADGE[status], r = o(s?.currentRead);
   const lines = arr(s?.lines).map(o).filter((l) => l.side === "BUY" || l.side === "SELL");
