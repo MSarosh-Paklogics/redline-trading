@@ -119,3 +119,36 @@ test('#301: other Subminute stages are neutral; an expected but missing Subminut
   assert.equal(missing.badge, 'CARD MISSING');
   assert.match(missing.headline, /COUNT GATE UNKNOWN/);
 });
+
+test('#323 roll display: translated cards show displayPrice, scalars and shifted text; untranslated cards unchanged', () => {
+  const roll = { status: 'TRANSLATED', coefficient: 63.75, toContract: 'ESH7', label: '+63.75 roll', displayScalars: { structuralReference: 7038.75 } };
+  const cw = { ownerNov29LowerDegree: { schema: N29, noExecution: true,
+    micro: { stage: 'X', headline: 'MICRO (B) END 6975.00', structuralReference: 6975, contractRoll: roll, levels: [{ label: '0.618', price: 7099.5, displayPrice: 7163.25 }] },
+    submicro: { stage: 'Y', headline: 'SUBMICRO 6975.00', levels: [{ price: 7000 }] } } };
+  const out = C.rollDisplay(cw).ownerNov29LowerDegree;
+  assert.equal(out.micro.levels[0].price, 7163.25);
+  assert.equal(out.micro.levels[0].sourcePrice, 7099.5);
+  assert.equal(out.micro.structuralReference, 7038.75);
+  assert.equal(out.micro.headline, 'MICRO (B) END 7038.75 · ESH7 prices (+63.75 roll)');
+  assert.equal(out.submicro, cw.ownerNov29LowerDegree.submicro);
+  assert.equal(cw.ownerNov29LowerDegree.micro.levels[0].price, 7099.5);
+  assert.equal(C.rollDisplay(null), null);
+});
+
+test('#326/#328/#330: protection tag, hard-limit text, NEXT boxes and Stop line row', () => {
+  assert.equal(C.protectionTag({ activeWave: 'B', direction: 'DOWN' }), '(B) DOWN DEVELOPING');
+  assert.equal(C.protectionTag({ degree: 'submicro', activeWave: 'C', direction: 'DOWN' }), 'c DOWN DEVELOPING');
+  assert.equal(C.protectionTag({}), 'W2 DOWN DEVELOPING');
+  const next = { rows: [{ label: 'Micro (C) up next', mark: '(C)', numbersPublished: true, levels: [{ label: '0.618', price: 7126.25, status: 'NOT_STARTED' }, { label: 'x', price: null }] }] };
+  assert.deepEqual(C.nextRowLevels({ next }).map(l => [l.price, l.status]), [[7126.25, 'NOT STARTED']]);
+  assert.deepEqual(C.nextRowLevels({ next: { rows: [{ ...next.rows[0], numbersPublished: false }] } }), []);
+  const cw = { ownerNov29LowerDegree: { schema: N29, noExecution: true,
+    micro: { stage: 'MICRO_B_DOWN_AFTER_A_1214', headline: 'MICRO (B)', activeWave: 'B', direction: 'DOWN', structuralReference: 6975, structuralReferenceLabel: 'sweep low',
+      hardLimit: { price: 6975, label: 'MUST HOLD 6975.00' }, stopLineOff: { removedLabel: 'removed by owner 12/14' }, next, levels: [{ label: '0.5', price: 7050 }] } } };
+  const st = C.ownerState(cw, 'micro');
+  assert.ok(st.rows.some(r => r.label === 'Stop line' && r.value === 'REMOVED BY OWNER 12/14'));
+  assert.deepEqual(st.fibGroups.map(g => g.key), ['current', 'next']);
+  const risk = C.riskStrip({ currentWavelength: cw }, 'micro');
+  assert.equal(risk.status, '(B) DOWN DEVELOPING');
+  assert.equal(risk.evidence, 'MUST HOLD 6975.00 • review only, not a trade stop');
+});

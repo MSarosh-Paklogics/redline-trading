@@ -1,8 +1,9 @@
 'use strict';
 /* Engine 22 seven-degree cards for the Strategies page, MIRRORED from Brian's Frye-Dashboard
-   src/pages/rows/RowChart/overlays/Engine22MarketStructureCard.jsx (re-synced 2026-12-11 to frye commit 3a95208c:
-   owner recounts 12/03, 12/06, 12/07 and 12/08 for Minor, Minute, Micro and Submicro, the 12/08 risk-strip boxes, and #301:
-   Subminute A-B-C card, neutral Subminute / superseded Submicro, "Subminute card missing").
+   src/pages/rows/RowChart/overlays/Engine22MarketStructureCard.jsx (re-synced 2026-12-15 to frye commit b4e17e15:
+   owner recounts 12/03, 12/06, 12/07 and 12/08 for Minor, Minute, Micro and Submicro, the 12/08 risk-strip boxes, #301:
+   Subminute A-B-C card, neutral Subminute / superseded Submicro, "Subminute card missing"; #323 ESH7 roll display
+   (engine22RollDisplay.js), #326 protection box wave + hard-limit text, #328/#330 NEXT boxes + "Stop line" removed row).
    Brian builds these cards in his frontend from backend research objects (each gated by its version /
    schema). This file copies his CURRENT priority chain and wording so Redline shows exactly what his
    Strategies page shows; when he adds a newer layer, add it here at the top of `ownerState()`.
@@ -18,6 +19,61 @@
   const wavePrice = v => { const n = Number(v); return v !== null && v !== undefined && v !== '' && Number.isFinite(n) ? n.toFixed(2) : '—'; };
   const fin = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
   const cap = d => d.charAt(0).toUpperCase() + d.slice(1);
+
+  // ---------------------------------------------------------------- ES roll ESZ6 -> ESH7 (Brian engine22RollDisplay.js, #323)
+  // Display only, owner approved 2026-12-13. The backend keeps owner prices in the source contract and, for each card it
+  // translated (contractRoll.status === "TRANSLATED"), publishes displayPrice and displayScalars with the coefficient.
+  // Mirrored as Brian wrote it: price -> displayPrice (source kept as sourcePrice), published scalars, ES prices in the
+  // card text shifted by the backend's coefficient, and a "· ESH7 prices (…)" headline tag. Untranslated cards unchanged.
+  const PRICE_IN_TEXT = /\b([67]\d{3}\.\d{2})\b/g;
+  const tick4 = x => Math.round(x * 4) / 4;
+  function rollMap(node, k, scalars, path) {
+    if (Array.isArray(node)) return node.map((x, i) => rollMap(x, k, scalars, `${path}[${i}]`));
+    if (typeof node === 'string') return node.replace(PRICE_IN_TEXT, m => tick4(Number(m) + k).toFixed(2));
+    if (!node || typeof node !== 'object') return node;
+    const out = {};
+    for (const [key, v] of Object.entries(node)) {
+      const p = path ? `${path}.${key}` : key;
+      if (key === 'contractRoll' || key === 'contractGuard') { out[key] = v; continue; }
+      if (typeof v === 'number' && Object.prototype.hasOwnProperty.call(scalars, p)) { out[key] = scalars[p]; continue; }
+      out[key] = rollMap(v, k, scalars, p);
+    }
+    if (typeof node.price === 'number' && typeof node.displayPrice === 'number') { out.sourcePrice = node.price; out.price = node.displayPrice; }
+    return out;
+  }
+  function rollDisplay(cw) {
+    const root = cw?.ownerNov29LowerDegree;
+    if (!root || typeof root !== 'object') return cw;
+    let changed = false;
+    const next = { ...root };
+    for (const [degree, card] of Object.entries(root)) {
+      const roll = card?.contractRoll, k = Number(roll?.coefficient);
+      if (!card || typeof card !== 'object' || roll?.status !== 'TRANSLATED' || !Number.isFinite(k)) continue;
+      const scalars = roll.displayScalars && typeof roll.displayScalars === 'object' ? roll.displayScalars : {};
+      const shown = rollMap(card, k, scalars, '');
+      const tag = `${roll.toContract || 'ESH7'} prices (${roll.label || `translated by ${k}`})`;
+      if (typeof shown.headline === 'string') shown.headline = `${shown.headline} · ${tag}`;
+      shown.rollDisplay = { applied: true, label: tag, coefficient: k };
+      next[degree] = shown;
+      changed = true;
+    }
+    return changed ? { ...cw, ownerNov29LowerDegree: next } : cw;
+  }
+
+  // Owner 12/14 (Brian #326/#328/#330): a NEXT row published with numbers is drawn as boxes (display only); the protection
+  // box names the card's own active wave; cards without them keep the old W2 wording.
+  function nextRowLevels(card) {
+    const row = Array.isArray(card?.next?.rows) ? card.next.rows[0] : null;
+    if (!row || row.numbersPublished !== true || !Array.isArray(row.levels)) return [];
+    return row.levels.filter(l => typeof l?.price === 'number' && Number.isFinite(l.price)).map(l => ({ ...l, status: l.status === 'NOT_STARTED' ? 'NOT STARTED' : l.status }));
+  }
+  function protectionTag(card) {
+    const w = card?.activeWave, d = card?.direction;
+    if (!w || (d !== 'UP' && d !== 'DOWN')) return 'W2 DOWN DEVELOPING';
+    const mark = w === 'A' || w === 'B' || w === 'C' ? '(' + w + ')' : String(w);
+    return (card?.degree === 'submicro' && w === 'C' ? 'c' : mark) + ' ' + d + ' DEVELOPING';
+  }
+  const stopLineRow = w => w?.stopLineOff?.removedLabel ? [{ label: 'Stop line', value: String(w.stopLineOff.removedLabel).toUpperCase() }] : [];
 
   // Card order: SUBMICRO first, then the backend's published order (Brian: engine22Display.degreeOrder).
   function degreeOrder(ws) {
@@ -245,8 +301,10 @@
         ...(w.innerDegree?.label ? [{ label: 'Inside', value: U(w.innerDegree.label) }] : []),
         ...(w.endNote ? [{ label: 'Ends', value: U(w.endNote) }] : []),
         ...(w.note ? [{ label: 'Next', value: U(w.note) }] : []),
-        { label: 'Targets', value: 'NONE PUBLISHED (OWNER GAVE NO LEVELS FOR THIS DEGREE)' }, AUTH
-      ], levels: [],
+        ...stopLineRow(w),
+        { label: 'Targets', value: nextRowLevels(w).length ? String(w.next?.rows?.[0]?.mark || 'NEXT') + ' — NOT STARTED (OWNER CONFIRMS; DISPLAY ONLY)' : 'NONE PUBLISHED (OWNER GAVE NO LEVELS FOR THIS DEGREE)' }, AUTH
+      ], levels: nextRowLevels(w),
+      ...(nextRowLevels(w).length ? { fibTitle: String(w.next?.rows?.[0]?.label || w.next?.label || 'NEXT').toUpperCase() } : {}),
       rules: ['Owner degree recount 12/03: Primary > Intermediate > Minor > Minute > Micro > Submicro; five waves make one wave of the next degree.']
     };
   }
@@ -375,8 +433,11 @@
           ...(w.w1 && typeof w.w1 === 'object' ? [{ label: 'Origin', value: 'W1 ' + at(w.w1.low) + ' → ' + at(w.w1.high) }] : []),
           ...(w.waveEnd?.label ? [{ label: 'Status', value: U(w.waveEnd.label) }] : []),
           ...(w.next?.label ? [{ label: 'Next', value: U(w.next.label) }] : []),
+          ...stopLineRow(w),
           AUTH
         ], levels: lv,
+        ...(nextRowLevels(w).length ? { fibGroups: [...(lv.length ? [{ key: 'current', title: U(w.levelsLabel || (degree.toUpperCase() + ' OWNER LEVELS')), levels: lv }] : []),
+          { key: 'next', title: String(w.next?.rows?.[0]?.label || 'NEXT').toUpperCase(), levels: nextRowLevels(w) }] } : {}),
         rules: ['Owner count shown as sent by the backend; nothing auto-confirms.']
       };
     }
@@ -567,7 +628,8 @@
   });
 
   /** The newest owner layer for this degree, in Brian's order; null = use the older card logic. */
-  function ownerState(cw, degree) {
+  function ownerState(cwIn, degree) {
+    const cw = rollDisplay(cwIn);
     const { recount, nov29, roadmap, nov23 } = layers(cw);
     if (degree === 'minor' || degree === 'minute' || degree === 'subminute') { const r = recountDegreeState(cw, nov29, degree); if (r) return r; }
     // Backend says a Subminute count is in force but its card could not be built: the count gate reads UNKNOWN (Brian #301, Sentinel #701).
@@ -675,14 +737,16 @@
   }
 
   /** Invalidation strip, exactly as Brian's Engine22WaveRiskStrip (all branches and wording). */
-  function riskStrip(ws, degree) {
+  function riskStrip(wsIn, degree) {
+    const ws = wsIn?.currentWavelength ? { ...wsIn, currentWavelength: rollDisplay(wsIn.currentWavelength) } : wsIn;
     const recounted = recountRisk(ws, degree);
     if (recounted) return recounted;
     const wavelength = ws?.currentWavelength, protection = ws?.higherDegreeBearishProtection, invalidations = ws?.sevenDegreeInvalidations;
     const nov29 = (degree === 'micro' || degree === 'submicro') && wavelength?.ownerNov29LowerDegree?.schema === 'engine22.ownerNov29LowerDegreeResearch.v1' ? wavelength.ownerNov29LowerDegree[degree] : null;
     if (nov29 && fin(nov29.structuralReference)) {
-      return { status: 'W2 DOWN DEVELOPING', statusTone: 'muted', warnValue: 'NOT SET', warnDetail: 'No early-warning rule approved', refTitle: 'STRUCTURAL REFERENCE',
-        refText: wavePrice(nov29.structuralReference), refBasis: nov29.structuralReferenceLabel || 'W1 origin', evidence: 'Below W1 origin breaks the W2 count • review only, not a trade stop' };
+      return { status: protectionTag(nov29), statusTone: 'muted', warnValue: 'NOT SET', warnDetail: 'No early-warning rule approved', refTitle: 'STRUCTURAL REFERENCE',
+        refText: wavePrice(nov29.structuralReference), refBasis: nov29.structuralReferenceLabel || 'W1 origin',
+        evidence: typeof nov29.hardLimit?.label === 'string' && nov29.hardLimit.label ? nov29.hardLimit.label + ' • review only, not a trade stop' : 'Below W1 origin breaks the W2 count • review only, not a trade stop' };
     }
     if ((degree === 'micro' && wavelength?.degrees?.micro?.ownerMicroW4Down) || (degree === 'submicro' && wavelength?.degrees?.submicro?.ownerSubmicroADownInsideMicroW4)) {
       const z = invalidations?.degrees?.[degree]?.invalidationReadiness?.candidateZone;
@@ -785,5 +849,5 @@
   // Rules are shown on every card except Minute and Minor (as on Brian's page).
   const showRules = degree => degree !== 'minute' && degree !== 'minor';
 
-  return { degreeOrder, ownerState, v3For, legacyFib, touch, riskStrip, toneFor, showRules, wavePrice };
+  return { degreeOrder, ownerState, v3For, legacyFib, touch, riskStrip, toneFor, showRules, wavePrice, rollDisplay, nextRowLevels, protectionTag };
 });
