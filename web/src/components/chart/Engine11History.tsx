@@ -31,7 +31,7 @@ export function useEngine11(symbol: string, tf: Timeframe, live: Bar[]) {
     if (jobs.current[k]) jobs.current[k]!.cancelled = true;
     const job = { cancelled: false };
     jobs.current[k] = job;
-    setStatus((s) => ({ ...s, [k]: { state: "loading", frame, pages: 0, dataset: "2020+ v2", startedAt: Date.now() } }));
+    setStatus((s) => ({ ...s, [k]: { state: "loading", frame, pages: 0, dataset: "2020+ v3", startedAt: Date.now() } }));
     void loadArchive(frame, key, (bars, st) => {
       if (job.cancelled) return;
       setArch((a) => ({ ...a, [k]: bars }));

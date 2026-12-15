@@ -18,10 +18,11 @@
    The pure helpers are unit-tested in tests/engine11-history.test.cjs. */
 (function (root) {
   // ---------------------------------------------------------------- pure helpers
-  // Engine 11 history v2 (owner-approved, served from the backend's persistent disk since 2026-12-05); must equal Frye
-  // backend services/core/logic/engine11/historyV2/pins.js and Frye-Dashboard engine11HistoricalAdapter.js. The old
-  // 2020+ dataset (research-dataset:2e555ba8…) now answers 503 RESEARCH_UNAVAILABLE.
-  const DATASET_2020 = Object.freeze({ name: '2020+ v2', datasetVersion: 'research-dataset:8fdd3630e1e9746de8cdf05c0e2edc1fd45dace24cad5ca804d9e29ec9897965', priceBasisVersion: 'price-basis:5e3c36ed524aabbf8e73011cdcc705bbd6740728de4a6ccc5689f1f0de8c9b5c', expectedRows: { '5m': 477815, '10m': 239119, '1h': 39929, '4h': 9452, '1d': 1670 } });
+  // Engine 11 history v3 (owner-approved Dec 13 2026, ESZ6 -> ESH7 roll: v2 rows byte-identical, +2,219 rows through the
+  // last ESZ2026 session on Dec 11); must equal Frye backend services/core/logic/engine11/historyV2/pins.js and
+  // Frye-Dashboard engine11HistoricalAdapter.js. The v2 dataset (research-dataset:8fdd3630…) now answers 400
+  // INVALID_RESEARCH_CONTEXT, and the older 2020+ dataset (research-dataset:2e555ba8…) 503 RESEARCH_UNAVAILABLE.
+  const DATASET_2020 = Object.freeze({ name: '2020+ v3', datasetVersion: 'research-dataset:b9cf0eb43cb1e1b324e6e20db0671fb8b8eca6368f9881ba229ffb203ac14a7d', priceBasisVersion: 'price-basis:5e3c36ed524aabbf8e73011cdcc705bbd6740728de4a6ccc5689f1f0de8c9b5c', expectedRows: { '5m': 479195, '10m': 239809, '1h': 40044, '4h': 9479, '1d': 1675 } });
   const DATASET_LEGACY = Object.freeze({ name: 'legacy', datasetVersion: 'research-dataset:a0c81ce398869440b1b9cd42b94ced0101923356c4c860a9c13232a1f98f3c91', priceBasisVersion: 'price-basis:fcbfa10815555415c8afdfddbbc28a96a4f42207db162a0db853b549546b3908', expectedRows: {} });
   const FRAMES = { '5m': '5m', '10m': '10m', '1h': '1h', '4h': '4h', '1D': '1d' };   // Redline tf → archive frame
   const FRAME_SEC = { '5m': 300, '10m': 600, '1h': 3600, '4h': 14400, '1d': 86400 };
