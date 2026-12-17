@@ -38,6 +38,9 @@
 .ez-form input { flex: 1; min-width: 0; background: transparent; font-size: 13px; color: #fff; outline: none; }
 .ez-form button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: #fff; background: var(--primary); }
 .ez-form button:disabled { opacity: .4; }
+.ez-form .ez-mic { background: transparent; color: var(--muted-foreground); border: 1px solid color-mix(in srgb, #fff 14%, transparent); }
+.ez-form .ez-mic:hover { color: #fff; }
+.ez-form .ez-mic.on { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 14px var(--primary); }
 .ez-foot { margin: 8px 0 10px; text-align: center; font-size: 10px; color: var(--muted-foreground); }
 @keyframes ez-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes ez-ring { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }

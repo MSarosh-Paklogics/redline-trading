@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BookOpen,
+  Bot,
   Boxes,
   CandlestickChart,
   ChevronDown,
@@ -62,6 +63,7 @@ const GROUPS: { label: string; n: string; items: NavItem[] }[] = [
     label: "Intelligence",
     n: "02",
     items: [
+      { label: "ENZO", to: ROUTES.ENZO, icon: Bot },
       { label: "Performance meters", to: ROUTES.METERS, icon: Gauge },
       { label: "Engine Room", to: ROUTES.ENGINES, icon: Cpu },
       { label: "Engine learning", to: ROUTES.ENGINE_LEARNING, icon: GraduationCap },

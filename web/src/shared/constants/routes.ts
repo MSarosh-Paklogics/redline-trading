@@ -13,6 +13,7 @@ export const ROUTES = {
   ENGINE_LEARNING: "/engine-learning",
   ENGINE_LEARNING_DETAIL: "/engine-learning/:engineId",
   METERS: "/meters",
+  ENZO: "/enzo",
   SETTINGS: "/settings",
   PAPER: "/paper",
   REFERENCES: "/references",

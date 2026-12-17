@@ -37,6 +37,7 @@ const shell: RouteObject = {
     page(ROUTES.ENGINE_LEARNING, () => import("@/pages/learning/EngineLearningPage")),
     page(ROUTES.ENGINE_LEARNING_DETAIL, () => import("@/pages/learning/EngineLearningPage")),
     page(ROUTES.METERS, () => import("@/pages/meters/MetersPage")),
+    page(ROUTES.ENZO, () => import("@/pages/enzo/EnzoPage")),
     page(ROUTES.STRATEGIES, () => import("@/pages/strategies/StrategiesPage")),
     page(ROUTES.STRATEGIES_FULL, () => import("@/pages/strategies/StrategiesFullPage")),
     page(ROUTES.JOURNAL, () => import("@/pages/journal/JournalPage")),

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { ArrowUp, Mic, Square, X } from "lucide-react";
+import { ROUTES } from "@/shared/constants/routes";
 import { useXrayQuery } from "@/services/market/xray.service";
 import { cn } from "@/shared/lib/cn";
 import { SUGGEST, useEnzoAnswer, type Msg } from "./useEnzoAnswer";
+import { useVoice } from "./useVoice";
 import "./enzo.css";
 
 /*
@@ -16,6 +19,7 @@ const HELLO: Msg = { from: "enzo", text: "Hi, I'm ENZO. Ask me about today's mar
 function Panel({ msgs, setMsgs, onClose }: { msgs: Msg[]; setMsgs: (f: (m: Msg[]) => Msg[]) => void; onClose: () => void }) {
   const x = (useXrayQuery().data ?? null) as Obj | null;
   const answer = useEnzoAnswer(x);
+  const voice = useVoice();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -23,14 +27,20 @@ function Panel({ msgs, setMsgs, onClose }: { msgs: Msg[]; setMsgs: (f: (m: Msg[]
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [msgs, busy]);
 
-  const ask = (q: string) => {
+  const ask = (q: string, spoken = false) => {
     const t = q.trim();
     if (!t || busy) return;
     setMsgs((m) => [...m, { from: "me", text: t }]);
     setText("");
     setBusy(true);
-    window.setTimeout(() => { setMsgs((m) => [...m, answer(t)]); setBusy(false); }, 500);
+    window.setTimeout(() => {
+      const a = answer(t);
+      setMsgs((m) => [...m, a]);
+      setBusy(false);
+      if (spoken) voice.speak(a.text);
+    }, 500);
   };
+  const mic = () => (voice.listening ? voice.stop() : voice.start((t) => ask(t, true)));
   const submit = (e: FormEvent) => { e.preventDefault(); ask(text); };
 
   return (
@@ -54,15 +64,17 @@ function Panel({ msgs, setMsgs, onClose }: { msgs: Msg[]; setMsgs: (f: (m: Msg[]
       </div>
       {msgs.length < 3 && <div className="ez-chips">{SUGGEST.map((s) => <button key={s} type="button" onClick={() => ask(s)} disabled={busy}>{s}</button>)}</div>}
       <form className="ez-form" onSubmit={submit}>
-        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask ENZO about today's market…" aria-label="Ask ENZO" maxLength={200} />
+        {voice.supported && <button type="button" className={cn("ez-mic", voice.listening && "on")} onClick={mic} aria-label={voice.listening ? "Stop listening" : "Ask by voice"}>{voice.listening ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-4 w-4" />}</button>}
+        <input ref={input} value={voice.listening ? voice.interim : text} onChange={(e) => setText(e.target.value)} placeholder={voice.listening ? "Listening…" : "Ask ENZO about today's market…"} aria-label="Ask ENZO" maxLength={200} />
         <button type="submit" aria-label="Send" disabled={!text.trim() || busy}><ArrowUp className="h-4 w-4" /></button>
       </form>
-      <p className="ez-foot">Evidence, not advice · ENZO never gives buy or sell calls</p>
+      <p className="ez-foot">{voice.error ?? "Evidence, not advice · ENZO never gives buy or sell calls"}</p>
     </section>
   );
 }
 
 export default function EnzoDock() {
+  const onEnzoPage = useLocation().pathname === ROUTES.ENZO;
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([HELLO]);
   useEffect(() => {
@@ -71,6 +83,7 @@ export default function EnzoDock() {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open]);
+  if (onEnzoPage) return null;
   return (
     <>
       {open && <Panel msgs={msgs} setMsgs={setMsgs} onClose={() => setOpen(false)} />}

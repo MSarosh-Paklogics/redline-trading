@@ -17,6 +17,7 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.XRAY]: "Market X-Ray",
   [ROUTES.SECTORS]: "Sectors",
   [ROUTES.METERS]: "Performance meters",
+  [ROUTES.ENZO]: "ENZO",
   [ROUTES.ENGINES]: "Engine Room",
   [ROUTES.ENGINE_LEARNING]: "Engine learning",
   [ROUTES.STRATEGIES]: "Strategy section",
