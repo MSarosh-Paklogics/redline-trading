@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ContextPart, EvidencePart, SidePart, StrategyPart, ZonesPart } from "@/components/chart/EngineParts";
 import type { EngineRead } from "@/services/market/engineRead";
-import Engine29 from "@/components/xray/Engine29";
+import Engine29Cards from "@/components/xray/Engine29Cards";
 import type { Obj } from "@/components/xray/helpers";
 
 /*
@@ -21,7 +21,7 @@ const initial = (): Tab => {
   try { const v = localStorage.getItem(KEY); return TABS.some((t) => t[0] === v) ? (v as Tab) : "e29"; } catch { return "e29"; }
 };
 
-export default function EngineTabs({ x, m }: { x: Obj | null; m: EngineRead | null }) {
+export default function EngineTabs({ x: _x, m }: { x: Obj | null; m: EngineRead | null }) {
   const [tab, setTab] = useState<Tab>(initial);
   const pick = (t: Tab) => {
     setTab(t);
@@ -35,7 +35,7 @@ export default function EngineTabs({ x, m }: { x: Obj | null; m: EngineRead | nu
           <button key={id} type="button" role="tab" aria-selected={id === tab} className={id === tab ? "selected" : ""} onClick={() => pick(id)}><small>{code}</small>{name}</button>
         ))}
       </nav>
-      <div className="db-pane" role="tabpanel" hidden={tab !== "e29"}>{x && x.e29 ? <Engine29 x={x} /> : <div className="ce-empty">Engine 29 unavailable.</div>}</div>
+      <div className="db-pane" role="tabpanel" hidden={tab !== "e29"}>{tab === "e29" ? <Engine29Cards /> : null}</div>
       <div className="db-pane" role="tabpanel" hidden={tab !== "strategy"}>{m ? <div className="db-grid"><StrategyPart m={m} /><div className="ce-section">MARKET CONTEXT · ENGINE 22 TIMELINE READ</div><ContextPart m={m} /><SidePart m={m} /></div> : loading}</div>
       <div className="db-pane" role="tabpanel" hidden={tab !== "evidence"}>{m ? <div className="db-grid"><EvidencePart m={m} /><ZonesPart m={m} /></div> : loading}</div>
     </>

@@ -1,3 +1,4 @@
+import SectorsV2, { useSectorsV2Ok } from "./SectorsV2";
 import { Fragment, useState } from "react";
 import { LPanel } from "@/components/redline/LegacyParts";
 import { Body, Btn, KV, L, Note, Tabs, arr, f, g, n, o, pct, signed, tone, toneNum, when, type Obj } from "./helpers";
@@ -77,19 +78,47 @@ export function TrendChart({ rows }: { rows: Obj[] }) {
 
 /** Brian's Market Participation card (blended read, per-timeframe tiles, 1H evidence, 11-sector participation). */
 export function Participation({ x }: { x: Obj }) {
-  const [sector, setSector] = useState<"1H" | "4H" | "EOD">("1H");
+  const [sector, setSector] = useState<"10M" | "1H" | "4H" | "EOD">("1H");
+  // 10M and 1H read Brian's index sector cards v2; the old cards below are 4H / EOD, and the 1H fallback when v2 has no answer.
+  const legacyTf = sector === "10M" ? "1H" : sector;
+  const v2Ok = useSectorsV2Ok(sector);
   const hb = o(x.hourly), sec = o(x.sectors), comp = o(g(x, "distributionDetail", "components")), sd = o(x.sourceDiagnostics), blend = o(x.blended);
-  const rawGroups = o(g(x, "sectorGroups", sector));
+  const rawGroups = o(g(x, "sectorGroups", legacyTf));
   // Frye shows groups only when the backend marks them available and complete.
   const groups = rawGroups.available === true && rawGroups.complete === true ? rawGroups : null;
   const names = (k: string) => arr(groups?.[k]).map(String);
-  const sectorCards = arr(g(x, "sectorCards", sector)).map(o);
+  const sectorCards = arr(g(x, "sectorCards", legacyTf)).map(o);
   // Mixed (neutral) sectors first, then strong, then weak (client request 2026-11-12).
   const rank = (c: Obj) => (!groups ? 1 : names("neutral").includes(String(c.sector)) ? 0 : names("strong").includes(String(c.sector)) ? 1 : names("weak").includes(String(c.sector)) ? 2 : 3);
   const List = ({ k }: { k: string }) => (names(k).length ? <>{names(k).map((s) => <span key={s} className="xr-chip">{s}</span>)}</> : <span className="xr-muted">None</span>);
   const fresh = (s: string) => (/FRESH/.test(s) ? "up" : /DECAY/.test(s) ? "orange" : "yellow");
   const fast = o(x.fastParticipation).state || o(sd["10m"]).timeframeState;
   const A = n(hb.advVol), D = n(hb.decVol), T = A !== null && D !== null ? A + D : null, im = T ? (((D as number) - (A as number)) / T) * 100 : null, imT = im === null ? "na" : im > 0 ? "down" : "up";
+  const legacyView = (
+    <>
+        {sectorCards.length > 0 && (
+        <div className="xr-sbars">
+          {sectorCards.map((c, i) => [c, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => {
+            const s = String(c.sector), br = n(c.breadth);
+            const t = !groups ? "blue" : names("strong").includes(s) ? "up" : names("weak").includes(s) ? "down" : names("neutral").includes(s) ? "yellow" : "blue";
+            const h = br === null ? 0 : Math.max(8, Math.min(100, br));
+            return (
+              <div key={s} className={`xr-sbar ${t}`} title={`${s} · breadth ${br === null ? "unavailable" : `${br.toFixed(1)}%`}`}>
+                <div className="xr-sbar-track"><em>{br === null ? "—" : `${Math.round(br)}%`}</em><i style={{ height: `${h}%` }} /></div><small>{s}</small>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {groups ? (
+        <div className="xr-groups">
+          <div><b className="yellow">MIXED ({names("neutral").length})</b><List k="neutral" /></div>
+          <div><b className="up">STRONG ({names("strong").length})</b><List k="strong" /></div>
+          <div><b className="down">WEAK ({names("weak").length})</b><List k="weak" /></div>
+        </div>
+      ) : <p className="xr-muted">{sectorCards.length ? "Strong / neutral / weak grouping unavailable for this timeframe." : "Sector participation unavailable."}</p>}
+    </>
+  );
   return (
     <div className="xr-pc">
       <div className="xr-pc-top">
@@ -144,29 +173,10 @@ export function Participation({ x }: { x: Obj }) {
         </section>
       </div>
       <h5 className="xr-part-h">11-SECTOR PARTICIPATION</h5>
+      {v2Ok ? <p className="sv2-sub-h">Two bars per sector: VOL (buying volume) · H/L (new highs vs lows)</p> : null}
       <div className="xr-pc-sectors">
-        <Tabs current={sector} items={[["1H", "1H"], ["4H", "4H"], ["EOD", "EOD"]]} onChange={setSector} />
-        {sectorCards.length > 0 && (
-          <div className="xr-sbars">
-            {sectorCards.map((c, i) => [c, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => {
-              const s = String(c.sector), br = n(c.breadth);
-              const t = !groups ? "blue" : names("strong").includes(s) ? "up" : names("weak").includes(s) ? "down" : names("neutral").includes(s) ? "yellow" : "blue";
-              const h = br === null ? 0 : Math.max(8, Math.min(100, br));
-              return (
-                <div key={s} className={`xr-sbar ${t}`} title={`${s} · breadth ${br === null ? "unavailable" : `${br.toFixed(1)}%`}`}>
-                  <div className="xr-sbar-track"><em>{br === null ? "—" : `${Math.round(br)}%`}</em><i style={{ height: `${h}%` }} /></div><small>{s}</small>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {groups ? (
-          <div className="xr-groups">
-            <div><b className="yellow">MIXED ({names("neutral").length})</b><List k="neutral" /></div>
-            <div><b className="up">STRONG ({names("strong").length})</b><List k="strong" /></div>
-            <div><b className="down">WEAK ({names("weak").length})</b><List k="weak" /></div>
-          </div>
-        ) : <p className="xr-muted">{sectorCards.length ? "Strong / neutral / weak grouping unavailable for this timeframe." : "Sector participation unavailable."}</p>}
+        <Tabs current={sector} items={[["10M", "10M"], ["1H", "1H"], ["4H", "4H"], ["EOD", "EOD"]]} onChange={setSector} />
+        {sector === "10M" || sector === "1H" ? <SectorsV2 tab={sector} legacy1h={legacyView} /> : legacyView}
       </div>
     </div>
   );

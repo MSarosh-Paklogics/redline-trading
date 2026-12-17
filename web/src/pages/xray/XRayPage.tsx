@@ -4,7 +4,7 @@ import { LivePill, PageHead, Panel, StatCard, type Tone } from "@/components/red
 import { Skeleton } from "@/components/ui/skeleton";
 import { useXrayQuery } from "@/services/market/xray.service";
 import Engine25 from "@/components/xray/Engine25";
-import Engine29 from "@/components/xray/Engine29";
+import Engine29Cards from "@/components/xray/Engine29Cards";
 import { ROUTES } from "@/shared/constants/routes";
 import { cn } from "@/shared/lib/cn";
 import "@/styles/legacy-sections.css";
@@ -101,7 +101,7 @@ export default function XRayPage() {
       {x ? (
         <div className="rl-legacy mt-2" onClick={onSectionsClick}>
           <Engine25 x={x} />
-          <Engine29 x={x} />
+          <Engine29Cards />
         </div>
       ) : null}
     </div>

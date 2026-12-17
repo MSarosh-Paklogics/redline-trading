@@ -11,7 +11,11 @@ test('tool catalogue matches the client menus (two rail groups, sections and ord
   assert.deepEqual(names('lines'), ['Trendline', 'Ray', 'Info line', 'Extended line', 'Trend angle', 'Horizontal line', 'Horizontal ray', 'Vertical line', 'Crossline', 'Parallel channel', 'Regression trend', 'Flat top/bottom', 'Disjoint channel', 'Pitchfork', 'Schiff pitchfork', 'Modified Schiff pitchfork', 'Inside pitchfork']);
   assert.deepEqual(names('fib'), ['Fib retracement', 'Trend-based fib extension', 'Fib channel', 'Fib time zone', 'Fib speed resistance fan', 'Trend-based fib time', 'Fib circles', 'Fib spiral', 'Fib speed resistance arcs', 'Fib wedge', 'Pitchfan', 'Gann box', 'Gann square fixed', 'Gann square', 'Gann fan']);
   assert.deepEqual([...new Set(D.TOOLS.filter(t => t.group === 'fib').map(t => t.section))], ['Fibonacci', 'Gann']);
-  assert.deepEqual(D.GROUPS.map(g => g.id), ['lines', 'fib', 'draw']);
+  assert.deepEqual(D.GROUPS.map(g => g.id), ['lines', 'fib', 'draw', 'patterns']);
+  assert.deepEqual(names('patterns'), ['XABCD pattern', 'Cypher pattern', 'Head and shoulders', 'ABCD pattern', 'Triangle pattern', 'Three drives pattern',
+    'Elliott impulse wave (1·2·3·4·5)', 'Elliott correction wave (A·B·C)', 'Elliott triangle wave (A·B·C·D·E)', 'Elliott double combo wave (W·X·Y)', 'Elliott triple combo wave (W·X·Y·X·Z)',
+    'Cyclic lines', 'Time cycles', 'Sine line']);
+  assert.deepEqual([...new Set(D.TOOLS.filter(t => t.group === 'patterns').map(t => t.section))], ['Chart patterns', 'Elliott waves', 'Cycles']);
   assert.deepEqual(names('draw'), ['Brush', 'Highlighter', 'Arrow marker', 'Arrow', 'Arrow mark up', 'Arrow mark down', 'Rectangle', 'Rotated rectangle', 'Path', 'Circle', 'Ellipse', 'Polyline', 'Triangle', 'Arc', 'Curve', 'Double curve']);
   assert.deepEqual([...new Set(D.TOOLS.filter(t => t.group === 'lines').map(t => t.section))], ['Lines', 'Channels', 'Pitchforks']);
   assert.deepEqual([...new Set(D.TOOLS.filter(t => t.group === 'draw').map(t => t.section))], ['Brushes', 'Arrows', 'Shapes']);
@@ -250,4 +254,25 @@ test('pitchfan median goes through the middle of the reaction points', () => {
   const els = D.geometry('pitchfan', [P(0, 150), P(100, 100), P(100, 200)], { box: BOX }).filter(e => e[2] === 'lvl');
   assert.equal(els.length, 7);
   const med = els[3][1]; near((med.y2 - 150) / (med.x2 - 0), 0, 1e-9);
+});
+
+test('patterns, Elliott waves and cycles: labels, ratios and repeats', () => {
+  const box = { x0: 0, y0: 0, x1: 400, y1: 300 };
+  const texts = g => g.filter(x => x[0] === 'text').map(x => x[3]);
+  const imp = D.geometry('elliottImpulse', [P(10, 200), P(40, 120), P(70, 160), P(120, 40), P(150, 90), P(190, 20)], { box });
+  assert.deepEqual(texts(imp), ['(0)', '(1)', '(2)', '(3)', '(4)', '(5)']);
+  const one = imp.find(x => x[3] === '(1)'), two = imp.find(x => x[3] === '(2)');
+  assert.ok(one[1].y < 120 && two[1].y > 160, 'peaks labelled above, troughs below');
+  const ab = D.geometry('abcd', [P(0, 100), P(50, 0), P(100, 50), P(150, -50)], { box });
+  assert.deepEqual(texts(ab), ['0.500', '2.000', 'A', 'B', 'C', 'D']);
+  const x5 = D.geometry('xabcd', [P(0, 200), P(40, 100), P(80, 161.8), P(120, 120), P(160, 180)], { box });
+  assert.ok(texts(x5).includes('0.618'), 'AB/XA');
+  assert.ok(texts(x5).slice(-5).join('') === 'XABCD');
+  assert.deepEqual(texts(D.geometry('elliottTriple', [P(0, 0), P(1, 1), P(2, 0), P(3, 1), P(4, 0), P(5, 1)], { box })), ['(0)', '(W)', '(X)', '(Y)', '(X)', '(Z)']);
+  const cyc = D.geometry('cyclicLines', [P(100, 50), P(150, 50)], { box });
+  assert.deepEqual(cyc.map(x => x[1].x1), [100, 150, 200, 250, 300, 350, 400]);
+  assert.equal(D.geometry('timeCycles', [P(100, 150), P(150, 100)], { box }).length, 7);
+  const sine = D.geometry('sineLine', [P(100, 50), P(150, 150)], { box })[0][1].points.split(' ').map(s => s.split(',').map(Number));
+  const at = x => sine.find(([px]) => px === x);
+  near(at(100)[1], 50, 0.1); near(at(250)[1], 150, 0.1);
 });

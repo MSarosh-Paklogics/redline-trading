@@ -76,10 +76,26 @@
     { id: 'triangle', group: 'draw', section: 'Shapes', name: 'Triangle', kind: 'n', n: 3, fill: true, color: '#2fe07f', width: 2, help: 'Click the three corners.' },
     { id: 'arc', group: 'draw', section: 'Shapes', name: 'Arc', kind: 'n', n: 3, fill: true, color: '#ff9800', width: 2, help: 'Click the start, the end, then the point the arc bends through.' },
     { id: 'curve', group: 'draw', section: 'Shapes', name: 'Curve', kind: 'n', n: 3, color: L, width: 2, help: 'Click the start, the end, then the point the curve bends through.' },
-    { id: 'doubleCurve', group: 'draw', section: 'Shapes', name: 'Double curve', kind: 'n', n: 3, color: L, width: 2, help: 'Click the start, the end, then where the first bend peaks; the second bend mirrors it.' }
+    { id: 'doubleCurve', group: 'draw', section: 'Shapes', name: 'Double curve', kind: 'n', n: 3, color: L, width: 2, help: 'Click the start, the end, then where the first bend peaks; the second bend mirrors it.' },
+    // Patterns, Elliott waves and cycles group (client 2026-12-18, TradingView-style). Visual only: the labels and
+    // ratios are drawn from the points the user clicks, never an Engine 22 count.
+    { id: 'xabcd', group: 'patterns', section: 'Chart patterns', name: 'XABCD pattern', kind: 'n', n: 5, fill: true, color: '#2962ff', width: 2, help: 'Click X, A, B, C and D. Shows the AB/XA, BC/AB, CD/BC and AD/XA ratios.' },
+    { id: 'cypher', group: 'patterns', section: 'Chart patterns', name: 'Cypher pattern', kind: 'n', n: 5, fill: true, color: '#2962ff', width: 2, help: 'Click X, A, B, C and D. Shows AB/XA, the XC extension of XA and CD/XC.' },
+    { id: 'headShoulders', group: 'patterns', section: 'Chart patterns', name: 'Head and shoulders', kind: 'n', n: 7, fill: true, color: '#2962ff', width: 2, help: 'Click the start, left shoulder, first neckline low, head, second neckline low, right shoulder and the end. The neckline joins the two lows.' },
+    { id: 'abcd', group: 'patterns', section: 'Chart patterns', name: 'ABCD pattern', kind: 'n', n: 4, color: '#2962ff', width: 2, help: 'Click A, B, C and D. Shows the BC/AB and CD/BC ratios.' },
+    { id: 'trianglePattern', group: 'patterns', section: 'Chart patterns', name: 'Triangle pattern', kind: 'n', n: 4, fill: true, color: '#2962ff', width: 2, help: 'Click A, B, C and D (alternating highs and lows). The A–C and B–D sides are drawn on past D.' },
+    { id: 'threeDrives', group: 'patterns', section: 'Chart patterns', name: 'Three drives pattern', kind: 'n', n: 6, color: '#2962ff', width: 2, help: 'Click the start, drive 1, retrace A, drive 2, retrace B and drive 3. Shows each drive and retrace ratio.' },
+    { id: 'elliottImpulse', group: 'patterns', section: 'Elliott waves', name: 'Elliott impulse wave (1·2·3·4·5)', kind: 'n', n: 6, color: '#3179f5', width: 2, help: 'Click the start (0), then the ends of waves 1, 2, 3, 4 and 5. Your own count, not Engine 22.' },
+    { id: 'elliottCorrection', group: 'patterns', section: 'Elliott waves', name: 'Elliott correction wave (A·B·C)', kind: 'n', n: 4, color: '#3179f5', width: 2, help: 'Click the start (0), then the ends of waves A, B and C. Your own count, not Engine 22.' },
+    { id: 'elliottTriangle', group: 'patterns', section: 'Elliott waves', name: 'Elliott triangle wave (A·B·C·D·E)', kind: 'n', n: 6, color: '#ff9800', width: 2, help: 'Click the start (0), then the ends of waves A, B, C, D and E. Your own count, not Engine 22.' },
+    { id: 'elliottDouble', group: 'patterns', section: 'Elliott waves', name: 'Elliott double combo wave (W·X·Y)', kind: 'n', n: 4, color: '#4caf50', width: 2, help: 'Click the start (0), then the ends of waves W, X and Y. Your own count, not Engine 22.' },
+    { id: 'elliottTriple', group: 'patterns', section: 'Elliott waves', name: 'Elliott triple combo wave (W·X·Y·X·Z)', kind: 'n', n: 6, color: '#4caf50', width: 2, help: 'Click the start (0), then the ends of waves W, X, Y, X and Z. Your own count, not Engine 22.' },
+    { id: 'cyclicLines', group: 'patterns', section: 'Cycles', name: 'Cyclic lines', kind: 'n', n: 2, color: '#787b86', width: 1, help: 'Click the start bar, then the bar that sets one cycle. Vertical lines repeat every cycle to the right.' },
+    { id: 'timeCycles', group: 'patterns', section: 'Cycles', name: 'Time cycles', kind: 'n', n: 2, fill: true, color: '#787b86', width: 1, help: 'Click the start, then the end of one cycle; its height sets the arc height. Arcs repeat every cycle to the right.' },
+    { id: 'sineLine', group: 'patterns', section: 'Cycles', name: 'Sine line', kind: 'n', n: 2, color: '#787b86', width: 2, help: 'Click a peak, then the next trough. A sine wave with that half-cycle and height runs across the chart.' }
   ];
   const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
-  const GROUPS = [{ id: 'lines', name: 'Lines, channels and pitchforks', first: 'trendline' }, { id: 'fib', name: 'Fibonacci and Gann', first: 'fibRetracement' }, { id: 'draw', name: 'Brushes, arrows and shapes', first: 'brush' }];
+  const GROUPS = [{ id: 'lines', name: 'Lines, channels and pitchforks', first: 'trendline' }, { id: 'fib', name: 'Fibonacci and Gann', first: 'fibRetracement' }, { id: 'draw', name: 'Brushes, arrows and shapes', first: 'brush' }, { id: 'patterns', name: 'Patterns, Elliott waves and cycles', first: 'elliottImpulse' }];
   const HOTKEYS = { KeyT: 'trendline', KeyH: 'hline', KeyJ: 'hray', KeyV: 'vline', KeyC: 'crossline', KeyF: 'fibRetracement' };
   // Fibonacci / Gann levels and their default colours (TradingView palette, cycled for longer lists).
   const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618, 2.618];
@@ -261,6 +277,33 @@
   // 'stroke' (outline), 'fill' (solid), 'both' (translucent fill + outline), 'area' (fill only),
   // 'guide' (thin dashed), 'label' (text in the line colour), 'axis' / 'axistext' (price/time tag on
   // the axis, drawn outside the plot clip), 'info' / 'infotext' (info box).
+  // Pattern / wave labels: above a point that is higher than its neighbours on screen, below otherwise.
+  function isPeak(P, i) {
+    const nb = [P[i - 1], P[i + 1]].filter(Boolean);
+    return nb.length ? P[i].y <= nb.reduce((s, q) => s + q.y, 0) / nb.length : true;
+  }
+  const ptLabel = (P, i, s) => ['text', { x: r1(P[i].x), y: r1(P[i].y + (isPeak(P, i) ? -9 : 17)), 'text-anchor': 'middle' }, 'label', s];
+  const ratio = (num, den) => { const d = Math.abs(den); return d < 1e-9 ? '—' : (Math.abs(num) / d).toFixed(3); };
+  const midLabel = (a, b, s) => ['text', { x: r1((a.x + b.x) / 2), y: r1((a.y + b.y) / 2 - 4), 'text-anchor': 'middle' }, 'label', s];
+  const WAVE_NAMES = { elliottImpulse: ['0', '1', '2', '3', '4', '5'], elliottCorrection: ['0', 'A', 'B', 'C'], elliottTriangle: ['0', 'A', 'B', 'C', 'D', 'E'],
+    elliottDouble: ['0', 'W', 'X', 'Y'], elliottTriple: ['0', 'W', 'X', 'Y', 'X', 'Z'] };
+  const PATTERN_NAMES = { xabcd: ['X', 'A', 'B', 'C', 'D'], cypher: ['X', 'A', 'B', 'C', 'D'], abcd: ['A', 'B', 'C', 'D'], trianglePattern: ['A', 'B', 'C', 'D'],
+    headShoulders: ['', 'Left shoulder', '', 'Head', '', 'Right shoulder', ''], threeDrives: ['', 'Drive 1', 'A', 'Drive 2', 'B', 'Drive 3'] };
+
+  // Cycles across the visible plot (bounded so a far-off drawing never builds thousands of nodes).
+  function cycleXs(x0, step, box) {
+    const out = [], dx = Math.max(4, Math.abs(step)), end = Math.min(box.x1, x0 + 400 * dx);
+    for (let x = x0; x <= end; x += dx) out.push(x);
+    return out;
+  }
+  function sinePoints(a, b, box) {
+    const h = b.x - a.x; if (Math.abs(h) < 2) return [a, b];
+    const amp = (b.y - a.y) / 2, ym = (a.y + b.y) / 2, x1 = Math.min(box.x1, a.x + 4000), out = [];
+    const x0 = a.x - 3 * Math.floor((a.x - Math.max(box.x0, a.x - 4000)) / 3); // samples land on the clicked peak
+    for (let x = x0; x <= x1; x += 3) out.push({ x, y: ym - amp * Math.cos(Math.PI * (x - a.x) / h) });
+    return out;
+  }
+
   function geometry(tool, P, opt = {}) {
     const t = TOOL[tool]; if (!t || !P.length) return [];
     const box = opt.box || { x0: -1e4, y0: -1e4, x1: 1e4, y1: 1e4 };
@@ -445,6 +488,60 @@
         const { c1, c2 } = sCurve(P[0], P[1], P[2]);
         return [['path', { d: `M${r1(P[0].x)} ${r1(P[0].y)} C${r1(c1.x)} ${r1(c1.y)} ${r1(c2.x)} ${r1(c2.y)} ${r1(P[1].x)} ${r1(P[1].y)}` }, 'stroke']];
       }
+      case 'elliottImpulse': case 'elliottCorrection': case 'elliottTriangle': case 'elliottDouble': case 'elliottTriple': {
+        const names = WAVE_NAMES[tool];
+        return [line(P), ...P.map((_, i) => ['circle', { cx: r1(P[i].x), cy: r1(P[i].y), r: 2.5 }, 'fill']), ...P.map((_, i) => ptLabel(P, i, `(${names[i]})`))];
+      }
+      case 'xabcd': case 'cypher': case 'abcd': case 'trianglePattern': case 'headShoulders': case 'threeDrives': {
+        const names = PATTERN_NAMES[tool], out = [];
+        const dy = (i, j) => P[j].y - P[i].y;
+        if (tool === 'xabcd' || tool === 'cypher') {
+          if (P.length >= 3) out.push(['polygon', { points: pts(P.slice(0, 3)) }, 'area']);
+          if (P.length >= 5) out.push(['polygon', { points: pts(P.slice(2, 5)) }, 'area']);
+          out.push(line(P));
+          if (P.length >= 3) out.push(['line', seg(P[0], P[2]), 'guide'], midLabel(P[0], P[2], ratio(dy(1, 2), dy(0, 1))));
+          if (tool === 'xabcd') {
+            if (P.length >= 4) out.push(['line', seg(P[1], P[3]), 'guide'], midLabel(P[1], P[3], ratio(dy(2, 3), dy(1, 2))));
+            if (P.length >= 5) out.push(['line', seg(P[2], P[4]), 'guide'], midLabel(P[2], P[4], ratio(dy(3, 4), dy(2, 3))),
+              ['line', seg(P[0], P[4]), 'guide'], midLabel(P[0], P[4], ratio(dy(1, 4), dy(0, 1))));
+          } else {
+            if (P.length >= 4) out.push(['line', seg(P[1], P[3]), 'guide'], midLabel(P[1], P[3], ratio(dy(0, 3), dy(0, 1))));
+            if (P.length >= 5) out.push(['line', seg(P[0], P[4]), 'guide'], midLabel(P[0], P[4], ratio(dy(3, 4), dy(0, 3))));
+          }
+        } else if (tool === 'abcd') {
+          out.push(line(P));
+          if (P.length >= 3) out.push(['line', seg(P[0], P[2]), 'guide'], midLabel(P[0], P[2], ratio(dy(1, 2), dy(0, 1))));
+          if (P.length >= 4) out.push(['line', seg(P[1], P[3]), 'guide'], midLabel(P[1], P[3], ratio(dy(2, 3), dy(1, 2))));
+        } else if (tool === 'trianglePattern') {
+          if (P.length >= 4) {
+            const reach = P[3].x + (P[3].x - P[0].x) * 0.35;
+            const on = (a, b) => { const k = Math.abs(b.x - a.x) < 1e-9 ? 0 : (reach - a.x) / (b.x - a.x); return { x: reach, y: a.y + (b.y - a.y) * k }; };
+            const e1 = on(P[0], P[2]), e2 = on(P[1], P[3]);
+            out.push(['polygon', { points: pts([P[0], e1, e2, P[1]]) }, 'area'], ['line', seg(P[0], e1), 'guide'], ['line', seg(P[1], e2), 'guide']);
+          }
+          out.push(line(P));
+        } else if (tool === 'headShoulders') {
+          if (P.length >= 5) {
+            const a = P[2], b = P[4], k = x => (Math.abs(b.x - a.x) < 1e-9 ? a.y : a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x));
+            const xL = P[0].x, xR = (P[6] || P[4]).x;
+            out.push(['polygon', { points: pts([P[2], P[3], P[4]]) }, 'area']);
+            if (P.length >= 6) out.push(['polygon', { points: pts([{ x: P[1].x, y: k(P[1].x) }, P[1], P[2]]) }, 'area'], ['polygon', { points: pts([P[4], P[5], { x: P[5].x, y: k(P[5].x) }]) }, 'area']);
+            out.push(['line', seg({ x: xL, y: k(xL) }, { x: xR, y: k(xR) }), 'stroke']);
+          }
+          out.push(line(P));
+        } else {
+          out.push(line(P));
+          for (let i = 2; i < P.length; i++) out.push(midLabel(P[i - 1], P[i], ratio(dy(i - 1, i), dy(i - 2, i - 1))));
+        }
+        P.forEach((_, i) => { if (names[i]) out.push(ptLabel(P, i, names[i])); });
+        return out;
+      }
+      case 'cyclicLines': return cycleXs(P[0].x, P[1].x - P[0].x, box).map(x => ['line', seg({ x, y: box.y0 }, { x, y: box.y1 }), 'stroke']);
+      case 'timeCycles': {
+        const dx = Math.max(4, Math.abs(P[1].x - P[0].x)), rx = dx / 2, ry = Math.max(4, Math.abs(P[1].y - P[0].y)), y = P[0].y, up = P[1].y <= P[0].y ? 1 : 0;
+        return cycleXs(P[0].x, dx, box).map(x => ['path', { d: `M${r1(x)} ${r1(y)} A${r1(rx)} ${r1(ry)} 0 0 ${up} ${r1(x + dx)} ${r1(y)}` }, 'both']);
+      }
+      case 'sineLine': return [line(sinePoints(P[0], P[1], box))];
       default: return [];
     }
   }
@@ -498,6 +595,20 @@
     fibCircles: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3',
     fibSpiral: 'M12 12a1.5 1.5 0 0 1 1.5 1.5A3 3 0 0 1 10.5 16.5 4.5 4.5 0 0 1 6 12a6 6 0 0 1 6-6 7.5 7.5 0 0 1 7.5 7.5',
     fibSpeedArcs: 'M3 20h18M5 20a7 7 0 0 1 14 0M8 20a4 4 0 0 1 8 0M12 20 20 6',
+    xabcd: 'M3 18 7 6l4 8 4-10 6 12M3 18l8-4M7 6l8-2',
+    cypher: 'M3 19 7 8l4 6 5-11 5 13M3 19l8-5',
+    headShoulders: 'M2 18l3-6 3 3 4-11 4 11 3-3 3 6M5 15h14',
+    abcd: 'M4 18 9 6l5 8 6-10M4 18l10-4M9 6l11-2',
+    trianglePattern: 'M3 5l5 13 5-9 5 6M3 5l18 7M8 18l13-6',
+    threeDrives: 'M2 19l3-6 2 2 4-7 2 2 4-7 2 2 3-3',
+    elliottImpulse: 'M3 18l3-6 3 3 5-10 3 5 4-6M6 6.5h.01M21 3.5h.01',
+    elliottCorrection: 'M4 6l6 10 4-5 6 9M10 19h.01M14 7h.01M20 23h.01',
+    elliottTriangle: 'M3 4l4 15 4-11 4 8 3-5 3 3',
+    elliottDouble: 'M3 6l6 12 5-7 7 10',
+    elliottTriple: 'M2 5l4 12 3-6 4 9 3-5 3 6 3-4',
+    cyclicLines: 'M4 3v18M9 3v18M14 3v18M19 3v18M4 12h15',
+    timeCycles: 'M2 16a5 5 0 0 1 10 0M12 16a5 5 0 0 1 10 0M2 16h20',
+    sineLine: 'M2 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 4.5-3',
     fibWedge: 'M4 20 20 20M4 20 15 6M11 20a7 7 0 0 0-2.4-5.3M16 20a12 12 0 0 0-4-9',
     pitchfan: 'M4 20 20 4M4 20 21 9M4 20 9 3M4 20l17-2M4 20 14 4',
     gannBox: 'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16M15 4v16',
