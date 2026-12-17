@@ -2,3 +2,8 @@ allowBuilds:
   "@swc/core": true
   "@tailwindcss/oxide": true
   esbuild: true
+  # kokoro-js (ENZO's in-browser voice) pulls these in; the browser uses onnxruntime-web, so their Node install scripts
+  # (native binaries / image tools) are never needed. Denied explicitly: pnpm 12 fails a CI install on undecided builds.
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
