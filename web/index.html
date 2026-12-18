@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Old links from the retired vanilla app use hash routes (/#/overview): move to the React route before the app loads. -->
+    <script>if (/^#\/[\w-]/.test(location.hash)) history.replaceState(null, "", location.hash.slice(1));</script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/redline-mark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

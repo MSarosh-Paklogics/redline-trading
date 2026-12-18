@@ -1,6 +1,7 @@
 import { useEffect, useReducer, type ReactNode } from "react";
 import { CHART_DRAWN_EVENT } from "@/components/chart/CandleChart";
 import { WaveLayer } from "./WaveLayer";
+import { AbcLayer, AbcLegend, useAbcSetups } from "./AbcLayer";
 import { E26Layer } from "./Engine26Tool";
 import { PremarketFibLayer, PremarketFibNote, usePremarketFib } from "./PremarketFib";
 import { E18Card, E18Layer } from "./Engine18Map";
@@ -65,6 +66,7 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
   const data = useZoneData(true);
   const e18 = useE18Status();
   const pmf = usePremarketFib(symbol, window.redlineDrawHost?.tf() ?? "10m");
+  const abc = useAbcSetups(P.abc && isES, window.redlineDrawHost?.tf() ?? "10m");
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   // Pan / zoom / live ticks: redraw in the same frame as the candles.
   useEffect(() => {
@@ -129,11 +131,13 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
           {isES && <WaveLayer x0={x0} x1={x1} yBot={yBot} Y={Y} kToX={h.kToX} tf={h.tf()} bars={v.all} />}
           {P.pmFib && <PremarketFibLayer data={pmf.data} x0={x0} x1={x1} yBot={yBot} Y={Y} lo={min} hi={max} />}
           <E26Layer x0={x0} x1={x1} yBot={yBot} Y={Y} />
+          {P.abc && isES && abc.setups && <AbcLayer setups={abc.setups} bars={v.all} kToX={h.kToX} Y={Y} x0={x0} x1={x1} />}
           {P.e18 && isES && e18.status === "LIVE" && e18.snap && <E18Layer s={e18.snap} Y={Y} x0={x0} x1={x1} yBot={yBot} opts={{ profile: P.e18Profile, watched: P.e18Watched, zones: P.e18Zones, zonesAll: P.e18ZonesAll, finder: P.e2Finder, finderAll: P.e2FinderAll }} />}
         </g>
       </svg>
       {P.e18 && <E18Box status={e18.status} s={e18.snap} isES={isES} />}
       {P.e18 && isES && e18.status === "LIVE" && <E18Card />}
+      {P.abc && isES && <AbcLegend setups={abc.setups} tf={abc.tf} failed={abc.failed} />}
       {P.pmFib && <PremarketFibNote data={pmf.data} failed={pmf.isError && !pmf.data} symbol={symbol} lo={min} hi={max} />}
       {P.zones && !isES && <div className="ci-zone-note">Institutional zones are ES prices — open ES to see them</div>}
     </div>
