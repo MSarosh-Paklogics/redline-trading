@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { useSnapshotQuery } from "@/queries/market/useSnapshotQuery";
-import { DEFAULT_VISIBLE, DEGREES, FIB_COLOR, FIB_WIDTH, NODE_COLOR, candleIndex, degreeNodes, fibPacket, isResearch, validatedNodes, type Degree, type SubmicroChoice, type WaveNode } from "./engine22Waves";
+import { DEFAULT_VISIBLE, DEGREES, FIB_COLOR, FIB_WIDTH, NODE_COLOR, candleIndex, currentCardReaderLines, degreeNodes, fibPacket, withCurrentCardFibs, withCurrentCardNodes, isResearch, validatedNodes, type Degree, type SubmicroChoice, type WaveNode } from "./engine22Waves";
 
 /*
  * Engine 22 wave nodes + Fib extensions drawn on the chart overlay, laid out like Brian's OwnerWaveAnchorsOverlay /
@@ -57,8 +57,11 @@ export function useWaveSource(force = false) {
     const ws = o(o(o(q.data?.strategies)["intraday_scalp@10m"]).engine22WaveStrategy);
     return Object.keys(ws).length ? ws : null;
   }, [q.data]);
-  const fib = useMemo(() => (strategy ? fibPacket(strategy, p.submicro) : null), [strategy, p.submicro]);
-  return { strategy, packet: strategy?.workingWaveNodes ?? null, fib, loading: q.isLoading, failed: q.isError && !q.data };
+  // Micro / Submicro: only the current Engine 22 strategy cards (Brian #370, owner 12/22).
+  const fib = useMemo(() => (strategy ? withCurrentCardFibs(fibPacket(strategy, p.submicro), strategy.currentCardChart) : null), [strategy, p.submicro]);
+  const packet = useMemo(() => (strategy ? withCurrentCardNodes(strategy.workingWaveNodes, strategy.currentCardChart) : null), [strategy]);
+  const readerLines = useMemo(() => (strategy ? currentCardReaderLines(strategy.currentCardChart) : {}), [strategy]);
+  return { strategy, packet, fib, readerLines, loading: q.isLoading, failed: q.isError && !q.data };
 }
 
 export interface DegreeStatus { published: boolean; total: number; mapped: number; within: number; outside: number; unavailable: number }

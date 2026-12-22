@@ -56,6 +56,13 @@ function WaveMenu() {
           <p key={d}><b>{DEGREE_LABEL[d]}:</b> {s.published ? `${s.mapped}/${s.total} source nodes match loaded ${tfKey(tf)} candles · price/candle: ${s.within} within · ${s.outside} outside · ${s.unavailable} OHLC unavailable${s.total > s.mapped ? ` · ${s.total - s.mapped} not on loaded candles` : ""}` : "not published"}</p>
         ))}
       </div>
+      {Object.keys(src.readerLines).length ? (
+        <div className="ci-wstat">
+          <p><b>Node Reader (current strategy cards):</b></p>
+          {Object.entries(src.readerLines).map(([d, line]) => <p key={d} className={/ — /.test(line) && /off by/.test(line) ? "warn" : ""}>{line}</p>)}
+          <p>Flag only: dots stay at the owner&apos;s price. Micro and Submicro draw only the current Engine 22 strategy card.</p>
+        </div>
+      ) : null}
       <p className="ci-note">Degree counts come from the current Engine 22 Strategies feed. Zero-node degrees remain empty; old spreadsheet anchors are never substituted. Research display only · Engine 22 is the wave authority.</p>
     </section>
   );
@@ -140,6 +147,28 @@ const TV_CARDS: [string, string, string][] = [
   ["structure", "Engine 22 · Micro wave count", "Where are we on the Micro chart?"],
   ["marketContext", "Market context · Engines 25 / 29 + ES Master", "Is the bigger picture helping?"],
 ];
+/* Brian's TraderViewPage cardTitle(): the title names the engine version that drives Engine 6. */
+function cardTitle(key: string, title: string, s: Obj): string {
+  if (key === "reaction" && s.engine3Version === "next") return "Engine 3 (new, live) · Who is winning the midline";
+  if (key === "reaction" && s.engine3Version === "v7") return "Engine 3 v7 (live) · Price reaction";
+  if (key === "participation" && s.engine4Version === "v8") return "Engine 4 v8 (live) · Volume";
+  if (key === "permission" && s.gate) return s.sourceEngine === "Engine 6" ? "Engine 6 · Permission" : s.sourceEngine === "Engine 6 v2" ? "Engine 6 v2 · Permission" : "Engine 6 · Permission (v7 gate)";
+  return title;
+}
+/* Engine 3 v8 / Engine 4 v8 cage (Brian's TraderCage): the hard locks, ✓ / ✗ / ½ and which side each one blocks. */
+function Cage({ rows, title }: { rows: Obj[]; title?: unknown }) {
+  return (
+    <div className="tvp-cage">
+      <small>{String(title || "The cage (hard locks)")}</small>
+      {rows.map((r, i) => (
+        <div key={`${String(r.lock)}-${i}`} className="tvp-cage-row">
+          <i className={r.mark === "\u2713" ? "ok" : r.mark === "\u2717" ? "bad" : "half"}>{String(r.mark ?? "")}</i>
+          <span>{String(r.lock ?? "")}</span><em>{String(r.blocks ?? "")}</em>
+        </div>
+      ))}
+    </div>
+  );
+}
 const PIPE_NAMES: Record<string, string> = { location: "Location", reaction: "Reaction", participation: "Volume", permission: "Permission" };
 const TF_ORDER: [string, string][] = [["10m", "10m"], ["30m", "30m"], ["1h", "1H"], ["4h", "4H"], ["1d", "Daily"], ["eod", "EOD"]];
 const STATUS = ["READY", "WAITING", "BLOCKED", "INFO", "UNAVAILABLE"];
@@ -153,10 +182,10 @@ const hum = (v: unknown): string => {
 const price = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
 const azTime = (t: unknown) => { const d = t ? new Date(String(t)) : null; return d && !isNaN(d.getTime()) ? `${d.toLocaleTimeString("en-US", { timeZone: "America/Phoenix" })} AZ` : "—"; };
 const Chip = ({ st, text }: { st: unknown; text?: string }) => { const up = String(st || "").toUpperCase(), cls = STATUS.includes(up) || ["LIVE", "STALE", "SAMPLE"].includes(up) ? up : "UNAVAILABLE"; return <span className={`tvp-chip tvp-${cls}`}>{text || cls}</span>; };
-function KvTag({ label, value }: { label: unknown; value: unknown }) {
+function KvTag({ label, value, wide = false }: { label: unknown; value: unknown; wide?: boolean }) {
   const raw = String(label ?? "");
   const tag = /\(shadow\)/i.test(raw) ? <span className="tvp-tag shadow">Shadow</span> : /\(research\)/i.test(raw) ? <span className="tvp-tag research">Research</span> : /\(diagnostic\)/i.test(raw) ? <span className="tvp-tag diag">Diagnostic</span> : null;
-  return <div className={`tvp-kv${/\(research\)/i.test(raw) ? " research" : ""}`}><small>{raw.replace(/\s*\((shadow|research|diagnostic)\)\s*/i, " ").trim()}{tag}</small><b>{hum(value)}</b></div>;
+  return <div className={`tvp-kv${/\(research\)/i.test(raw) ? " research" : ""}${wide ? " wide" : ""}`}><small>{raw.replace(/\s*\((shadow|research|diagnostic)\)\s*/i, " ").trim()}{tag}</small><b>{hum(value)}</b></div>;
 }
 function Rows({ obj, skip = [] }: { obj: unknown; skip?: string[] }) {
   const out: ReactNode[] = [];
@@ -251,7 +280,7 @@ export function TraderView({ frame }: { frame: RefObject<HTMLElement | null> }) 
         </section>
         <div className="tvp-row2">
           <section className="tvp-box"><small>RIGHT NOW</small><p className="tvp-text big">{String(o(data.rightNow).plainEnglish || "No summary available.")}</p></section>
-          <section className="tvp-box"><small>WHAT TURNS THIS INTO A TRADE</small><ol className="tvp-check">{arr(data.checklist).map(o).map((c, i) => <li key={i} className={c.done ? "done" : ""}><i>{c.done ? "✓" : String(c.step ?? "")}</i><span>{String(c.label ?? "")}</span>{c.source ? <em>{String(c.source)}</em> : null}</li>)}</ol></section>
+          <section className="tvp-box"><small>{String(data.checklistTitle || "What turns this into a trade").toUpperCase()}</small><ol className="tvp-check">{arr(data.checklist).map(o).map((c, i) => <li key={i} className={c.done ? "done" : ""}><i>{c.done ? "✓" : String(c.step ?? "")}</i><span>{String(c.label ?? "")}</span>{c.source ? <em>{String(c.source)}</em> : null}</li>)}</ol></section>
         </div>
         <ol className="tvp-pipe">{arr(data.pipeline).map(o).map((pp, i) => <li key={i}><i>{i + 1}</i><div><small>{String(pp.sourceEngine ?? "")}</small><b>{PIPE_NAMES[String(pp.key)] || hum(pp.key)}</b></div><Chip st={pp.status} /></li>)}</ol>
         <div className="tvp-cards">
@@ -260,9 +289,10 @@ export function TraderView({ frame }: { frame: RefObject<HTMLElement | null> }) 
             if (!s2) return <article key={key} className="tvp-card"><header><div><small>{title}</small><p>{question}</p></div><Chip st="UNAVAILABLE" /></header><p className="tvp-muted">Not in this reading.</p></article>;
             return (
               <article key={key} className="tvp-card">
-                <header><div><small>{title}</small><p>{question}</p></div><Chip st={s2.status} /></header>
+                <header><div><small>{cardTitle(key, title, s2)}</small><p>{question}</p></div><Chip st={s2.status} />{s2.chipText ? <em className="tvp-chiptext">{String(s2.chipText)}</em> : null}</header>
                 <h5>{String(s2.label || "—")}</h5><p className="tvp-text">{String(s2.plainEnglish || "")}</p>
-                {arr(s2.facts).length ? <div className="tvp-facts">{arr(s2.facts).map(o).map((f, i) => <KvTag key={i} label={f.label} value={f.value} />)}</div> : null}
+                {arr(s2.facts).length ? <div className="tvp-facts">{arr(s2.facts).map(o).map((f, i) => <KvTag key={i} label={f.label} value={f.value} wide={f.wide === true || String(f.value ?? "").length > 90} />)}</div> : null}
+                {arr(s2.cage).length ? <Cage rows={arr(s2.cage).map(o)} title={s2.cageTitle} /> : null}
                 <Extras k={key} sec={s2} />
                 {s2.waitingFor ? <p className="tvp-wait"><b>Waiting for:</b> {String(s2.waitingFor)}</p> : null}
                 <button type="button" className="tvp-btn" onClick={() => toggleCard(key)}>{isOpen ? "Hide details" : "Show details"}</button>

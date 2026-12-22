@@ -150,3 +150,119 @@ export function candleIndex(node: WaveNode, tf: string, times: number[]): number
   }
   return match >= 0 && target < times[match]! + dur ? match : -1;
 }
+
+/* ------------------------------------------------------------------ current strategy cards (owner 12/22) */
+/*
+ * Port of Brian's engine22CurrentCardChart.js (#370, backend #1048): for Micro and Submicro the chart draws ONLY the
+ * current Engine 22 strategy card, from engine22WaveStrategy.currentCardChart: its wave points (labelled in the degree's
+ * own notation with the owner's price) and exactly its levels as the Fib lines. No current card = nothing drawn for that
+ * degree (never the November workingWaveNodes models). The card prices are already in the bar contract. The Node Reader
+ * status is a flag only: a point always stays at the owner's price.
+ */
+export const CURRENT_CARD_CHART_SCHEMA = "engine22.currentCardChart.v1";
+export const CURRENT_CARD_DEGREES: Degree[] = ["micro", "submicro"];
+const esTickCard = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && Math.abs(v * 4 - Math.round(v * 4)) < 1e-8;
+
+export function validCurrentCardChart(p: unknown): boolean {
+  const c = o(p);
+  return c.schema === CURRENT_CARD_CHART_SCHEMA && c.authority === "ENGINE22" && c.available === true && c.symbol === "ES" && c.readOnly === true &&
+    c.noExecution === true && c.displayOnly === true && typeof c.fingerprint === "string" && !!c.fingerprint && Object.keys(o(c.degrees)).length > 0;
+}
+function liveCard(p: unknown, degree: Degree): Obj | null {
+  if (!validCurrentCardChart(p)) return null;
+  const s = o(o(o(p).degrees)[degree]);
+  return s.degree === degree && s.state === "CURRENT_CARD" ? s : null;
+}
+
+// Brian's waveNodePresentation.shortWaveLabel notation (without the degree name, which the layer adds).
+const CIRCLED = ["⓪", "①", "②", "③", "④", "⑤"], ROMAN = ["(0)", "(i)", "(ii)", "(iii)", "(iv)", "(v)"];
+const NOTATION: Record<Degree, (n: number) => string> = {
+  primary: (n) => CIRCLED[n]!, micro: (n) => CIRCLED[n]!, intermediate: (n) => `(${n})`, submicro: (n) => `(${n})`,
+  minor: (n) => String(n), minute: (n) => ROMAN[n]!, subminute: (n) => `W${n}`,
+};
+const ROMAN_INDEX: Record<string, number> = { "0": 0, i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+function waveNumberOf(t: string): { n: number; at: number; len: number } | null {
+  const c = CIRCLED.findIndex((ch) => t.includes(ch));
+  if (c >= 0) return { n: c, at: t.indexOf(CIRCLED[c]!), len: 1 };
+  const r = /\((0|i{1,3}|iv|v)\)/i.exec(t);
+  if (r) return { n: ROMAN_INDEX[r[1]!.toLowerCase()]!, at: r.index, len: r[0].length };
+  const p = /\(([0-5])\)/.exec(t);
+  if (p) return { n: Number(p[1]), at: p.index, len: p[0].length };
+  const w = /\bW([1-5])\b/i.exec(t);
+  if (w) return { n: Number(w[1]), at: w.index, len: w[0].length };
+  const d = /^\s*([1-5])\b/.exec(t);
+  return d ? { n: Number(d[1]), at: d.index, len: d[0].length } : null;
+}
+/** "5 end" → "(5)", "1 start" → "(0)", "A start" → "A start", "A low so far" → "A so far" (Brian currentCardNodeText). */
+export function cardWaveLabel(degree: Degree, raw: string): string {
+  const text = raw.split("=")[0]!.trim();
+  let t: string;
+  const leg = /^([A-E])\b/.exec(text);
+  if (leg) t = leg[1]!;
+  else {
+    const w = waveNumberOf(text);
+    if (!w) t = text;
+    else {
+      const after = text.slice(w.at + w.len), start = /\bstart\b/i.test(after) && !/\bW1 start\b/i.test(text), sub = /^\s+([A-E])\b/.exec(after);
+      t = `${NOTATION[degree](start ? 0 : w.n)}${sub ? ` ${sub[1]}` : ""}`;
+    }
+  }
+  if (/^[A-E] start$/.test(raw)) t += " start";
+  if (/so far$/.test(raw)) t += " so far";
+  return t;
+}
+
+/** workingWaveNodes-shaped packet: Micro / Submicro come only from the current card (nothing if there is none). */
+export function withCurrentCardNodes(workingWaveNodes: unknown, currentCardChart: unknown): unknown {
+  const base = o(workingWaveNodes).schema === "engine22.workingWaveNodes.v1" ? o(workingWaveNodes) : null;
+  const ok = validCurrentCardChart(currentCardChart);
+  if (!base && !ok) return workingWaveNodes ?? null;
+  const degrees: Obj = { ...o(base?.degrees) };
+  for (const degree of CURRENT_CARD_DEGREES) {
+    const live = ok ? liveCard(currentCardChart, degree) : null;
+    const nodes = arr(live?.nodes).map(o).filter((n) => esTickCard(n.price) && typeof n.marketAtUtc === "string").map((n) => ({
+      nodeId: String(n.nodeId), degree, label: cardWaveLabel(degree, String(n.label ?? "")), price: n.price, marketAtUtc: n.marketAtUtc,
+      sourcePath: `currentWavelength.ownerNov29LowerDegree.${degree}`, modelVersion: `${CURRENT_CARD_CHART_SCHEMA}.${String(o(live?.card).stage ?? "")}`,
+      sourceRevision: `${String(n.nodeId)}:${String(o(n.reader).status ?? "")}`, approvalStatus: "RESEARCH", selectedForResearchDisplay: true,
+      priceBasisStatus: "CURRENT_CARD", presentationAllowed: true, plotAllowed: false, noExecution: true, waveCompletionConfirmed: false,
+    }));
+    degrees[degree] = { degree, available: nodes.length > 0, nodes, nodeCount: nodes.length, models: [], coverageStatus: live ? "CURRENT_CARD" : "NO_CURRENT_CARD" };
+  }
+  return {
+    ...(base ?? {}), schema: "engine22.workingWaveNodes.v1", authority: "ENGINE22", available: true, symbol: "ES", readOnly: true, noExecution: true,
+    ownerCountPromotion: false, fingerprint: `${String(base?.fingerprint ?? "none")}|${ok ? String(o(currentCardChart).fingerprint) : "no-current-cards"}`, degrees,
+  };
+}
+
+/** Fib lines for Micro / Submicro = exactly the current card's levels (the 1.000 hard limit in red). */
+export function withCurrentCardFibs(fib: Record<Degree, FibDegree>, currentCardChart: unknown): Record<Degree, FibDegree> {
+  const out = { ...fib };
+  for (const degree of CURRENT_CARD_DEGREES) {
+    const live = liveCard(currentCardChart, degree);
+    const levels: FibLevel[] = arr(live?.levels).map(o).filter((l) => esTickCard(l.price)).map((l) => ({
+      ratio: String(l.label ?? l.ratio ?? l.key), price: l.price as number, status: l.status === "TOUCHED" ? "TOUCHED" : "WATCH",
+      ...(l.isHardLimit ? { color: "#ef4444" } : {}),
+    }));
+    out[degree] = { available: levels.length > 0, label: live ? (o(live.card).levelsLabel as string | null) ?? null : null, levels };
+  }
+  return out;
+}
+
+/** Brian's Node Reader panel line per degree (the backend's 10m check). Flag only. */
+export function currentCardReaderLines(currentCardChart: unknown): Partial<Record<Degree, string>> {
+  const out: Partial<Record<Degree, string>> = {};
+  if (!validCurrentCardChart(currentCardChart)) return out;
+  for (const degree of CURRENT_CARD_DEGREES) {
+    const name = DEGREE_LABEL[degree], s = o(o(o(currentCardChart).degrees)[degree]);
+    if (s.degree !== degree) { out[degree] = `${name}: Engine 22 current card unavailable — nothing drawn`; continue; }
+    if (s.state !== "CURRENT_CARD") { out[degree] = `${name}: no current card — nothing drawn`; continue; }
+    const nodes = arr(s.nodes).map(o), status = (n: Obj) => String(o(n.reader).status ?? "NO_BAR");
+    const checked = nodes.filter((n) => status(n) !== "NO_BAR"), offs = checked.filter((n) => status(n) === "OFF_CANDLE");
+    const noBar = nodes.length - checked.length, tail = noBar ? ` · ${noBar} not checked (no closed 10m bar)` : "";
+    if (!nodes.length) out[degree] = `${name}: no nodes on the current card`;
+    else if (!checked.length) out[degree] = `${name}: ${noBar}/${nodes.length} not checked (no closed 10m bar)`;
+    else if (!offs.length) out[degree] = `${name} ${checked.length}/${checked.length} on candle ✓${tail}`;
+    else out[degree] = `${name} ${checked.length - offs.length}/${checked.length} on candle — ${offs.map((n) => `${String(n.label)} ${Number(n.price).toFixed(2)} ${String(o(n.reader).text ?? "off candle")}`).join("; ")}${tail}`;
+  }
+  return out;
+}

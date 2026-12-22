@@ -2,6 +2,14 @@
 
 Updated: 2026-12-10 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
+## sarosh_staging (2026-12-22): Engine 22 current cards on the chart, Trader View v8 cage
+
+Branch `sarosh_staging`, not pushed. Mirrors of Brian's Frye-Dashboard `368155f2` (#370, backend #1048) and his Trader View cards (#357/#358/#359):
+- Chart: Micro and Submicro wave points and Fib lines come only from `engine22WaveStrategy.currentCardChart` (the current strategy card; no card = nothing drawn), labelled in the degree's notation with the owner's price; Node Reader line (backend 10m check, flag only) in the Indicators menu. `engine22Waves.ts`, `WaveLayer.tsx`, `Panels.tsx`.
+- Trader View: Engine 3 / Engine 4 v8 cage rows, version-aware card titles, chip text, wide facts, checklist title from the response. `Panels.tsx`, `chart-tools.css`.
+- Checked live in the dev preview (Submicro (0)–(5), A so far; Micro A start; cage 9 + 4 rows). npm test 42/42, check pass, typecheck pass, lint 0 errors / 33 warnings, build pass.
+- Not mirrored: Ironbeam order ticket changes (signal-only rule), BACKTEST tab and SMI pane (new functionality, needs approval), the landing "Stop 0.25% past the zone" copy (owner to decide; rule is now 11 pts past the far edge).
+
 ## Current milestone (2026-12-10): first persistent accounts, localhost configuration finalized
 
 Branch `feat/customer-auth`. Frontend change in this commit: `web/vite.config.ts` reads `VITE_REDLINE_API_URL` from `web/.env.persistent-dev.local` (Vite's own loader) with an explicit process value taking precedence; `web/.env.example` documents the three public names (`VITE_REDLINE_API_URL`, `VITE_FRYE_API_URL`, `VITE_STREAM_BASE`). Public names unchanged; the ignored `web/.env.persistent-dev.local` is never staged. Run from `web/`: `pnpm dev --mode persistent-dev`.
