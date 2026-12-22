@@ -9,6 +9,7 @@ import { useEngineRead } from "@/services/market/engineRead";
 import Hero from "@/components/overview/Hero";
 import MarketPulse from "@/components/overview/MarketPulse";
 import { TrendSection } from "@/components/xray/Engine25";
+import IndexAlignment from "@/components/xray/IndexAlignment";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/shared/constants/routes";
 import "@/styles/legacy-sections.css";
@@ -44,6 +45,8 @@ export default function CommandCenterPage() {
             <>
               <div className="race-section-label"><span>COCKPIT CLUSTER · ES</span><small>LIVE INSTRUMENTS · SIGNALS ONLY</small></div>
               <Cluster x={x} cm={engine.model} live={live} />
+              <div className="race-section-label"><span>INDEX ALIGNMENT · ENGINE 21</span><small>ES · SPY · QQQ · IWM · DIA · NVDA · MDY · VIX · 10M + 30M</small></div>
+              <IndexAlignment />
               <div className="race-section-label"><span>COMMAND SCREEN · NAV</span><small>ROUTE · PERMISSION · HEALTH · PARTICIPATION · EVIDENCE · DISTRIBUTION · INDEX</small></div>
               <CommandScreen x={x} cm={engine.model} live={live} />
             </>
