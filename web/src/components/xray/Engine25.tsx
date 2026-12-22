@@ -1,3 +1,4 @@
+import IndexAlignment from "./IndexAlignment";
 import SectorsV2, { useSectorsV2Ok } from "./SectorsV2";
 import { Fragment, useState } from "react";
 import { LPanel } from "@/components/redline/LegacyParts";
@@ -272,6 +273,7 @@ export default function Engine25({ x }: { x: Obj }) {
         <MeterStrip title="ES FUTURES METER" lights={meter.lights ? { "10m": lights["10m"], "30m": lights["30m"], "1h": lights["1h"], "4h": lights["4h"], eod: lights["1d"] } : null} master={master} />
         <MeterStrip title="SPY MARKET METER" lights={spy.lights ? o(spy.lights) : null} master={spy.master} />
       </div>
+      <IndexAlignment />
 
       <LPanel title={`Market participation — ${hb.scanned == null ? "UNAVAILABLE" : f(hb.scanned)} stocks`} action={<Btn label="Open all 11 sectors" action="sectors" />}>
         <Body><Participation x={x} /></Body>

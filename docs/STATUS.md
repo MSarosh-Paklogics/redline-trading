@@ -2,6 +2,10 @@
 
 Updated: 2026-12-10 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
+## sarosh_staging (2026-12-23): Engine 21 index alignment on Market X-Ray
+
+Mirror of Brian's `IndexAlignmentStrip.jsx` (Frye-Dashboard 7399f204, backend #1055): `GET /api/v1/engine21-alignment/v1` every 30 s, 8 symbols with price and change since open (VIX colour inverted), 10m / 30m lights (own trend arrow, market side, aligned / not, "N OF M side"), OLD READING after the frame ages out. Display only, no values calculated. `components/xray/IndexAlignment.tsx` + css, placed under the market meters in `Engine25.tsx`. Checked live in the dev preview; npm test 42/42, typecheck, lint 0 errors, build pass.
+
 ## sarosh_staging (2026-12-22): Engine 22 current cards on the chart, Trader View v8 cage
 
 Branch `sarosh_staging`, not pushed. Mirrors of Brian's Frye-Dashboard `368155f2` (#370, backend #1048) and his Trader View cards (#357/#358/#359):

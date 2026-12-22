@@ -1,0 +1,27 @@
+/* Engine 21 index alignment (mirrors Brian's IndexAlignmentStrip.jsx sizes and colours). */
+.ia { border: 1px solid rgba(148,163,184,.25); border-radius: 12px; background: rgba(2,6,23,.45); padding: 12px 16px; margin: 10px 0 14px; color: #e5e7eb; }
+.ia > header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.ia > header b { color: #f8fafc; font-size: 13px; font-weight: 900; letter-spacing: .04em; }
+.ia > header small, .ia-muted { color: #64748b; font-size: 11px; }
+.ia-grid { overflow-x: auto; }
+.ia-row { display: flex; align-items: flex-start; margin-top: 10px; min-width: max-content; }
+.ia-row:first-child { margin-top: 0; }
+.ia-head { flex: 0 0 104px; width: 104px; align-self: center; display: grid; }
+.ia-head b { font-size: 16px; font-weight: 900; color: #f8fafc; }
+.ia-row:first-child .ia-head b { font-size: 13px; color: #e5e7eb; }
+.ia-head span { font-size: 13px; font-weight: 900; }
+.ia-head small { font-size: 11px; color: #64748b; }
+.ia-cell { flex: 0 0 90px; width: 90px; text-align: center; display: grid; justify-items: center; white-space: nowrap; }
+.ia-cell > b { font-size: 13px; font-weight: 900; color: #e5e7eb; }
+.ia-cell > strong { font-size: 16px; font-weight: 900; color: #f8fafc; }
+.ia-cell > span { font-size: 12.5px; font-weight: 800; }
+.ia .up, .ia .bull { color: #22c55e; } .ia .down, .ia .bear { color: #ef4444; } .ia .neutral { color: #fbbf24; } .ia .flat, .ia .dim { color: #64748b; }
+.ia-cell > strong.dim { color: #64748b; }
+.ia-light { width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 3px solid #0c1320; margin-top: 3px; display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-weight: 900; font-size: 18px; color: #0b1220; background: #334155; box-shadow: 0 0 12px rgba(51,65,85,.35); }
+.ia-light.bull { background: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,.45); color: #0b1220; }
+.ia-light.bear { background: #ef4444; box-shadow: 0 0 12px rgba(239,68,68,.45); color: #0b1220; }
+.ia-light.neutral { background: #fbbf24; box-shadow: 0 0 12px rgba(251,191,36,.45); color: #0b1220; }
+.ia-light.notal { outline: 3px dashed #fbbf24; }
+.ia-cell > small { font-size: 11px; font-weight: 900; margin-top: 5px; }
+.ia-cell > small.al { color: #e5e7eb; } .ia-cell > small.notal { color: #fbbf24; }
