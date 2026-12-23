@@ -2,6 +2,14 @@
 
 Updated: 2026-12-10 | Owner: Sohaib | Workstream: RL-013 / FE-AUTH-01
 
+## sarosh_staging (2026-12-23): ES Master line and Engine 29 chart indicator
+
+Mirrors of Brian's Indicators menu (Frye-Dashboard 7399f204), both off by default, ES only, display / evidence only:
+- ES Master line (#313): 20 EMA coloured by the band the backend sends with each reading (`GET /api/v1/futures/es-master-history`), badge with the latest score; hides the plain EMA 20 while on. `EsMasterLine.tsx`.
+- Engine 29 Active Move v3 strip + old strip, BT / ST traps, squeezes, optional rejections, 1m to 1h (`GET /api/v1/engine29/chart-events`). `Engine29Chart.tsx`, placement rules copied unchanged in `services/market/mirror/engine29ChartIndicator.js`.
+- Removed the stale Engine 26 "NEXT" row; the trade geometry tool was already there. Engine 25 Volume Turn not added: Brian keeps it behind a preview flag.
+- npm test 42/42, check, typecheck, lint 0 errors, build pass; checked live in the dev preview.
+
 ## sarosh_staging (2026-12-23): Engine 21 index alignment on Market X-Ray
 
 Mirror of Brian's `IndexAlignmentStrip.jsx` (Frye-Dashboard 7399f204, backend #1055): `GET /api/v1/engine21-alignment/v1` every 30 s, 8 symbols with price and change since open (VIX colour inverted), 10m / 30m lights (own trend arrow, market side, aligned / not, "N OF M side"), OLD READING after the frame ages out. Display only, no values calculated. `components/xray/IndexAlignment.tsx` + css, placed under the market meters in `Engine25.tsx` and under the cockpit cluster in the command center (`CommandCenterPage.tsx`). Checked live in the dev preview; npm test 42/42, typecheck, lint 0 errors, build pass.

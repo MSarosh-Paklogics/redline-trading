@@ -577,3 +577,11 @@
 .tvp-cage-row i{width:16px;text-align:center;font-style:normal;font-weight:700;color:#eab308}
 .tvp-cage-row i.ok{color:#22c55e}.tvp-cage-row i.bad{color:#ef4444}
 .tvp-cage-row span{flex:1;min-width:0}.tvp-cage-row em{font-style:normal;color:#94a3b8;font-size:11.5px;white-space:nowrap}
+/* ES Master line badge + Engine 29 chart indicator (Brian's EsMasterLineOverlay / Engine29ChartIndicatorOverlay) */
+.ci-esm-badge{position:absolute;left:10px;top:10px;z-index:3;display:flex;gap:8px;align-items:center;padding:5px 9px;border:1px solid #94a3b859;border-radius:8px;background:rgba(7,10,18,.82);color:#e5e7eb;font:11px Inter,Arial,sans-serif;white-space:nowrap}
+.ci-esm-badge.low{top:140px}.ci-esm-badge strong{font-size:16px;font-weight:900}.ci-esm-badge span{color:#94a3b8}
+.ci-e29 text{font:700 10px Inter,Arial,sans-serif}
+.ci-e29-legend{position:absolute;left:10px;bottom:84px;z-index:3;max-width:360px;padding:5px 8px;border:1px solid #94a3b859;border-radius:8px;background:rgba(7,10,18,.85);color:#e5e7eb;font:11px/1.45 Inter,Arial,sans-serif}
+.ci-e29-legend em{font-style:normal;color:#94a3b8}.ci-e29-legend strong{color:#fbbf24;font-weight:600}
+.ci-e29-legend i{display:inline-block;width:10px;height:6px;margin-right:3px;vertical-align:middle}
+.ci-e29-legend label{display:flex;align-items:center;gap:5px;color:#cbd5e1;cursor:pointer;pointer-events:auto}

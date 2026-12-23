@@ -17,7 +17,6 @@ function Row({ k, label, sub, parent, dot }: { k: PrefKey; label: string; sub?: 
     </label>
   );
 }
-const Next = ({ label }: { label: string }) => <label className="ci-row off"><input type="checkbox" disabled /><span>{label}</span><em>NEXT</em></label>;
 
 /** Brian's "Engine 2 — Elliott Wave Nodes" block: nodes and Engine 22 Fib extensions per degree, with appearance and status. */
 function WaveMenu() {
@@ -123,10 +122,10 @@ export function IndicatorsMenu({ anchor, volume, setVolume }: { anchor: RefObjec
         </section>
         <section><h4>Premarket Fibs</h4><Row k="pmFib" label="Premarket Fibs (raw E16)" dot="#60a5fa" /><p className="ci-note">Engine 16 morning Fib for this symbol and timeframe: primary (blue) and secondary (amber) pullback zones, 38.2 / 50 / 61.8 / 78.6 and the A / B anchors. Raw reference layer, not the decision layer.</p></section>
         <section><h4>Strategies — ABC Detector</h4><Row k="abc" label="ABC Detector (0 / A / B / C on the candles)" dot="#26a69a" /><p className="ci-note">Brian&apos;s ABC detector on ES 10m (5m on 1m/5m charts): letter tags 0 A B C (a finished C shows its price, C? is still forming), the 18-pt ABCs since 12/16 and the newest 5-pt one, with 50% of C and Inv of C lines while a setup is open. Green = bullish setup, red = bearish. ES charts only · evidence, never a trade signal or permission.</p></section>
-        <section><h4>Engine 26 — Trade Geometry</h4><Next label="Trade Geometry Tool" /></section>
+        <section><h4>ES Master</h4><Row k="esMaster" label="ES Master line (red / yellow / green)" dot="#22c55e" /><p className="ci-note">20 EMA over the candles, coloured by the ES Master reading: red under 50, yellow 50–62, green 62+. Replaces the plain EMA 20 while on. ES charts only · display only.</p></section>
         <section><h4>Engine 25 — Market Health</h4><Row k="e25Composite" label="Composite Overlay" dot="#f59e0b" /><Row k="e25Timeline" label="Market Health Timeline" /><p className="ci-note">Composite: the 6-month 0–100 market health line along the bottom of the chart (dashed A+ line at 55). Timeline: Brian&apos;s Engine 25 panel — live read, interpretation, internals, intraday macro, credit, sector breadth, zone context, jump alert. Drag it, resize it, minimise it. ES charts only · evidence, never permission.</p></section>
-        <section><h4>Engine 26 — Trade Tool</h4><Row k="e26Tool" label="Trade geometry tool (entry / stop / P1 / P2 / runner)" dot="#3b82f6" /><p className="ci-note">Brian&apos;s Engine 26 trade tool as a calculator: risk, R/R per target and the risk/reward shading on the chart. Geometry only — no order or paper-trade button (Redline is signal-only); Engine 6 is the final permission.</p></section>
-        <section><h4>Engine 29 — Cross-Market Stress</h4><Row k="e29Panel" label="Cross-Market Stress Window" /><p className="ci-note">Brian&apos;s Engine 29 window: bigger picture, 1H / 30m shift, ES parent move, MOVE v2, under the hood, 30m pressure. ES charts only · context, never permission.</p></section>
+        <section><h4>Engine 26 — Trade Geometry</h4><Row k="e26Tool" label="Trade Geometry Tool (entry / stop / P1 / P2 / runner)" dot="#3b82f6" /><p className="ci-note">Brian&apos;s Engine 26 trade tool as a calculator: risk, R/R per target and the risk/reward shading on the chart. Geometry only — no order or paper-trade button (Redline is signal-only); Engine 6 is the final permission.</p></section>
+        <section><h4>Engine 29 — Cross-Market Stress</h4><Row k="e29Panel" label="Cross-Market Stress Window" /><Row k="e29Chart" label="Active Move strip, traps & squeezes (on the candles)" dot="#facc15" /><p className="ci-note">Brian&apos;s Engine 29 window: bigger picture, 1H / 30m shift, ES parent move, MOVE v2, under the hood, 30m pressure. On the candles (ES 1m–1h): bottom strip = Active Move v3 (green up, red down, yellow negotiating / fading / failed), BT / ST trap levels and SQ squeezes. ES charts only · evidence, never permission.</p></section>
         <div className="ci-foot"><button type="button" className="btn small" onClick={reset}>Reset to defaults</button></div>
       </div>
     </div>

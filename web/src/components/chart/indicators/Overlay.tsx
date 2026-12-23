@@ -3,6 +3,8 @@ import { CHART_DRAWN_EVENT } from "@/components/chart/CandleChart";
 import { WaveLayer } from "./WaveLayer";
 import { AbcLayer, AbcLegend, useAbcSetups } from "./AbcLayer";
 import { E26Layer } from "./Engine26Tool";
+import { Engine29ChartLayer, Engine29ChartLegend, e29ChartTf, useEngine29Chart } from "./Engine29Chart";
+import { EsMasterBadge, EsMasterLayer, useEsMaster } from "./EsMasterLine";
 import { PremarketFibLayer, PremarketFibNote, usePremarketFib } from "./PremarketFib";
 import { E18Card, E18Layer } from "./Engine18Map";
 import { EMA_COL, useEngine18, useIndicators, useZoneData } from "./state";
@@ -80,6 +82,9 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
 
   const h = window.redlineDrawHost;
   const v = h?.view();
+  const e29Ok = e29ChartTf(h?.tf() ?? "");
+  const e29 = useEngine29Chart(P.e29Chart && isES && e29Ok, v?.all ?? []);
+  const esm = useEsMaster(P.esMaster && isES);
   if (!h || !v) return null;
   const x0 = v.box.x0, x1 = v.box.x1, yTop = 0, yBot = v.box.y1;
   const max = h.yToP(yTop), min = h.yToP(yBot);
@@ -113,10 +118,10 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
       out.push(band(`z${i}`, z.hi, z.lo, z.mid, `ci-zone ${z.neg ? "neg" : "inst"}${z === near ? " near" : ""}`, z.neg ? `Negotiated ${z.lo.toFixed(2)}–${z.hi.toFixed(2)}` : `Institutional${z.strength !== null ? ` ${Math.round(z.strength)}` : ""}${z.note ? ` · ${z.note}` : ""}`, [0.5, 0.25, 0.75][c]));
     });
   }
+  const closes = v.all.map((b) => b.c), k0 = Math.max(0, Math.floor(h.xToK(x0)) - 1), k1 = Math.min(v.all.length - 1, Math.ceil(h.xToK(x1)) + 1);
   if (P.ema && v.all.length) {
-    const closes = v.all.map((b) => b.c), k0 = Math.max(0, Math.floor(h.xToK(x0)) - 1), k1 = Math.min(v.all.length - 1, Math.ceil(h.xToK(x1)) + 1);
     for (const len of [10, 20, 50, 200]) {
-      if (!P[`ema${len}` as "ema10"]) continue;
+      if (!P[`ema${len}` as "ema10"] || (len === 20 && P.esMaster && isES)) continue; // the ES Master line is the 20 EMA
       const e = emaSeries(closes, len), pts: string[] = [];
       for (let i = Math.max(k0, len - 1); i <= k1; i++) if (Number.isFinite(e[i])) pts.push(`${h.kToX(i).toFixed(1)},${Y(e[i]!).toFixed(1)}`);
       if (pts.length > 1) out.push(<polyline key={`ema${len}`} className="ci-ema" points={pts.join(" ")} stroke={EMA_COL[len]} />);
@@ -128,6 +133,8 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
         <defs><clipPath id="ciClip"><rect x={x0.toFixed(1)} y="0" width={(x1 - x0).toFixed(1)} height={yBot.toFixed(1)} /></clipPath></defs>
         <g clipPath="url(#ciClip)">
           {out}
+          {P.esMaster && isES && esm.rows ? <EsMasterLayer rows={esm.rows} bars={v.all} ema={emaSeries(closes, 20)} k0={k0} k1={k1} kToX={h.kToX} Y={Y} /> : null}
+          {P.e29Chart && isES && e29Ok ? <Engine29ChartLayer e={e29} kToX={h.kToX} Y={Y} x0={x0} x1={x1} yBot={yBot} /> : null}
           {isES && <WaveLayer x0={x0} x1={x1} yBot={yBot} Y={Y} kToX={h.kToX} tf={h.tf()} bars={v.all} />}
           {P.pmFib && <PremarketFibLayer data={pmf.data} x0={x0} x1={x1} yBot={yBot} Y={Y} lo={min} hi={max} />}
           <E26Layer x0={x0} x1={x1} yBot={yBot} Y={Y} />
@@ -137,6 +144,8 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
       </svg>
       {P.e18 && <E18Box status={e18.status} s={e18.snap} isES={isES} />}
       {P.e18 && isES && e18.status === "LIVE" && <E18Card />}
+      {P.esMaster && isES && <EsMasterBadge {...esm} low={P.e18} />}
+      {P.e29Chart && isES && <Engine29ChartLegend e={e29} tfOk={e29Ok} />}
       {P.abc && isES && <AbcLegend setups={abc.setups} tf={abc.tf} failed={abc.failed} />}
       {P.pmFib && <PremarketFibNote data={pmf.data} failed={pmf.isError && !pmf.data} symbol={symbol} lo={min} hi={max} />}
       {P.zones && !isES && <div className="ci-zone-note">Institutional zones are ES prices — open ES to see them</div>}
