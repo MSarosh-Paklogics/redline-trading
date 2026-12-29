@@ -5,6 +5,7 @@ import { AbcLayer, AbcLegend, useAbcSetups } from "./AbcLayer";
 import { E26Layer } from "./Engine26Tool";
 import { Engine29ChartLayer, Engine29ChartLegend, e29ChartTf, useEngine29Chart } from "./Engine29Chart";
 import { EsMasterBadge, EsMasterLayer, useEsMaster } from "./EsMasterLine";
+import { FairValueGapLayer, FairValueGapLegend, useFairValueGaps } from "./FairValueGaps";
 import { PremarketFibLayer, PremarketFibNote, usePremarketFib } from "./PremarketFib";
 import { E18Card, E18Layer } from "./Engine18Map";
 import { EMA_COL, useEngine18, useIndicators, useZoneData } from "./state";
@@ -84,7 +85,9 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
   const v = h?.view();
   const e29Ok = e29ChartTf(h?.tf() ?? "");
   const e29 = useEngine29Chart(P.e29Chart && isES && e29Ok, v?.all ?? []);
-  const esm = useEsMaster(P.esMaster && isES);
+  const esm = useEsMaster((P.esMaster || P.esMasterDay) && isES);
+  const esmNoVol = useEsMaster(P.esMasterNoVol && isES, "novolume");
+  const fvg = useFairValueGaps(P.fvg, v?.all ?? []);
   if (!h || !v) return null;
   const x0 = v.box.x0, x1 = v.box.x1, yTop = 0, yBot = v.box.y1;
   const max = h.yToP(yTop), min = h.yToP(yBot);
@@ -119,6 +122,9 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
     });
   }
   const closes = v.all.map((b) => b.c), k0 = Math.max(0, Math.floor(h.xToK(x0)) - 1), k1 = Math.min(v.all.length - 1, Math.ceil(h.xToK(x1)) + 1);
+  const ema20 = emaSeries(closes, 20);
+  const badges = ([[P.esMaster, "full", esm], [P.esMasterDay, "day", esm], [P.esMasterNoVol, "novol", esmNoVol]] as const)
+    .filter(([on]) => on && isES).map(([, kind, m]) => [kind, m] as const);
   if (P.ema && v.all.length) {
     for (const len of [10, 20, 50, 200]) {
       if (!P[`ema${len}` as "ema10"] || (len === 20 && P.esMaster && isES)) continue; // the ES Master line is the 20 EMA
@@ -133,7 +139,10 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
         <defs><clipPath id="ciClip"><rect x={x0.toFixed(1)} y="0" width={(x1 - x0).toFixed(1)} height={yBot.toFixed(1)} /></clipPath></defs>
         <g clipPath="url(#ciClip)">
           {out}
-          {P.esMaster && isES && esm.rows ? <EsMasterLayer rows={esm.rows} bars={v.all} ema={emaSeries(closes, 20)} k0={k0} k1={k1} kToX={h.kToX} Y={Y} /> : null}
+          {P.fvg && <FairValueGapLayer gaps={fvg} k0={k0} k1={k1} x1={x1} kToX={h.kToX} Y={Y} />}
+          {P.esMaster && isES && esm.rows ? <EsMasterLayer m={esm} bars={v.all} ema={ema20} k0={k0} k1={k1} kToX={h.kToX} Y={Y} /> : null}
+          {P.esMasterDay && isES && esm.rows ? <EsMasterLayer m={esm} bars={v.all} ema={ema20} k0={k0} k1={k1} kToX={h.kToX} Y={Y} dayOnly /> : null}
+          {P.esMasterNoVol && isES && esmNoVol.rows ? <EsMasterLayer m={esmNoVol} bars={v.all} ema={ema20} k0={k0} k1={k1} kToX={h.kToX} Y={Y} dashed /> : null}
           {P.e29Chart && isES && e29Ok ? <Engine29ChartLayer e={e29} kToX={h.kToX} Y={Y} x0={x0} x1={x1} yBot={yBot} /> : null}
           {isES && <WaveLayer x0={x0} x1={x1} yBot={yBot} Y={Y} kToX={h.kToX} tf={h.tf()} bars={v.all} />}
           {P.pmFib && <PremarketFibLayer data={pmf.data} x0={x0} x1={x1} yBot={yBot} Y={Y} lo={min} hi={max} />}
@@ -144,7 +153,8 @@ export default function IndicatorOverlay({ symbol }: { symbol: string }) {
       </svg>
       {P.e18 && <E18Box status={e18.status} s={e18.snap} isES={isES} />}
       {P.e18 && isES && e18.status === "LIVE" && <E18Card />}
-      {P.esMaster && isES && <EsMasterBadge {...esm} low={P.e18} />}
+      {badges.map(([kind, m], i) => <EsMasterBadge key={kind} m={m} kind={kind} top={(P.e18 ? 140 : 10) + i * 30} />)}
+      {P.fvg && <FairValueGapLegend gaps={fvg} />}
       {P.e29Chart && isES && <Engine29ChartLegend e={e29} tfOk={e29Ok} />}
       {P.abc && isES && <AbcLegend setups={abc.setups} tf={abc.tf} failed={abc.failed} />}
       {P.pmFib && <PremarketFibNote data={pmf.data} failed={pmf.isError && !pmf.data} symbol={symbol} lo={min} hi={max} />}

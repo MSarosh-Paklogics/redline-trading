@@ -580,6 +580,9 @@
 /* ES Master line badge + Engine 29 chart indicator (Brian's EsMasterLineOverlay / Engine29ChartIndicatorOverlay) */
 .ci-esm-badge{position:absolute;left:10px;top:10px;z-index:3;display:flex;gap:8px;align-items:center;padding:5px 9px;border:1px solid #94a3b859;border-radius:8px;background:rgba(7,10,18,.82);color:#e5e7eb;font:11px Inter,Arial,sans-serif;white-space:nowrap}
 .ci-esm-badge.low{top:140px}.ci-esm-badge strong{font-size:16px;font-weight:900}.ci-esm-badge span{color:#94a3b8}
+.ci-fvg text{font:bold 10px Inter,Arial,sans-serif}
+.ci-fvg-legend{position:absolute;right:90px;bottom:36px;z-index:3;pointer-events:none;padding:4px 8px;border:1px solid #38bdf8;border-radius:6px;background:rgba(11,15,26,.9);color:#e5e7eb;font:11px Inter,Arial,sans-serif}
+.ci-fvg-legend b{color:#38bdf8}.ci-fvg-legend small{display:block;color:#9ca3af}
 .ci-e29 text{font:700 10px Inter,Arial,sans-serif}
 .ci-e29-legend{position:absolute;left:10px;bottom:84px;z-index:3;max-width:360px;padding:5px 8px;border:1px solid #94a3b859;border-radius:8px;background:rgba(7,10,18,.85);color:#e5e7eb;font:11px/1.45 Inter,Arial,sans-serif}
 .ci-e29-legend em{font-style:normal;color:#94a3b8}.ci-e29-legend strong{color:#fbbf24;font-weight:600}
