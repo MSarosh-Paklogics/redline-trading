@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Menu, Search } from "lucide-react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { ROUTES } from "@/shared/constants/routes";
 import { marketSession } from "@/shared/lib/marketSession";
@@ -30,7 +30,7 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.SETTINGS]: "Preferences",
 };
 
-export default function TopBar({ menuOpen, onMenu }: { menuOpen: boolean; onMenu: () => void }) {
+export default function TopBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [now, setNow] = useState(() => new Date());
@@ -48,13 +48,13 @@ export default function TopBar({ menuOpen, onMenu }: { menuOpen: boolean; onMenu
   return (
     <header className="shrink-0">
       <div className="rl-topbar flex items-center gap-4">
-        <button type="button" onClick={onMenu} className="grid h-10 w-10 shrink-0 place-items-center rounded border border-border text-foreground md:hidden" aria-label="Open menu" aria-controls="main-menu" aria-expanded={menuOpen}>
-          <Menu className="h-5 w-5" />
-        </button>
+        <NavLink to={ROUTES.OVERVIEW} className="shrink-0 md:hidden" aria-label="REDLINE command center">
+          <img src="/icons/icon-192.png" alt="" width={34} height={34} className="rounded" />
+        </NavLink>
         <nav className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb">
           <span className="hidden md:inline">Workspace</span>
           <span className="hidden md:inline">/</span>
-          <span className="truncate font-semibold text-foreground">{page}</span>
+          <span className="truncate text-[15px] font-semibold text-foreground md:text-xs">{page}</span>
         </nav>
         <button
           type="button"

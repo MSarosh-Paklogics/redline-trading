@@ -32,7 +32,7 @@ function chartTf(): Timeframe {
 
 function Row({ title, help, children }: { title: string; help: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-border/60 px-4 py-4 last:border-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border/60 px-4 py-4 last:border-0">
       <div>
         <h3 className="text-sm font-semibold">{title}</h3>
         <p className="text-xs text-muted-foreground">{help}</p>

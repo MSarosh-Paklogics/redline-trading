@@ -76,7 +76,7 @@ export default function SignalsPage() {
           <div className="mt-4">
             <Panel title="Strategy lanes" sub={`Backend snapshot ${snap.data?.now ? azTime(String(snap.data.now)) : "—"} · refresh 20 s · click a row for the reason codes`}>
               <div className="overflow-x-auto">
-                <table className="rl-table">
+                <table className="rl-table rl-cards">
                   <thead>
                     <tr><th>Lane</th><th>Engine 26 location</th><th>Engine 6 permission</th><th>Readiness</th><th>Paper lane</th><th>Next action</th></tr>
                   </thead>
@@ -85,11 +85,11 @@ export default function SignalsPage() {
                       <Fragment key={l.id}>
                         <tr className="cursor-pointer" onClick={() => setOpen(open === l.id ? null : l.id)} aria-expanded={open === l.id}>
                           <td><b className="text-xs">{l.name}</b><small className="block text-[10px] text-muted-foreground">{l.tf} · {l.id}</small></td>
-                          <td><Cell v={l.location || "NONE"} sub={[L(l.setupClass), l.grade && `grade ${l.grade}`, l.locationDirection && L(l.locationDirection)].filter((x) => x && x !== "—").join(" · ")} /></td>
-                          <td><Cell v={l.permission} sub={`size ×${l.size ?? "—"} · executable ${l.executable === null ? "—" : l.executable ? "YES" : "NO"}`} /></td>
-                          <td><Cell v={l.readiness || (l.watchOnly ? "WATCH" : "")} sub={l.direction ? L(l.direction) : undefined} /></td>
-                          <td><Cell v={l.paper.state || l.paper.decision} sub={`paper ${l.paper.paperAllowed === null ? "—" : l.paper.paperAllowed ? "allowed" : "not allowed"}`} /></td>
-                          <td className="max-w-[280px] whitespace-normal text-[11px] text-muted-foreground">{l.action ? L(l.action) : "—"}<small className="block text-[10px]">{azTime(l.asOf)}</small></td>
+                          <td data-label="Location"><Cell v={l.location || "NONE"} sub={[L(l.setupClass), l.grade && `grade ${l.grade}`, l.locationDirection && L(l.locationDirection)].filter((x) => x && x !== "—").join(" · ")} /></td>
+                          <td data-label="Engine 6"><Cell v={l.permission} sub={`size ×${l.size ?? "—"} · executable ${l.executable === null ? "—" : l.executable ? "YES" : "NO"}`} /></td>
+                          <td data-label="Readiness"><Cell v={l.readiness || (l.watchOnly ? "WATCH" : "")} sub={l.direction ? L(l.direction) : undefined} /></td>
+                          <td data-label="Paper lane"><Cell v={l.paper.state || l.paper.decision} sub={`paper ${l.paper.paperAllowed === null ? "—" : l.paper.paperAllowed ? "allowed" : "not allowed"}`} /></td>
+                          <td data-label="Next action" className="max-w-[280px] whitespace-normal text-[11px] text-muted-foreground"><span>{l.action ? L(l.action) : "—"}<small className="block text-[10px]">{azTime(l.asOf)}</small></span></td>
                         </tr>
                         {open === l.id && (
                           <tr>

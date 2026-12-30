@@ -42,11 +42,11 @@ export default function EngineRoomPage() {
       <div className="mt-4">
         <Panel title="Authority boundaries" sub="Contradictions between engines stay visible. Ready is not authorized.">
           <div className="overflow-x-auto">
-            <table className="rl-table">
+            <table className="rl-table rl-cards">
               <thead><tr><th>Engine</th><th>Owns</th><th>Never</th></tr></thead>
               <tbody>
                 {cards.map((c) => (
-                  <tr key={c.id}><td className="font-semibold">E{c.id} · {c.name}</td><td className="whitespace-normal text-muted-foreground">{c.role}</td><td className="whitespace-normal text-muted-foreground">{c.mayNot}</td></tr>
+                  <tr key={c.id}><td className="font-semibold">E{c.id} · {c.name}</td><td data-label="Owns" className="whitespace-normal text-muted-foreground">{c.role}</td><td data-label="Never" className="whitespace-normal text-muted-foreground">{c.mayNot}</td></tr>
                 ))}
               </tbody>
             </table>

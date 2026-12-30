@@ -1254,3 +1254,86 @@
 .rl-legacy .pj-id{font-family:Consolas,monospace;font-size:9px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1280px){.rl-legacy .pj-stats8{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.rl-legacy .pj-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.rl-legacy .pj-stats4,.rl-legacy .pj-stats8{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Phones (2026-12-30): the sections above were drawn for a wide screen. Below 768px they stack, nothing is cut off and
+   no text is under 10px. The chart cockpit is a scaled-down copy at its natural width, so it keeps the wide layout. */
+@media (max-width:767px){
+    .rl-legacy .terminal-quote-dock .quick-trade-note .pill,.rl-legacy .instrument-top>.pill,.rl-legacy .instrument-bottom-actions .btn,.rl-legacy .terminal-engine-links .btn,.rl-legacy .terminal-ticket-heading .pill,.rl-legacy .terminal-ticket-body .notice,.rl-legacy .ce-tags span,.rl-legacy .db-signal footer,.rl-legacy .db-step small,.rl-legacy .db-group,.rl-legacy .sl-chip,.rl-legacy .sl-rung small,.rl-legacy .sl-rung span,.rl-legacy .sl-rung em,.rl-legacy .sl-sub,.rl-legacy .sl-fib em,.rl-legacy .sl-zone small,.rl-legacy .sl-zone span,.rl-legacy .jl-table tbody tr td .pill,.rl-legacy .jl-event em,.rl-legacy .jr-account small,.rl-legacy .jr-account span,.rl-legacy .jr-contracts th,.rl-legacy .panel-title .pill,.rl-legacy .xr-metrics small,.rl-legacy .cc-gear small,.rl-legacy .cc-lamp,.rl-legacy .cc-perm small,.rl-legacy .cc-scr-head em,.rl-legacy .cc-odo small,.rl-legacy .cc-nav-row small,.rl-legacy .cc-note,.rl-legacy .cc-nav-title i,.rl-legacy .cc-nav-tag em,.rl-legacy .sl-research,.rl-legacy .sl-canon,.rl-legacy .cs-price small,.rl-legacy .cs-gear small,.rl-legacy .cs-step small,.rl-legacy .cs-card header i,.rl-legacy .cs-card .cc-big-read span,.rl-legacy .cs-card .cc-na,.rl-legacy .cs-dock-note,.rl-legacy .os-hero-chain small{font-size:10px}
+    .rl-legacy .eyebrow,.rl-legacy .btn.small,.rl-legacy .pill,.rl-legacy .stat-label,.rl-legacy .stat-bottom,.rl-legacy .panel-sub,.rl-legacy .segmented button,.rl-legacy th,.rl-legacy .notice,.rl-legacy .alignment .pill,.rl-legacy .degree-card .kv,.rl-legacy .intelligence-card .kv,.rl-legacy .terminal-inspector .setup .btn,.rl-legacy .terminal-inspector .setup .kv,.rl-legacy .terminal-ticket-body .order-summary .kv,.rl-legacy .terminal-ticket-body .btn,.rl-legacy .trading-drawer-content .empty .btn,.rl-legacy .corsa-theme .stat-label,.rl-legacy .race-section-label>span,.rl-legacy .race-section-label small,.rl-legacy .xr-light-cell small,.rl-legacy .xr-tabs button,.rl-legacy .xr-sbar-track em,.rl-legacy .xr-sbar small,.rl-legacy .xr-groups b,.rl-legacy .xr-trend-axis,.rl-legacy .ce-pill small,.rl-legacy .ce-live small,.rl-legacy .ce-muted,.rl-legacy .ce-card h4 i,.rl-legacy .ce-stack,.rl-legacy .ce-sub,.rl-legacy .ce-degrees button,.rl-legacy .ce-stage b,.rl-legacy .ce-stage small,.rl-legacy .db-signal header b,.rl-legacy .db-signal header span,.rl-legacy .db-signal p,.rl-legacy .db-step>i,.rl-legacy .db-conflicts,.rl-legacy .db-agree,.rl-legacy .db-tabs button small,.rl-legacy .sl-status,.rl-legacy .sl-kv,.rl-legacy .sl-muted,.rl-legacy .sl-list,.rl-legacy .sl-fib,.rl-legacy .sl-fib span,.rl-legacy .sl-planner .sl-kv b,.rl-legacy .jl-filters button,.rl-legacy .jl-event,.rl-legacy .jl-event b,.rl-legacy .jr-sample-banner span,.rl-legacy .jr-account strong em,.rl-legacy .jr-id,.rl-legacy .xr-live-state .pill,.rl-legacy .sf-head small,.rl-legacy .sf-badge,.rl-legacy .sf-sides b,.rl-legacy .cc-scr-head span,.rl-legacy .cc-bar,.rl-legacy .cc-bar strong,.rl-legacy .cc-nav-row b,.rl-legacy .cc-nav-row em,.rl-legacy .cc-na,.rl-legacy .cc-big-read span,.rl-legacy .cc-kv,.rl-legacy .cc-gear-read small,.rl-legacy .cs-status em,.rl-legacy .cs-live,.rl-legacy .cs-gear span,.rl-legacy .cs-step i,.rl-legacy .cs-conflict,.rl-legacy .cs-instr small,.rl-legacy .cs-loc,.rl-legacy .cs-card header b,.rl-legacy .cs-card .cc-kv,.rl-legacy .os-hero-price small,.rl-legacy .os-hero-gear small,.rl-legacy .os-hero-gear span,.rl-legacy .os-hero-chain i,.rl-legacy .os-tile span:last-child,.rl-legacy .os-appbar small,.rl-legacy .cc-dig small,.rl-legacy .cc-dig span,.rl-legacy .mp-name small,.rl-legacy .mp-sig small,.rl-legacy .mp-note,.rl-legacy .os-tile .os-tsub,.rl-legacy .os-band .os-hero-price small,.rl-legacy .os-band .os-hero-gear small,.rl-legacy .os-tdl div,.rl-legacy .cc-dsub,.rl-legacy .cc-dpair .cc-dnum em,.rl-legacy .db-grid .ce-sub,.rl-legacy .db-grid .ce-card h5,.rl-legacy .ce-more summary,.rl-legacy .os-rec-title small,.rl-legacy .os-rec-val small,.rl-legacy .os-rec-dots button,.rl-legacy .xr-part-h,.rl-legacy .xr-pc small,.rl-legacy .xr-pc-tile small,.rl-legacy .xr-pc-tile em,.rl-legacy .xr-pc-pill,.rl-legacy .xr-pc-imb span,.rl-legacy .xr-dc-score small,.rl-legacy .x29-metrics small,.rl-legacy .x29-side,.rl-legacy .x29-map th,.rl-legacy .x29-move span small,.rl-legacy .sl-lv-cell em,.rl-legacy .sl-risk header span,.rl-legacy .sl-risk-grid small,.rl-legacy .sl-rules p span,.rl-legacy .x29-auth,.rl-legacy .pj-card small,.rl-legacy .pj-card span,.rl-legacy .pj-legs div,.rl-legacy .pj-id{font-size:11px}
+    .rl-legacy .cc-dash:not(.chart-cockpit-inner *){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 12px;padding:22px 14px 14px;border-radius:26px 26px 14px 14px}
+    .rl-legacy .cc-dash:not(.chart-cockpit-inner *)>.cc-tft,.rl-legacy .cc-dash:not(.chart-cockpit-inner *)>.cc-center{grid-column:1/-1}
+    .rl-legacy .cc-dash:not(.chart-cockpit-inner *)>.cc-center{order:1}
+    .rl-legacy .cc-dash:not(.chart-cockpit-inner *)>.cc-digital{order:2;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rl-legacy .cc-dash:not(.chart-cockpit-inner *)>.cc-note{order:3}
+    .rl-legacy .cc-bar{grid-template-columns:66px 1fr 40px}
+    .rl-legacy .cc-odo.cc-odo4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rl-legacy .xr-gearbox{grid-template-columns:1fr;padding:12px}
+    .rl-legacy .xr-gearbox .cc-digital{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rl-legacy .cc-dig{padding:11px 11px 10px}
+    .rl-legacy .cc-dig span.cc-dsub{white-space:normal}
+    .rl-legacy .cc-dnum b{font-size:28px;letter-spacing:1px}
+    .rl-legacy .cc-dpair{flex-wrap:wrap}
+    .rl-legacy .cc-dsplit .cc-dnum.s-up b,.rl-legacy .cc-dsplit.d-down .cc-dnum.s-down b{font-size:24px}
+    .rl-legacy .race-section-label{flex-wrap:wrap;gap:4px 12px}
+
+    .rl-legacy .cs-bezel{padding:5px;border-radius:18px;transform:none}
+    .rl-legacy .cs-bezel:before,.rl-legacy .cs-glare{display:none}
+    .rl-legacy .cs-status{gap:8px;padding:9px 12px}
+    .rl-legacy .os-rec{padding:10px;gap:10px}
+    .rl-legacy .os-rec-head{grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;padding:10px}
+    .rl-legacy .os-rec-head>.os-rec-arrow:first-child{grid-area:1/1}
+    .rl-legacy .os-rec-head>.os-rec-title{grid-area:1/2;justify-content:center;text-align:center}
+    .rl-legacy .os-rec-head>.os-rec-arrow:last-child{grid-area:1/3}
+    .rl-legacy .os-rec-head>.os-rec-val{grid-area:2/1/3/-1;text-align:center}
+    .rl-legacy .os-rec-title .os-ic.sm{display:none}
+    .rl-legacy .os-rec-title b{font-size:17px}
+    .rl-legacy .os-rec-arrow{width:44px;height:44px}
+    .rl-legacy .os-detail,.rl-legacy .os-rec-body{column-count:1;padding:12px}
+    .rl-legacy .os-rec-dots{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px}
+    .rl-legacy .os-rec-dots button{flex:none;min-height:36px;padding:6px 13px}
+    .rl-legacy .os-hero-chain{flex-wrap:wrap;gap:10px 8px;padding:12px}
+    .rl-legacy .os-hero-chain>em{display:none}
+    .rl-legacy .os-hero-chain span{flex:1 1 44%}
+    .rl-legacy .os-hero-chain b{white-space:normal}
+    .rl-legacy .os-rec-es{margin-left:0;text-align:left}
+    .rl-legacy .os-rec .os-hero-chain .os-rec-es{display:block}
+    .rl-legacy .os-navkeys{display:none}
+    .rl-legacy .os-sysbar .cs-dock-note{margin:0 auto;text-align:center}
+    .rl-legacy .os-rec .os-detail .os-perm{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .rl-legacy .os-perm>div{padding:12px 10px}
+    .rl-legacy .os-perm>.os-perm-main,.rl-legacy .os-perm>.os-perm-size{grid-column:1/-1;border-left:0}
+    .rl-legacy .os-perm-cell b{font-size:24px}
+    .rl-legacy .os-perm-cell em{font-size:12px;overflow-wrap:anywhere}
+
+    .rl-legacy .stats,.rl-legacy .jl-stats,.rl-legacy .sl-stats,.rl-legacy .xr-metrics,.rl-legacy .cc-meters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .rl-legacy .stat{padding:13px 12px}
+    .rl-legacy .stat-bottom{flex-wrap:wrap;gap:2px 8px}
+    .rl-legacy .stat-value{overflow-wrap:anywhere}
+    .rl-legacy .cols-2,.rl-legacy .cols-3,.rl-legacy .xr-groups,.rl-legacy .db-chain-steps,.rl-legacy .db-chain-row,.rl-legacy .db-evidence-row,.rl-legacy .db-grid,.rl-legacy .sl-detail,.rl-legacy .jl-detail,.rl-legacy .sl-two,.rl-legacy .sl-planner,.rl-legacy .sl-deg,.rl-legacy .sf-cards,.rl-legacy .sf-two,.rl-legacy .sf-grid2,.rl-legacy .sf-grid4,.rl-legacy .xr-part,.rl-legacy .xr-pc-grid,.rl-legacy .x29-top,.rl-legacy .x29-live-grid,.rl-legacy .x29-three,.rl-legacy .pj-detail{grid-template-columns:minmax(0,1fr)}
+    .rl-legacy .db-grid>.ce-strip,.rl-legacy .sl-ladder,.rl-legacy .sl-five,.rl-legacy .jr-accounts,.rl-legacy .xr-pc-tiles,.rl-legacy .mp-grid,.rl-legacy .x29-metrics,.rl-legacy .x29-move-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rl-legacy .panel-head{flex-wrap:wrap;padding-inline:14px}
+    .rl-legacy .panel-body{padding-inline:14px}
+    .rl-legacy .xr-pc{padding:11px;gap:11px}
+    .rl-legacy .xr-pc-top{grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;padding:13px}
+    .rl-legacy .xr-pc-top b{font-size:25px}
+    .rl-legacy .xr-pc-top p{grid-column:1/-1;grid-row:2;font-size:13px}
+    .rl-legacy .xr-pc-top>.xr-pc-surv{grid-row:1;grid-column:2}
+    .rl-legacy .xr-pc-tile{padding:12px 11px}
+    .rl-legacy .xr-pc-tile-h{flex-wrap:wrap;gap:5px}
+    .rl-legacy .xr-pc-state{font-size:18px}
+    .rl-legacy .xr-pc-box .kv,.rl-legacy .kv{font-size:13px}
+    .rl-legacy .xr-dc-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+    .rl-legacy .xr-dc-row>.xr-dc-read{grid-column:1/-1}
+    .rl-legacy .mp-panel{padding:10px}
+    .rl-legacy .mp-row{padding:11px;gap:7px 6px}
+    .rl-legacy .mp-pct{font-size:15px}
+    .rl-legacy .mp-sig{flex-direction:column;gap:3px}
+    .rl-legacy .mp-sig small{text-align:left;white-space:normal}
+    .rl-legacy .db-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px;gap:6px}
+    .rl-legacy .db-tabs button{flex:none;padding:10px 13px;font-size:13px}
+    .rl-legacy .jl-event{grid-template-columns:minmax(0,1fr) auto}
+    .rl-legacy .pj-stats8 .stat-value{font-size:19px}
+    .rl-legacy .stat-value{margin-block:8px}
+    .rl-legacy .table-wrap th,.rl-legacy .table-wrap td{padding-inline:8px}
+    .rl-legacy .sl-chip,.rl-legacy .sl-badge{white-space:normal;overflow-wrap:anywhere}
+}

@@ -1,0 +1,75 @@
+/* Phone layout (below 768px), loaded after globals.css and outside the cascade layers so it wins over Tailwind utilities.
+   Desktop is untouched. The wide "legacy" sections have their own phone block at the end of legacy-sections.css. */
+.rl-tabbar { display: none; }
+
+@media (max-width: 767px) {
+    /* App-style bottom bar; the padding keeps it clear of the iPhone home indicator. */
+    .rl-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; background: #0a0a0b; border-top: 1px solid #262628; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .rl-tabbar > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; color: #8d929b; font-size: 11px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+    .rl-tabbar > .on { color: #fff; box-shadow: inset 0 2px 0 var(--primary); }
+    .rl-tabbar > .on svg { color: var(--primary); }
+
+    .rl-app .rl-side { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    .rl-app .rl-side .rl-link { height: 46px; font-size: 15px; }
+    .rl-app .rl-side .rl-group-label { font-size: 11px; }
+    .rl-app .rl-side .rl-cmd, .rl-app .rl-side .rl-ws-symbol, .rl-app .rl-side .rl-kbd { font-size: 14px; }
+    .rl-app .rl-side .rl-kbd, .rl-app .rl-side .rl-menu-extra { display: none; }
+
+    .rl-app .rl-topbar { height: 52px; }
+    .rl-app .rl-ticker { height: 34px; gap: 20px; scrollbar-width: none; }
+    .rl-app .rl-ticker > span > * { font-size: 12px; }
+    .rl-app .rl-page { padding: 14px 12px 24px; }
+    .rl-app .rl-h1 { font-size: 23px; }
+    .rl-app .rl-sub { font-size: 13px; line-height: 1.45; }
+    .rl-app .rl-eyebrow, .rl-app .rl-stat-label, .rl-app .rl-pill { font-size: 11px; letter-spacing: .4px; }
+    .rl-app .rl-panel-title { font-size: 14px; }
+    .rl-app .rl-panel-sub { font-size: 12px; line-height: 1.4; }
+    .rl-app .rl-panel-head { padding: 13px 14px; flex-wrap: wrap; }
+    .rl-app .rl-notice { font-size: 12px; line-height: 1.5; }
+
+    /* Smallest type sizes used through the app come up to a readable size. */
+    .rl-app :is([class*="text-[6"], [class*="text-[7"], [class*="text-[8"], [class*="text-[9"], [class*="text-[10px]"]) { font-size: 11px; }
+    .rl-app main [class*="text-[11px]"], .rl-app main .text-xs { font-size: 13px; line-height: 1.45; }
+    /* iPhone zooms the page when a focused field is under 16px. */
+    .rl-app :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size: 16px; }
+
+    /* Stat cards: two per row instead of one very tall column. */
+    .rl-app .grid:has(> .rl-stat) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .rl-app .grid:has(> article.rl-stat) { grid-template-columns: minmax(0, 1fr); }
+    .rl-app .rl-stat { padding: 13px 13px; min-width: 0; }
+    .rl-app .rl-stat-value { font-size: 23px; margin-top: 6px; overflow-wrap: anywhere; }
+    .rl-app .rl-hero-price { font-size: 46px; margin-top: 4px; }
+    .rl-app .rl-hero-chart { opacity: .38; }
+    .rl-app .rl-stat > .flex:last-child { flex-wrap: wrap; gap: 2px 8px; }
+    .rl-app .rl-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .rl-app .rl-seg button { flex: none; min-height: 36px; font-size: 12px; }
+
+    /* Tables: bigger text, and the first column stays in view while the rest scrolls sideways. */
+    .rl-app .rl-table th { font-size: 11px; padding: 10px 12px; }
+    .rl-app .rl-table td { font-size: 13px; padding: 12px; }
+    .rl-app .rl-table:not(.rl-cards) tr > :is(th, td):first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; background: #101010; box-shadow: 1px 0 0 #2a2a2a; }
+    /* .rl-cards: each row becomes a card, with the column name (data-label) beside each value. */
+    .rl-app .rl-cards, .rl-app .rl-cards tbody, .rl-app .rl-cards tr, .rl-app .rl-cards td { display: block; }
+    .rl-app .rl-cards thead { display: none; }
+    .rl-app .rl-cards tr { padding: 12px 14px; border-top: 1px solid #2a2a2a; }
+    .rl-app .rl-cards td { padding: 5px 0; border: 0; white-space: normal; max-width: none; }
+    .rl-app .rl-cards td[data-label] { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+    .rl-app .rl-cards td[data-label]::before { content: attr(data-label); color: #8d929b; font-size: 12px; }
+
+    /* Chart: one swipeable row of controls so the candles get the screen. */
+    .rl-app .pro-chart-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 7px 10px; }
+    .rl-app .pro-chart-toolbar > * { flex: none; }
+    .rl-app .pro-chart-toolbar::-webkit-scrollbar, .rl-app .rl-ticker::-webkit-scrollbar { display: none; }
+
+    .rl-app .ci-abc-legend { right: 66px; left: 8px; bottom: 66px; max-width: none; font-size: 10px; }
+
+    .rl-app .rl-learn-k, .rl-app .rl-learn-tag, .rl-app .st-panel-head, .rl-app .st-badge, .rl-app .st-near { font-size: 11px; }
+
+    /* Index alignment: the row name stays in view while the symbols scroll. */
+    .rl-app .ia-grid { scrollbar-width: none; }
+    .rl-app .ia-head { position: sticky; left: 0; z-index: 1; flex-basis: 96px; width: 96px; background: #080d18; }
+    .rl-app .ia-cell { flex-basis: 78px; width: 78px; }
+
+    /* ENZO has its own tab on phones, so the floating button does not cover the readings. */
+    .rl-app .ez-launch, .rl-app .ez-panel { display: none; }
+}

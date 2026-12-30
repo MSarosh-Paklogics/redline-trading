@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Home,
   LogOut,
+  Menu,
   UserRound,
   Info,
   LayoutGrid,
@@ -88,6 +89,31 @@ const UTILITIES: NavItem[] = [
   { label: "Workspace controls", to: ROUTES.CONTROLS, icon: SlidersHorizontal },
   { label: "Preferences", to: ROUTES.SETTINGS, icon: Settings },
 ];
+
+/** Phones: the pages used most, one tap away; everything else is in the menu. */
+const TABS: NavItem[] = [
+  { label: "Home", to: ROUTES.OVERVIEW, icon: LayoutGrid },
+  { label: "Chart", to: ROUTES.CHART, icon: CandlestickChart },
+  { label: "Signals", to: ROUTES.SIGNALS, icon: Radio },
+  { label: "ENZO", to: ROUTES.ENZO, icon: Bot },
+];
+
+function TabBar({ menuOpen, onMenu }: { menuOpen: boolean; onMenu: () => void }) {
+  return (
+    <nav className="rl-tabbar" aria-label="Quick navigation">
+      {TABS.map(({ label, to, icon: Icon }) => (
+        <NavLink key={to} to={to} className={({ isActive }) => cn(isActive && !menuOpen && "on")}>
+          <Icon className="h-[22px] w-[22px]" strokeWidth={1.7} />
+          {label}
+        </NavLink>
+      ))}
+      <button type="button" onClick={onMenu} className={cn(menuOpen && "on")} aria-controls="main-menu" aria-expanded={menuOpen}>
+        <Menu className="h-[22px] w-[22px]" strokeWidth={1.7} />
+        Menu
+      </button>
+    </nav>
+  );
+}
 
 function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const Icon = item.icon;
@@ -169,7 +195,7 @@ export default function AppShell() {
   }, [menuOpen]);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
+    <div className="rl-app flex h-dvh overflow-hidden bg-background">
       {menuOpen && <div className="fixed inset-0 z-[85] bg-black/70 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside id="main-menu" className={cn("rl-side flex shrink-0 flex-col", collapsed && "is-collapsed", menuOpen && "is-open")} aria-label="Main navigation">
         <div className="rl-brand flex items-center gap-1.5">
@@ -240,7 +266,7 @@ export default function AppShell() {
           </div>
         </nav>
 
-        <div className="rl-hide-collapsed px-[15px] pt-3">
+        <div className="rl-hide-collapsed rl-menu-extra px-[15px] pt-3">
           <SidebarPermission />
           <div className="flex items-center justify-between px-0.5 pb-[11px] pt-[13px]">
             <span className="flex items-center gap-1.5 text-[7px] italic tracking-[0.6px] text-muted-foreground">
@@ -265,10 +291,11 @@ export default function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <TopBar menuOpen={menuOpen} onMenu={() => setMenuOpen(true)} />
+        <TopBar />
         <main className="min-h-0 flex-1 overflow-hidden">
           <Outlet />
         </main>
+        <TabBar menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />
       </div>
       <EnzoDock />
     </div>

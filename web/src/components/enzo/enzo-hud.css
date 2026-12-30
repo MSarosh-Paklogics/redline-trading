@@ -282,3 +282,17 @@
 @media(max-width:1280px){.ezd-hud .ezd-grid{grid-template-areas:"ov ov ov hero hero hero hero hero hero intel intel intel" "act act act hero hero hero hero hero hero qq qq qq" "rd rd rd rd rd rd tr tr tr tr tr tr" "tl tl tl tl tl tl tl tl tl tl tl tl"}.ezd-hud .a-hero{min-height:480px}.ezd-hud .ezd-hero{min-height:300px}}
 @media(max-width:850px){.ezd-hud .ezd-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "qq qq" "ov act" "rd rd" "intel tr" "tl tl"}.ezd-hud .a-hero{min-height:390px}.ezd-hud .ezd-command-header h1{font-size:30px}.ezd-hud .ezd-command-header h1 span{display:block;margin:8px 0 0}.ezd-hud .ezd-hero{min-height:260px}}
 @media(max-width:540px){.ezd-hud{padding:10px;gap:16px}.ezd-hud .ezd-grid{grid-template-columns:1fr;grid-template-areas:"hero" "qq" "rd" "ov" "act" "intel" "tr" "tl";gap:14px}.ezd-hud .a-hero{min-height:300px}.ezd-hud .ezd-hero{min-height:200px}.ezd-hud .ezd-hero-svg{max-height:260px}.ezd-hud .ezd-command-header h1{font-size:25px}.ezd-hud .ezd-bar{grid-template-columns:1fr}.ezd-hud .ezd-talk{border-right:0;border-bottom:1px solid var(--hud-edge);padding:8px 0 14px}.ezd-hud .ezd-ovrow{grid-template-columns:1fr auto}.ezd-hud .ezd-ovrow b em{display:inline;margin-right:6px}.ezd-hud .ezd-act{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){
+    .ezd-status,.ezd-hud .ezd-hero-tag,.ezd-hud .ezd-hero-heading,.ezd-hud .ezd-status,.ezd-hud .ezd-tile small{font-size:10px}
+    .ezd-hint,.ezd-hero-tag,.ezd-intel small,.ezd-tile small,.ezd-g-label,.ezd-ready small,.ezd-block > span,.ezd-msg span,.ezd-foot,.ezd-command-id,.ezd-command-meta,.ezd-hud .ezd-ph h3,.ezd-hero-heading,.ezd-hero-control>span,.ezd-hud .ezd-tile b,.ezd-hud .ezd-g-label,.ezd-hud .ezd-command-header h1 span,.ezd-hud .ezd-hero-control>span,.ezd-hud .ezd-ovrow b,.ezd-hud .ezd-ovrow small,.ezd-hud .ezd-intel small{font-size:11px}
+    /* Ask bar: question and send on the first row, voice controls on the second. */
+    .ezd-hud .ezd-bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-inline:-10px;border-left:0;border-right:0}
+    .ezd-hud .ezd-bar .ezd-input{display:contents}
+    .ezd-hud .ezd-bar .ezd-input input{order:1;flex:1 1 calc(100% - 60px);min-width:0;height:44px;padding:0 12px;border:1px solid var(--hud-edge);border-radius:8px;background:#0a0a0b}
+    .ezd-hud .ezd-bar .ezd-send{order:2;flex:none;width:44px;height:44px;border-radius:8px}
+    .ezd-hud .ezd-bar .ezd-talk{order:3;flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding:0 6px;height:38px;font-size:12px;letter-spacing:.06em;gap:6px;border:1px solid var(--ring);border-radius:8px}
+    .ezd-hud .ezd-bar .ezd-vsel{order:4;margin:0}
+    .ezd-hud .ezd-bar .ezd-vsel .ezd-vtest{display:none}
+    .ezd-hud .ezd-bar .ezd-vsel button{padding:7px 8px;letter-spacing:.02em}
+    .ezd-hud .ezd-bar .ezd-input>button:not(.ezd-send){order:5;flex:none;width:38px;height:38px}
+}

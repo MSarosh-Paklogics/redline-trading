@@ -93,7 +93,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
       <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
       {/* Live ES 10m candles on the right, drawn above the shading so they stay bright; nothing is drawn without real bars. */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-95 saturate-150 brightness-125 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
+      <div className="rl-hero-chart pointer-events-none absolute inset-y-0 right-0 w-3/5 opacity-95 saturate-150 brightness-125 [mask-image:linear-gradient(to_right,transparent,black_35%)]">
         {bars.length > 1 && <CandleChart ref={chartRef} bars={bars} tf="10m" showVolume={false} emaLengths={NO_EMAS} bare prices />}
       </div>
 
@@ -101,7 +101,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
       <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2" title="Redline reads AI-assisted Frye engine output. It never places orders.">
         <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.35em] text-muted-foreground">
           <i className="h-px w-10 bg-gradient-to-r from-transparent to-primary" />
-          <span>
+          <span className="whitespace-nowrap">
             Powered by <b className="text-primary">AI</b>
           </span>
           <i className="h-px w-10 bg-gradient-to-l from-transparent to-primary" />
@@ -142,7 +142,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
             <span className={cn("h-1.5 w-1.5 rounded-full", live === "streaming" ? "bg-success shadow-[0_0_8px] shadow-success" : "bg-highlight")} />
             ES · 10m · {live === "streaming" ? "Streaming" : "Polling"}
           </div>
-          <div className="rl-stat-value mt-2 text-5xl tabular-nums md:text-6xl">{last ? last.close.toFixed(2) : "—"}</div>
+          <div className="rl-stat-value rl-hero-price mt-2 text-5xl tabular-nums md:text-6xl">{last ? last.close.toFixed(2) : "—"}</div>
           <div className={cn("rl-num mt-1 text-sm font-bold", q?.changePct == null ? "tone-muted" : up ? "tone-up" : "tone-down")}>
             {q?.change == null || q.changePct == null ? "—" : `${up ? "▲" : "▼"} ${up ? "+" : ""}${q.change.toFixed(2)} (${up ? "+" : ""}${q.changePct.toFixed(2)}%)`}
           </div>

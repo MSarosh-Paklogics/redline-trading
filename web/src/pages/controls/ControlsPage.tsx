@@ -9,7 +9,7 @@ import { usePrefsStore } from "@/store/prefs.store";
 
 function Setting({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3 last:border-0">
+    <div className="flex flex-wrap items-center gap-y-2 justify-between gap-x-4 border-b border-border/60 py-3 last:border-0">
       <div>
         <h3 className="text-xs font-bold">{title}</h3>
         <p className="text-[11px] text-muted-foreground">{desc}</p>
