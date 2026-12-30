@@ -108,7 +108,7 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
         </div>
       </div>
 
-      <div className="relative z-10 grid items-end gap-8 px-8 pb-8 pt-14 md:grid-cols-[1.4fr_1fr] md:pl-10 md:pr-24">
+      <div className="relative z-10 grid items-end gap-8 px-5 pb-8 pt-14 md:px-8 md:grid-cols-[1.4fr_1fr] md:pl-10 md:pr-24">
         <div>
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em]">
             <span className="h-px w-6 bg-primary" />
@@ -116,11 +116,11 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
             <span className="text-muted-foreground">/</span>
             <span className="text-muted-foreground">with attitude</span>
           </div>
-          <div className="mt-4 flex items-center gap-5">
-            <img src={LOGO_SRC} alt="" width={84} height={84} className="h-20 w-20 shrink-0" onError={(e) => (e.currentTarget.style.display = "none")} />
+          <div className="mt-4 flex items-center gap-3 md:gap-5">
+            <img src={LOGO_SRC} alt="" width={84} height={84} className="h-16 w-16 shrink-0 md:h-20 md:w-20" onError={(e) => (e.currentTarget.style.display = "none")} />
             <span className="h-16 w-px bg-gradient-to-b from-transparent via-primary/70 to-transparent" aria-hidden="true" />
             <h1 className="leading-none">
-              <span className="block text-5xl font-black italic tracking-tight md:text-6xl">
+              <span className="block text-4xl font-black italic tracking-tight md:text-6xl">
                 <span className="text-primary">RED</span>LINE
               </span>
               <span className="mt-2 block text-xs font-bold uppercase tracking-[0.55em] text-muted-foreground">Trading</span>
@@ -137,12 +137,12 @@ export default function Hero({ onLast }: { onLast?: (price: number) => void }) {
           </div>
         </div>
 
-        <div className="justify-self-end rounded-xl border border-border/80 bg-background/55 p-5 text-right backdrop-blur-md">
+        <div className="min-w-0 justify-self-end rounded-xl border border-border/80 bg-background/55 p-4 md:p-5 text-right backdrop-blur-md">
           <div className="flex items-center justify-end gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             <span className={cn("h-1.5 w-1.5 rounded-full", live === "streaming" ? "bg-success shadow-[0_0_8px] shadow-success" : "bg-highlight")} />
             ES · 10m · {live === "streaming" ? "Streaming" : "Polling"}
           </div>
-          <div className="rl-stat-value mt-2 text-6xl tabular-nums">{last ? last.close.toFixed(2) : "—"}</div>
+          <div className="rl-stat-value mt-2 text-5xl tabular-nums md:text-6xl">{last ? last.close.toFixed(2) : "—"}</div>
           <div className={cn("rl-num mt-1 text-sm font-bold", q?.changePct == null ? "tone-muted" : up ? "tone-up" : "tone-down")}>
             {q?.change == null || q.changePct == null ? "—" : `${up ? "▲" : "▼"} ${up ? "+" : ""}${q.change.toFixed(2)} (${up ? "+" : ""}${q.changePct.toFixed(2)}%)`}
           </div>

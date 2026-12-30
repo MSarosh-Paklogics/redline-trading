@@ -32,6 +32,9 @@ const RANGES = ["all", 50, 100, 200] as const;
 const TF_LABEL: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "3h": "3h", "4h": "4h", "1D": "D", "1W": "W", "1M": "M" };
 const NO_EMAS: number[] = [];
 
+// On a phone the engine panel covers the whole chart, so the page opens with it closed; the Engines button still opens it.
+const PHONE = window.matchMedia("(max-width: 767px)").matches;
+
 interface Prefs {
   symbol: string;
   tf: Timeframe;
@@ -40,7 +43,7 @@ interface Prefs {
 }
 
 function loadPrefs(): Prefs {
-  const fallback: Prefs = { symbol: "ES", tf: "10m", volume: true, engines: true };
+  const fallback: Prefs = { symbol: "ES", tf: "10m", volume: true, engines: !PHONE };
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHART_PREFS) ?? "null");
     if (typeof raw !== "object" || raw === null) return fallback;
@@ -49,7 +52,7 @@ function loadPrefs(): Prefs {
       symbol: "ES", // the chart always opens on ES (client 2026-11-25)
       tf: TIMEFRAMES.includes(p.tf as Timeframe) ? (p.tf as Timeframe) : fallback.tf,
       volume: typeof p.volume === "boolean" ? p.volume : fallback.volume,
-      engines: typeof p.engines === "boolean" ? p.engines : fallback.engines,
+      engines: !PHONE && typeof p.engines === "boolean" ? p.engines : fallback.engines,
     };
   } catch {
     return fallback;

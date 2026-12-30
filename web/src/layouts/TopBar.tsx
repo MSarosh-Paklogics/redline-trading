@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { useQuotesQuery } from "@/queries/market/useQuotesQuery";
 import { ROUTES } from "@/shared/constants/routes";
 import { marketSession } from "@/shared/lib/marketSession";
@@ -30,7 +30,7 @@ const PAGE_NAMES: Record<string, string> = {
   [ROUTES.SETTINGS]: "Preferences",
 };
 
-export default function TopBar() {
+export default function TopBar({ menuOpen, onMenu }: { menuOpen: boolean; onMenu: () => void }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [now, setNow] = useState(() => new Date());
@@ -48,10 +48,13 @@ export default function TopBar() {
   return (
     <header className="shrink-0">
       <div className="rl-topbar flex items-center gap-4">
-        <nav className="flex items-center gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb">
-          <span>Workspace</span>
-          <span>/</span>
-          <span className="font-semibold text-foreground">{page}</span>
+        <button type="button" onClick={onMenu} className="grid h-10 w-10 shrink-0 place-items-center rounded border border-border text-foreground md:hidden" aria-label="Open menu" aria-controls="main-menu" aria-expanded={menuOpen}>
+          <Menu className="h-5 w-5" />
+        </button>
+        <nav className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb">
+          <span className="hidden md:inline">Workspace</span>
+          <span className="hidden md:inline">/</span>
+          <span className="truncate font-semibold text-foreground">{page}</span>
         </nav>
         <button
           type="button"
@@ -64,7 +67,7 @@ export default function TopBar() {
           </span>
           <kbd className="rl-kbd">Ctrl K</kbd>
         </button>
-        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground" title="By the New York clock; exchange holidays are not checked">
+        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-muted-foreground md:ml-0" title="By the New York clock; exchange holidays are not checked">
           <span className={cn("h-1.5 w-1.5 rounded-full", session.open ? "bg-success" : "bg-muted-foreground")} />
           {session.label}{!session.open && session.futuresOpen ? " · ES futures trading" : ""}
         </span>

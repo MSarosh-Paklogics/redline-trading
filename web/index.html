@@ -13,6 +13,13 @@
     <meta property="og:description" content="Elliott Wave structure, market breadth, market health and institutional zones on one live, signal-only trading dashboard." />
     <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#000000" />
+    <!-- Phone app: "Add to Home Screen" gives the Redline icon and opens the site full screen. No service worker on purpose: prices and signals must never come from an offline cache. -->
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Redline" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   </head>
   <body>
     <div id="root"></div>

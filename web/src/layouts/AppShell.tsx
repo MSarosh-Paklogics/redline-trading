@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
   Bot,
@@ -26,6 +26,7 @@ import {
   SquareArrowOutUpRight,
   Target,
   Wallet,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -150,15 +151,27 @@ function AccountLinks({ collapsed }: { collapsed: boolean }) {
 
 export default function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const accountEmail = useAuthStore((s) => s.user?.email);
   const prefsName = usePrefsStore((s) => s.displayName);
   // Under customer auth the identity is only the verified account; the local preference name is never shown as the account.
   const name = AUTH_ENABLED ? accountEmail || "…" : prefsName || "Trader";
 
+  // Phones: the sidebar is a slide-out menu that closes on Escape and after choosing a page.
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <aside className={cn("rl-side flex shrink-0 flex-col", collapsed && "is-collapsed")} aria-label="Main navigation">
+    <div className="flex h-dvh overflow-hidden bg-background">
+      {menuOpen && <div className="fixed inset-0 z-[85] bg-black/70 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <aside id="main-menu" className={cn("rl-side flex shrink-0 flex-col", collapsed && "is-collapsed", menuOpen && "is-open")} aria-label="Main navigation">
         <div className="rl-brand flex items-center gap-1.5">
           <NavLink to={ROUTES.OVERVIEW} className="flex min-w-0 flex-1 items-center gap-1.5" aria-label="REDLINE command center">
             <img src="/redline-logo.png" alt="REDLINE Trading speedometer logo" width={collapsed ? 44 : 62} height={collapsed ? 44 : 62} className="shrink-0" />
@@ -174,11 +187,14 @@ export default function AppShell() {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"
+            className="hidden h-7 w-7 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground md:grid"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
+          <button type="button" onClick={() => setMenuOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded text-muted-foreground md:hidden" aria-label="Close menu">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -249,7 +265,7 @@ export default function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <TopBar />
+        <TopBar menuOpen={menuOpen} onMenu={() => setMenuOpen(true)} />
         <main className="min-h-0 flex-1 overflow-hidden">
           <Outlet />
         </main>
